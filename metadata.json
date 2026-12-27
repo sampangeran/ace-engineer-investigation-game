@@ -1,0 +1,6 @@
+{
+  "name": "Turnabout Catalysis",
+  "description": "An anime courtroom drama and chemical engineering plant disaster investigation game with GC-MS analysis, MSDS cross-referencing, 3D evidence inspection, and interactive P&ID blueprints.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
