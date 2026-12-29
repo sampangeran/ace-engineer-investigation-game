@@ -512,7 +512,7 @@ function buildSensorLogModel(maxAnisotropy: number): BuiltExhibit3D {
     ctx.fillText('HALCYON UNIT 204 · CONTROL ROOM B', 56, 150);
     ctx.fillStyle = '#475569';
     ctx.font = 'bold 24px "JetBrains Mono", monospace';
-    ctx.fillText('DEC 18 · SHIFT 01:00–03:00', 56, 188);
+    ctx.fillText('DEC 18, 2023 · SHIFT 01:00–03:00', 56, 188);
 
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 46px "Bricolage Grotesque", sans-serif';
@@ -683,9 +683,9 @@ function buildSensorLogModel(maxAnisotropy: number): BuiltExhibit3D {
 
     ctx.fillStyle = '#44403c';
     ctx.font = '600 26px "JetBrains Mono", monospace';
-    ctx.fillText('WO #4412 · DEC 04 · P-201 Seal Inspection — PASS', 64, 255);
-    ctx.fillText('WO #4415 · DEC 08 · TIC-204 Probe Zeroing — PASS', 64, 319);
-    ctx.fillText('WO #4417 · DEC 10 · C-301 Caustic Makeup — DONE', 64, 383);
+    ctx.fillText('WO #4412 · DEC 04, 2023 · P-201 Seal — PASS', 64, 255);
+    ctx.fillText('WO #4415 · DEC 08, 2023 · TIC-204 Zero — PASS', 64, 319);
+    ctx.fillText('WO #4417 · DEC 10, 2023 · C-301 Caustic — DONE', 64, 383);
 
     // Highlighted Work Order #4419 Box (CLUE TARGET: clue_log_rd320)
     const wy = 470;
@@ -697,7 +697,7 @@ function buildSensorLogModel(maxAnisotropy: number): BuiltExhibit3D {
 
     ctx.fillStyle = '#991b1b';
     ctx.font = 'bold 36px "JetBrains Mono", monospace';
-    ctx.fillText('WORK ORDER #4419  ·  DEC 12', 82, wy + 68);
+    ctx.fillText('WORK ORDER #4419 · DEC 12, 2023', 82, wy + 68);
 
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 32px "Plus Jakarta Sans", sans-serif';
@@ -1029,7 +1029,7 @@ function buildSafetyReportModel(maxAnisotropy: number): BuiltExhibit3D {
     ctx.fillRect(42, 42, w - 84, 116);
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 30px "JetBrains Mono", monospace';
-    ctx.fillText('FAX TX · 12/18 05:19 AM · PAGE 02/02', 70, 92);
+    ctx.fillText('FAX TX · 12/18/2023 05:19 AM · PG 02/02', 70, 92);
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '600 24px "JetBrains Mono", monospace';
     ctx.fillText('FROM: HALCYON-QA-204   TO: EPA REGION 6', 70, 132);
@@ -1327,12 +1327,12 @@ function buildBonusMemoModel(maxAnisotropy: number): BuiltExhibit3D {
 
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 52px "Bricolage Grotesque", sans-serif';
-    ctx.fillText('Q4 Executive Bonus Memo', 68, 240);
+    ctx.fillText('Q4 2023 Executive Bonus Memo', 68, 240);
 
     ctx.fillStyle = '#334155';
     ctx.font = '600 30px "Plus Jakarta Sans", sans-serif';
     ctx.fillText('TO:   Dr. Elena Rostova, Director of Eng. & QA', 68, 324);
-    ctx.fillText('UNIT: Batch Reactor R-204 · Q4 Quota Period', 68, 374);
+    ctx.fillText('UNIT: Batch Reactor R-204 · Q4 2023 Quota', 68, 374);
 
     // Highlighted $180,000 clause box
     ctx.fillStyle = '#fef3c7';
@@ -1352,13 +1352,13 @@ function buildBonusMemoModel(maxAnisotropy: number): BuiltExhibit3D {
     ctx.fillStyle = '#334155';
     ctx.font = '600 28px "Plus Jakarta Sans", sans-serif';
     ctx.fillText('Payable ONLY with zero unplanned Unit 204', 100, 646);
-    ctx.fillText('shutdowns through December 31.', 100, 682);
+    ctx.fillText('shutdowns through December 31, 2023.', 100, 682);
 
     // Terms & Handwritten note
     ctx.fillStyle = '#1e293b';
     ctx.font = '600 28px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('Any mandatory OSHA/EPA safety halt prior to Dec 31', 68, 796);
-    ctx.fillText('forfeits 100% of the Q4 executive payout.', 68, 842);
+    ctx.fillText('Any mandatory OSHA/EPA halt before Dec 31, 2023', 68, 796);
+    ctx.fillText('forfeits 100% of the Q4 2023 executive payout.', 68, 842);
 
     // Handwritten blue ink margin note
     ctx.save();
@@ -1574,7 +1574,7 @@ function buildResidueScanModel(maxAnisotropy: number): BuiltExhibit3D {
     ctx.fillText('SEM STUB · R-204 CHAR', cx, 118);
     ctx.fillStyle = '#b91c1c';
     ctx.font = 'bold 30px "JetBrains Mono", monospace';
-    ctx.fillText('Fe³⁺ CLUSTER: 412 ppm FeCl₃', cx, h - 98);
+    ctx.fillText('EDX Fe CLUSTER: 412 ppm (as FeCl₃)', cx, h - 98);
   });
   textures.push(frontTex);
 

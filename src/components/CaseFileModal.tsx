@@ -308,7 +308,7 @@ export function CaseFileModal({
       };
     }
     return {
-      label: 'Inspect 3D Exhibit',
+      label: 'Inspect in 3D',
       tone: 'border-amber-400/50 bg-amber-950/35 text-amber-200 hover:bg-amber-900/45',
     };
   };
@@ -322,7 +322,9 @@ export function CaseFileModal({
             <div className="flex items-center gap-2.5">
               <AnimeEmblem variant="casefile" size="md" />
               <h2 className="font-display text-sm sm:text-base font-extrabold text-white">
-                {presentMode ? presentTitle ?? 'Present Evidence' : 'Case File'}
+                {presentMode
+                  ? presentTitle ?? (presentTone === 'investigation' ? 'Show Evidence' : 'Present Exhibit')
+                  : 'Case File'}
               </h2>
             </div>
 
@@ -379,7 +381,7 @@ export function CaseFileModal({
             collectedItems.length === 0 ? (
               <div className="py-12 text-center">
                 <p className="font-display text-base font-bold text-slate-300">
-                  No exhibits logged yet.
+                  No evidence logged yet.
                 </p>
                 <p className="mt-1 text-xs text-slate-400">
                   Collect evidence during your investigation to populate your Case File.
@@ -556,7 +558,7 @@ export function CaseFileModal({
                   ) : (
                     <div className="flex min-h-[156px] flex-col items-center justify-center gap-2 text-center">
                       <p className="font-display text-sm sm:text-base font-bold text-slate-200">
-                        Select an exhibit thumbnail above
+                        Select an evidence item above
                       </p>
                       <p className="max-w-md text-xs text-slate-400">
                         Click any evidence icon to view its full details, inspect blueprints or lab

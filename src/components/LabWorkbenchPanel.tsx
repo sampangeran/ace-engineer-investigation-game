@@ -122,14 +122,14 @@ function HardwareSchematicSvg({
             <line x1="286" y1="16" x2="286" y2="28" />
             <line x1="354" y1="16" x2="354" y2="28" />
             <text x="320" y="15" textAnchor="middle" stroke="none">
-              STEM TWIST: 19.4° (MAX 1.5°)
+              STEM TWIST: 24.2° CW (OEM ±1.0°)
             </text>
 
             <line x1="148" y1="286" x2="202" y2="286" />
             <line x1="148" y1="278" x2="148" y2="294" />
             <line x1="202" y1="278" x2="202" y2="294" />
             <text x="175" y="308" textAnchor="middle" stroke="none">
-              SEAL FACE GAP: 0.42 mm
+              SEAL SEAT GAP: 2.80 mm (-1.40 mm)
             </text>
           </g>
         )}
@@ -191,7 +191,7 @@ function HardwareSchematicSvg({
               SHIM OFFSET: +6.5 mm
             </text>
             <text x="452" y="212" fill="#F43F5E" stroke="none">
-              LIFT SETPOINT: 118 psi (SPEC 85)
+              LIFT SETPOINT: 118.4 psi (SPEC 90)
             </text>
           </g>
         )}
@@ -638,7 +638,7 @@ export function LabWorkbenchPanel({
           <LabEquipmentHeader
             icon={<FlaskConical className="h-4 w-4" />}
             accentTone="cyan"
-            title="Chemical Discrepancy Audit · Batch #P9-04"
+            title="Chemical Discrepancy Audit · Batch #P9-2209"
             subtitle="Official QA Certificate vs. Raw Instrument Measurement Overlay"
             actions={
               <button

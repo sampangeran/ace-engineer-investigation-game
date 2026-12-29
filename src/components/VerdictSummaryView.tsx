@@ -55,7 +55,7 @@ export function VerdictSummaryView({
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#0A0F1D] px-4 py-10">
       <img
         src={ASSETS.courtroomBg}
-        alt="Disciplinary Hearing Chamber"
+        alt="Chemical Safety Board Safety Hearing Room"
         referrerPolicy="no-referrer"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
       />
@@ -160,7 +160,7 @@ export function VerdictSummaryView({
         {/* Verified Root Cause Engineering Breakdown */}
         <div className="mt-6 space-y-3">
           <p className="font-mono text-xs font-bold text-amber-400">
-            {isAcquittalWin ? 'OFFICIAL HEARING RECORD & OPEN INQUIRY' : 'OFFICIAL INCIDENT ROOT CAUSE CHAIN'}
+            {isAcquittalWin ? 'OFFICIAL HEARING RECORD & OPEN INVESTIGATION' : 'OFFICIAL INCIDENT ROOT CAUSE CHAIN'}
           </p>
           {caseDef.rootCauseChain.map((item) => (
             <div

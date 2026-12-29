@@ -14,6 +14,9 @@
  *   9. Unique bespoke investigation zone backdrops & zero CSS filter reuse hacks (Case 01, 03, 04, and all future cases)
  *  10. Local asset integrity & portable GitHub deployment (relative base, unignored assets, size bounds, zero root-absolute asset paths)
  *  11. Classic 1-2 sentence dialogue box pacing (<=2 sentences, <=130 chars for 2-sentence boxes) across episodes, testimonies, and tutorials
+ *  12. Minimum scene examination points per investigation room (>= 3 calibrated hotspots per room across all episodes)
+ *  13. Courtroom penalty stance integrity, zero dead wrongEvidenceFeedback blocks & penalty template pacing/spoiler safety
+ *  14. Canonical terminology consistency across UI, registry, tutorials & case data (zero non-dramatic synonym drift)
  */
 
 import fs from 'node:fs';
@@ -1051,6 +1054,200 @@ if (fs.existsSync(spotlightPath)) {
 
 summary.push(
   `Dialogue box pacing verified: ${pacingBoxesChecked} boxes checked (${pacingViolations} violations)`
+);
+
+// ---------------------------------------------------------------------------
+// 12. Minimum scene examination points per investigation room (>= 3 hotspots)
+// ---------------------------------------------------------------------------
+const MIN_HOTSPOTS_PER_ZONE = 3;
+let totalZonesHotspotChecked = 0;
+let totalHotspotsCounted = 0;
+let sparseZoneViolations = 0;
+
+for (const ep of EPISODE_FILES) {
+  const filePath = path.join(DATA_DIR, ep.file);
+  const cleaned = stripComments(fs.readFileSync(filePath, 'utf8'));
+  const zonesSlice = extractExportedArray(cleaned, ep.zonesExport);
+  if (!zonesSlice) {
+    sparseZoneViolations += 1;
+    errors.push(`[zone-hotspots-parse] Could not locate ${ep.zonesExport} in ${ep.file}`);
+    continue;
+  }
+
+  const zones = splitTopLevelObjects(zonesSlice);
+  for (const zoneObj of zones) {
+    totalZonesHotspotChecked += 1;
+    const idMatch = /\bid\s*:\s*['"]([^'"]+)['"]/.exec(zoneObj);
+    const zoneId = idMatch ? idMatch[1] : '(unknown-zone)';
+    const hotspotsSlice = extractNestedArray(zoneObj, 'hotspots');
+    const hotspotCount = hotspotsSlice ? splitTopLevelObjects(hotspotsSlice).length : 0;
+    totalHotspotsCounted += hotspotCount;
+    if (hotspotCount < MIN_HOTSPOTS_PER_ZONE) {
+      sparseZoneViolations += 1;
+      errors.push(
+        `[sparse-zone-hotspots] ${ep.label} zone "${zoneId}" has only ${hotspotCount} examination point(s) (minimum ${MIN_HOTSPOTS_PER_ZONE} per room)`
+      );
+    }
+  }
+}
+
+summary.push(
+  `Zone examination points verified: ${totalHotspotsCounted} across ${totalZonesHotspotChecked} rooms (min ${MIN_HOTSPOTS_PER_ZONE}/room, ${sparseZoneViolations} violations)`
+);
+
+// ---------------------------------------------------------------------------
+// 13. Courtroom penalty stance integrity, zero dead wrongEvidenceFeedback & template pacing
+// ---------------------------------------------------------------------------
+const VALID_PENALTY_STANCES = new Set(['rival', 'tense', 'solemn', 'ally']);
+let penaltyStanceDeclarations = 0;
+let penaltyTemplateStringsChecked = 0;
+let penaltyHygieneViolations = 0;
+
+for (const ep of EPISODE_FILES) {
+  const filePath = path.join(DATA_DIR, ep.file);
+  const cleaned = stripComments(fs.readFileSync(filePath, 'utf8'));
+
+  if (/\bwrongEvidenceFeedback\s*:/.test(cleaned)) {
+    penaltyHygieneViolations += 1;
+    errors.push(
+      `[dead-wrong-evidence] ${ep.label} (${ep.file}) defines unused wrongEvidenceFeedback; route penalties through penaltyStance instead`
+    );
+  }
+
+  for (const m of cleaned.matchAll(/\bpenaltyStance\s*:\s*['"]([^'"]+)['"]/g)) {
+    penaltyStanceDeclarations += 1;
+    if (!VALID_PENALTY_STANCES.has(m[1])) {
+      penaltyHygieneViolations += 1;
+      errors.push(
+        `[invalid-penalty-stance] ${ep.label} (${ep.file}) uses unsupported penaltyStance "${m[1]}"`
+      );
+    }
+  }
+}
+
+const wrongPresPath = path.join(SRC_DIR, 'utils', 'wrongPresentationDialogue.ts');
+if (!fs.existsSync(wrongPresPath)) {
+  penaltyHygieneViolations += 1;
+  errors.push('[penalty-engine-missing] src/utils/wrongPresentationDialogue.ts not found');
+} else {
+  const wrongPresCleaned = stripComments(fs.readFileSync(wrongPresPath, 'utf8'));
+  for (const stance of ['tense', 'solemn', 'ally']) {
+    if (!new RegExp(`\\b${stance}\\s*:\\s*\\[`).test(wrongPresCleaned)) {
+      penaltyHygieneViolations += 1;
+      errors.push(
+        `[missing-penalty-stance-pool] src/utils/wrongPresentationDialogue.ts is missing "${stance}" template pool`
+      );
+    }
+  }
+  const tplFieldRe =
+    /\b(?:mayaCorrection|sterlingTaunt|sterlingReply)\s*:\s*('(?:\\.|[^'])*'|"(?:\\.|[^"])*")/g;
+  for (const m of wrongPresCleaned.matchAll(tplFieldRe)) {
+    const textVal = unquoteJsLiteral(m[1]);
+    if (!textVal) continue;
+    penaltyTemplateStringsChecked += 1;
+    const sents = splitPacingSentences(textVal);
+    if (sents.length > 2) {
+      penaltyHygieneViolations += 1;
+      errors.push(
+        `[penalty-template-pacing] wrongPresentationDialogue.ts template has ${sents.length} sentences (max 2): "${textVal.slice(0, 60)}"`
+      );
+    } else if (sents.length === 2 && textVal.length > CLASSIC_PAIR_MAX_CHARS) {
+      penaltyHygieneViolations += 1;
+      errors.push(
+        `[penalty-template-pacing] wrongPresentationDialogue.ts 2-sentence template exceeds ${CLASSIC_PAIR_MAX_CHARS} chars (${textVal.length}): "${textVal.slice(0, 60)}"`
+      );
+    }
+    for (const rule of FORBIDDEN_DATA_TERMS) {
+      if (rule.re.test(textVal)) {
+        penaltyHygieneViolations += 1;
+        errors.push(
+          `[penalty-template-forbidden] wrongPresentationDialogue.ts template contains "${rule.name}"`
+        );
+      }
+    }
+  }
+}
+
+summary.push(
+  `Courtroom penalty stances verified: ${penaltyStanceDeclarations} overrides, ${penaltyTemplateStringsChecked} template replies (${penaltyHygieneViolations} violations)`
+);
+
+// ---------------------------------------------------------------------------
+// 14. Canonical terminology consistency across UI, registry, tutorials & case data
+// ---------------------------------------------------------------------------
+const CANONICAL_TERM_RULES = [
+  {
+    name: 'Episode (use "Case" in player-facing text)',
+    re: /['"`][^'"`\n]*\b(?:Episode\s+\d+|More Episodes|previous episode)\b[^'"`\n]*['"`]|>\s*More Episodes Coming Soon\s*</i,
+    scope: 'all',
+  },
+  {
+    name: 'Disciplinary Hearing (use "CSB Safety Hearing")',
+    re: /Disciplinary Hearing/i,
+    scope: 'all',
+  },
+  {
+    name: 'Hearing Chamber (use "Hearing Room" / "CSB Safety Hearing Room")',
+    re: /Hearing Chamber/i,
+    scope: 'all',
+  },
+  {
+    name: 'INQUIRY RECESSED/DISMISSED or OPEN INQUIRY (use HEARING RECESSED / OPEN INVESTIGATION)',
+    re: /\b(?:INQUIRY RECESSED|INQUIRY DISMISSED|OPEN INQUIRY)\b/,
+    scope: 'all',
+  },
+  {
+    name: 'MSDS Reference Library (use "MSDS Library")',
+    re: /MSDS Reference Library/i,
+    scope: 'all',
+  },
+  {
+    name: 'Physical & Chemical Lab Workbench (use "Lab Workbench")',
+    re: /Physical & Chemical Lab Workbench/i,
+    scope: 'all',
+  },
+  {
+    name: 'Open Bench Chemical Assays / Wet-Bench Assay UI prompt (use "Open Bench Assays" / "Bench Assay")',
+    re: /\b(?:Open Bench Chemical Assays|Present Wet-Bench Assay|quantitative wet-bench assay)\b/i,
+    scope: 'all',
+  },
+  {
+    name: 'Non-courtroom Exhibit UI label (use "Evidence" outside formal courtroom submissions)',
+    re: /\b(?:Show Exhibit|Inspect 3D Exhibit|No exhibits logged|No physical exhibits collected|Select an exhibit thumbnail|Select Matching Exhibit|Selected base exhibit|INSPECTING EXHIBIT|EXHIBIT UPDATED|3D Evidence Viewer)\b/,
+    scope: 'ui',
+  },
+  {
+    name: 'Unhyphenated "Cross Examination" (use "Cross-Examination")',
+    re: /\bCross Examination\b/i,
+    scope: 'all',
+  },
+];
+
+const terminologyFiles = walkFiles(SRC_DIR, (f) => /\.(ts|tsx)$/.test(f));
+let terminologyViolations = 0;
+
+for (const filePath of terminologyFiles) {
+  const relPath = rel(filePath);
+  const isUiScope =
+    relPath.startsWith('src/components/') ||
+    relPath === 'src/App.tsx' ||
+    relPath === 'src/data/spotlightTours.ts';
+  const cleaned = stripComments(fs.readFileSync(filePath, 'utf8'));
+  const lines = cleaned.split('\n');
+  for (let idx = 0; idx < lines.length; idx += 1) {
+    const line = lines[idx];
+    for (const rule of CANONICAL_TERM_RULES) {
+      if (rule.scope === 'ui' && !isUiScope) continue;
+      if (rule.re.test(line)) {
+        terminologyViolations += 1;
+        errors.push(`[terminology-drift] ${relPath}:${idx + 1} violates "${rule.name}"`);
+      }
+    }
+  }
+}
+
+summary.push(
+  `Canonical terminology consistency verified: ${terminologyFiles.length} files (${terminologyViolations} violations)`
 );
 
 // ---------------------------------------------------------------------------

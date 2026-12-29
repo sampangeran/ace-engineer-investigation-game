@@ -23,7 +23,7 @@ export const CASE_03_PROLOGUE: DialogueLine[] = [
     id: 'c3-pro-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'June 08, 06:25 AM\nCaledon Gas Recovery — Scrubber Block G-300',
+    text: 'June 08, 2024 · 06:25 AM\nCaledon Gas Recovery — Scrubber Block G-300',
   },
   {
     id: 'c3-pro-2',
@@ -449,7 +449,7 @@ export const CASE_03_EVIDENCE_ITEMS: EvidenceItem[] = [
     summary:
       'Confidential envelope retrieved near the stack perimeter office drop-box. Inspect both sides carefully.',
     upgradedSummary:
-      'Front details a $210,000 bonus tied to keeping Block G-300 online with zero shutdown days through June 30. Back shows a handwritten note in red ink confirming a four-day scrubber repair would wipe out the bonus and trigger a $1.8M contract penalty.',
+      'Front details a $210,000 Q2 2024 bonus tied to keeping Block G-300 online with zero shutdown days through June 30, 2024. Back shows a handwritten note in red ink confirming a four-day scrubber repair would wipe out the bonus and trigger a $1.8M contract penalty.',
     linkedTool: 'samples',
     thumbnailUrl: ASSETS.propC3IncentiveMemo,
     inspectionModel: 'c3_incentive_memo',
@@ -462,9 +462,9 @@ export const CASE_03_EVIDENCE_ITEMS: EvidenceItem[] = [
         xPercent: 50,
         yPercent: 46,
         findingText:
-          'Awards Grant Mercer\'s division $210,000 only if Block G-300 completes June with zero unscheduled shutdown days.',
+          'Awards Grant Mercer\'s division $210,000 only if Block G-300 completes June 2024 with zero unscheduled shutdown days.',
         contradictionNote:
-          'Establishes a direct financial incentive to keep Block G-300 running through June 30.',
+          'Establishes a direct financial incentive to keep Block G-300 running through June 30, 2024.',
       },
       {
         id: 'c3_clue_memo_date',
@@ -509,7 +509,7 @@ export const CASE_03_GCMS_PEAKS: ChromatogramPeak[] = [
     id: 'c3_pk_methane',
     retentionTimeMin: 2.15,
     widthMin: 0.24,
-    measuredConc: 94.2,
+    measuredConc: 98.3,
     specConc: 98.4,
     unit: '% wt',
     compoundName: 'Clean Methane / Light Gas',
@@ -658,8 +658,8 @@ export const CASE_03_FTIR_BANDS: FtirBand[] = [
     widthCm1: 70,
     sampleTransmittance: 26,
     refTransmittance: 94,
-    functionalGroup: 'C=S (Sulfur Byproduct)',
-    assignment: 'Unscrubbed carbonyl sulfide carryover',
+    functionalGroup: 'O=C=S (Carbonyl Sulfide)',
+    assignment: 'Asymmetric stretch of unscrubbed carbonyl sulfide',
     isAnomalous: true,
     forensicNote:
       'Confirms sulfur gases slipped straight through without chemical capture.',
@@ -702,7 +702,7 @@ export const CASE_03_MSDS_RECORDS: MsdsRecord[] = [
     casNumber: '1310-73-2',
     nfpa: { health: 3, flammability: 0, instability: 1 },
     flashPointC: 'Non-flammable',
-    thermalDecompositionC: 'Boils at 138 °C',
+    thermalDecompositionC: 'Boils 105–138 °C (aq.)',
     incompatibilities: ['Heavy unbuffered acid gas', 'Reactive metals'],
     criticalClause:
       'Section 7: Replace batch immediately if pH drops below 11.0. Spent solution loses its ability to capture sulfur gas.',
@@ -856,7 +856,7 @@ export const CASE_03_ZONES: InvestigationZone[] = [
         id: 'c3-z1-entry-0',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'June 08, 06:35 AM\nCaledon Gas Recovery · Scrubber Deck & Gatehouse',
+        text: 'June 08, 2024 · 06:35 AM\nCaledon Gas Recovery · Scrubber Deck & Gatehouse',
       },
       {
         id: 'c3-z1-entry-0b',
@@ -1267,7 +1267,7 @@ export const CASE_03_ZONES: InvestigationZone[] = [
         id: 'c3-z2-entry-0',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'June 08, 07:10 AM\nCaledon Gas Recovery · G-300 Control Room',
+        text: 'June 08, 2024 · 07:10 AM\nCaledon Gas Recovery · G-300 Control Room',
       },
       {
         id: 'c3-z2-entry-0b',
@@ -1382,6 +1382,37 @@ export const CASE_03_ZONES: InvestigationZone[] = [
           },
         ],
       },
+      {
+        id: 'c3_hs_dcs_screens',
+        label: 'DCS Scrubber Telemetry Displays',
+        sublabel: 'Live G-300 trend & alarm monitors',
+        kind: 'instrument',
+        xPercent: 56,
+        yPercent: 48,
+        dialogue: [
+          {
+            id: 'c3-hs-dcs-1',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'All green curves across the screens right now. No wonder Devon felt calm watching from this chair.',
+          },
+          {
+            id: 'c3-hs-dcs-2',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'A control display only repeats what its field sensors send back. If a sensor reads flat, the board stays quiet.',
+          },
+          {
+            id: 'c3-hs-dcs-3',
+            speakerId: 'brooks',
+            mood: 'sweating',
+            style: 'speech',
+            text: 'That is what I keep telling everyone! I would never sit through a live gas alarm!',
+          },
+        ],
+      },
     ],
     talkTopics: [
       {
@@ -1486,7 +1517,7 @@ export const CASE_03_ZONES: InvestigationZone[] = [
         id: 'c3-z3-entry-0',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'June 08, 11:45 AM\nCaledon Gas Recovery · Caustic Sump & Bypass Area',
+        text: 'June 08, 2024 · 11:45 AM\nCaledon Gas Recovery · Caustic Sump & Bypass Area',
       },
       {
         id: 'c3-z3-entry-0b',
@@ -1602,6 +1633,37 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             mood: 'confident',
             style: 'speech',
             text: 'Let us inspect the bottle and run bench tests and an FTIR scan on it back in the lab.',
+          },
+        ],
+      },
+      {
+        id: 'c3_hs_tower_manway',
+        label: 'Tower T-305 Inspection Manway',
+        sublabel: 'Bolted lower vessel access hatch',
+        kind: 'equipment',
+        xPercent: 64,
+        yPercent: 58,
+        dialogue: [
+          {
+            id: 'c3-hs-man-1',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'That round bolted hatch on the side of Tower T-305 looks like it has not been opened in months.',
+          },
+          {
+            id: 'c3-hs-man-2',
+            speakerId: 'nair',
+            mood: 'neutral',
+            style: 'speech',
+            text: 'We only pull that manway during a full turnaround so inspectors can crawl inside and check the rubber liner.',
+          },
+          {
+            id: 'c3-hs-man-3',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'thought',
+            text: '(Sour gas eats straight through bare carbon steel if that inner liner fails. Good thing to keep in mind.)',
           },
         ],
       },
@@ -1729,7 +1791,7 @@ export const CASE_03_ZONES: InvestigationZone[] = [
         id: 'c3-z4-entry-0',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'June 08, 12:20 PM\nCaledon Gas Recovery · Scrubbing QA Lab',
+        text: 'June 08, 2024 · 12:20 PM\nCaledon Gas Recovery · Scrubbing QA Lab',
       },
       {
         id: 'c3-z4-entry-0b',
@@ -1810,6 +1872,37 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             mood: 'thinking',
             style: 'speech',
             text: 'Half the fresh soda ash jugs are still shrink-wrapped on the pallet—unused.',
+          },
+        ],
+      },
+      {
+        id: 'c3_hs_fume_hood',
+        label: 'Stainless Fume Hood & Sample Rack',
+        sublabel: 'Negative-pressure sour-gas bench',
+        kind: 'instrument',
+        xPercent: 65,
+        yPercent: 52,
+        dialogue: [
+          {
+            id: 'c3-hs-hood-1',
+            speakerId: 'maya',
+            mood: 'neutral',
+            style: 'speech',
+            text: 'The exhaust fan inside that glass hood is humming like a jet engine.',
+          },
+          {
+            id: 'c3-hs-hood-2',
+            speakerId: 'sato',
+            mood: 'neutral',
+            style: 'speech',
+            text: 'Standard precaution for hydrogen sulfide. At high levels it deadens your sense of smell before you realize the danger.',
+          },
+          {
+            id: 'c3-hs-hood-3',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Which is why field crews rely on calibrated stack monitors instead of their noses.',
           },
         ],
       },
@@ -1923,7 +2016,7 @@ export const CASE_03_ZONES: InvestigationZone[] = [
         id: 'c3-z5-entry-0',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'June 08, 04:30 PM\nCaledon Gas Recovery · Director Annex Office',
+        text: 'June 08, 2024 · 04:30 PM\nCaledon Gas Recovery · Director Annex Office',
       },
       {
         id: 'c3-z5-entry-1',
@@ -1995,6 +2088,37 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             mood: 'confident',
             style: 'speech',
             text: 'Electrical sheet for Caustic Circulation Pump P-305. Let us inspect that midnight toggle entry.',
+          },
+        ],
+      },
+      {
+        id: 'c3_hs_annex_desk',
+        label: 'Director Desk & Plant Window',
+        sublabel: 'Direct overlook of Scrubber Block G-300',
+        kind: 'equipment',
+        xPercent: 35,
+        yPercent: 56,
+        dialogue: [
+          {
+            id: 'c3-hs-desk-1',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Whoa—from this window you can see the whole scrubber tower and flare stack clearly.',
+          },
+          {
+            id: 'c3-hs-desk-2',
+            speakerId: 'mercer',
+            mood: 'confident',
+            style: 'speech',
+            text: 'A director should always keep an eye on operations, Ms. Patel. That is how Caledon stays on schedule.',
+          },
+          {
+            id: 'c3-hs-desk-3',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'thought',
+            text: '(Not a single stray sticky note on his desk—either he is remarkably neat or he already cleared it.)',
           },
         ],
       },
@@ -2115,7 +2239,7 @@ export const CASE_03_ZONES: InvestigationZone[] = [
         id: 'c3-z6-entry-0',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'June 08, 05:10 PM\nCaledon Gas Recovery · Stack Perimeter Walkway',
+        text: 'June 08, 2024 · 05:10 PM\nCaledon Gas Recovery · Stack Perimeter Walkway',
       },
       {
         id: 'c3-z6-entry-1',
@@ -2172,6 +2296,30 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             mood: 'neutral',
             style: 'speech',
             text: 'The bolts on Stack FL-300 are intact—nothing exploded. This gas drifted straight out the top untreated.',
+          },
+        ],
+      },
+      {
+        id: 'c3_hs_stack_ladder',
+        label: 'Stack Maintenance Ladder',
+        sublabel: 'Vertical climb to upper sensor port',
+        kind: 'equipment',
+        xPercent: 44,
+        yPercent: 22,
+        dialogue: [
+          {
+            id: 'c3-hs-lad-1',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'That ladder goes straight up toward the stack sampling platform. Climbing it in coastal wind at night sounds terrifying.',
+          },
+          {
+            id: 'c3-hs-lad-2',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Nobody climbs forty feet up a live vent stack after midnight by accident. Whoever went up there knew what they wanted.',
           },
         ],
       },
@@ -2312,7 +2460,7 @@ export const CASE_03_HEARING1_LOBBY: DialogueLine[] = [
     id: 'c3-h1-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'June 08, 09:05 AM\nCSB Safety Hearing · Session 1',
+    text: 'June 08, 2024 · 09:05 AM\nCSB Safety Hearing · Session 1',
   },
   {
     id: 'c3-h1-2',
@@ -2359,7 +2507,7 @@ export const CASE_03_MID_DIALOGUE_1_TO_2: DialogueLine[] = [
     id: 'c3-m1-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'June 08, 11:20 AM\nCourthouse Corridor — After Session 1',
+    text: 'June 08, 2024 · 11:20 AM\nCourthouse Corridor — After Session 1',
   },
   {
     id: 'c3-m1-2',
@@ -2448,7 +2596,7 @@ export const CASE_03_HEARING2_LOBBY: DialogueLine[] = [
     id: 'c3-h2-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'June 08, 01:45 PM\nCSB Safety Hearing · Session 2',
+    text: 'June 08, 2024 · 01:45 PM\nCSB Safety Hearing · Session 2',
   },
   {
     id: 'c3-h2-2',
@@ -2487,7 +2635,7 @@ export const CASE_03_MID_DIALOGUE_2_TO_3: DialogueLine[] = [
     id: 'c3-m2-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'June 08, 04:10 PM\nCourthouse Corridor — After Session 2',
+    text: 'June 08, 2024 · 04:10 PM\nCourthouse Corridor — After Session 2',
   },
   {
     id: 'c3-m2-2',
@@ -2562,7 +2710,7 @@ export const CASE_03_HEARING3_LOBBY: DialogueLine[] = [
     id: 'c3-h3-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'June 08, 06:15 PM\nCSB Safety Hearing · Session 3',
+    text: 'June 08, 2024 · 06:15 PM\nCSB Safety Hearing · Session 3',
   },
   {
     id: 'c3-h3-2',
@@ -2791,15 +2939,6 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c3-ce1-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'That proves nothing about stack pressure before 01:30 AM, Mr. Chen. Stop wasting the Board\'s time!',
       },
     ],
     intermissionAfter: [
@@ -3058,15 +3197,6 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c3-ce2-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'That exhibit does not explain what happened to the sensor inlet.',
       },
     ],
     dismissHearingAfter: [
@@ -3475,15 +3605,6 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c3-ce3-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'That does not prove how Bypass Valve V-312 was opened.',
-      },
-    ],
     intermissionAfter: [
       {
         id: 'c3-ce3-int-1',
@@ -3741,15 +3862,6 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c3-ce4-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'That does not disprove the strength of the caustic liquid.',
       },
     ],
     intermissionAfter: [
@@ -4063,15 +4175,6 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c3-ce5-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'That proves nothing about morning air readings from Stack FL-300, Mr. Chen. Back up your claim or sit down!',
-      },
-    ],
     dismissHearingAfter: [
       {
         id: 'c3-ce5-dis-1',
@@ -4306,14 +4409,14 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Investigator Chen—open the MSDS Reference Library and present the governing chemical safety sheet proving whether spent caustic at pH 7.4 can safely scrub sour gas!',
+        text: 'Investigator Chen—open the MSDS Library and present the governing chemical safety sheet proving whether spent caustic at pH 7.4 can safely scrub sour gas!',
       },
     ],
     followUpSteps: [
       {
         tool: 'msds',
         promptTitle: 'Cite the scrubber safety rule',
-        promptInstruction: 'In the MSDS Reference Library, select the chemical sheet proving spent caustic cannot safely scrub sulfur gas.',
+        promptInstruction: 'In the MSDS Library, select the chemical sheet proving spent caustic cannot safely scrub sulfur gas.',
         buttonLabel: 'Open MSDS Library',
         acceptedIds: ['c3_msds_naoh'],
         wrongFeedback:
@@ -4372,15 +4475,6 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c3-ce6-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'That does not show any May shutdown recommendation.',
       },
     ],
     intermissionAfter: [
@@ -4627,15 +4721,6 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c3-ce7-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'That does not contradict Mr. Mercer\'s testimony about Pump P-305. Baseless guesswork!',
-      },
-    ],
     intermissionAfter: [
       {
         id: 'c3-ce7-int-1',
@@ -4814,7 +4899,6 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     acceptedEvidenceIds: [],
     objectionSuccessDialogue: [],
     wrongStatementFeedback: [],
-    wrongEvidenceFeedback: [],
     // EXACT REQUESTED CLIMAX BEAT ORDER:
     // 1. Alex & Maya lost-hope lines
     // 2. Arthur Sterling laughs and taunts
@@ -5195,6 +5279,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
       {
         tool: 'case_file',
         isFinalShowdown: true,
+        penaltyStance: 'tense',
         promptTitle: 'Present Grant Mercer\'s Motive',
         promptInstruction: 'Arthur Sterling demanded proof of why Mercer refused to shut down Scrubber T-305. Present the decisive exhibit!',
         buttonLabel: 'Present Motive',
@@ -5305,15 +5390,6 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c3-ce9-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'Nice try, Mr. Chen—that document has nothing to do with an overnight override order!',
       },
     ],
   },
@@ -5430,7 +5506,7 @@ export const CASE_03_EPILOGUE: DialogueLine[] = [
     id: 'c3-epi-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'June 08, 08:10 PM\nCourthouse Steps — After the Verdict',
+    text: 'June 08, 2024 · 08:10 PM\nCourthouse Steps — After the Verdict',
   },
   {
     id: 'c3-epi-2',
@@ -5688,7 +5764,7 @@ export function getCase03DynamicNextStepHint(
     if (!r.assaysChecked) return 'Run the Bench Chemical Assays on the sump sample.';
     if (!r.ftirChecked) return 'Run the FTIR scan and flag the sulfur peaks.';
     if (!r.gcmsChecked) return 'Run the GC-MS scan and flag the hydrogen sulfide spike.';
-    if (!r.msdsChecked) return 'Check the MSDS Reference Library for H₂S or Caustic Soda.';
+    if (!r.msdsChecked) return 'Check the MSDS Library for H₂S or Caustic Soda.';
     return 'All Phase 2 lab checks complete—head to Session 2!';
   }
 

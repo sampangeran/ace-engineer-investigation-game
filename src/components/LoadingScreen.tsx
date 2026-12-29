@@ -1,0 +1,248 @@
+import type { LoadingStage } from '../utils/assetLoader';
+
+export interface LoadingScreenProps {
+  visible: boolean;
+  exiting?: boolean;
+  kicker: string;
+  title: string;
+  subtitle?: string;
+  percent: number;
+  statusText: string;
+  stage: LoadingStage;
+}
+
+function ForensicFlaskIcon({ active }: { active: boolean }) {
+  return (
+    <div
+      className={`flex flex-col items-center gap-2 transition-opacity duration-300 ${
+        active ? 'opacity-100' : 'opacity-45'
+      }`}
+    >
+      <svg
+        viewBox="0 0 56 56"
+        className="animate-loader-flask h-12 w-12 sm:h-14 sm:w-14"
+        fill="none"
+        aria-hidden="true"
+      >
+        {/* Flask Neck & Rim */}
+        <path
+          d="M22 10H34M24 10V20.5L13.5 39.2C12.3 41.3 13.8 44 16.3 44H39.7C42.2 44 43.7 41.3 42.5 39.2L32 20.5V10"
+          stroke={active ? '#38BDF8' : '#94A3B8'}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Chemical Liquid Fill */}
+        <path
+          d="M17.2 33.5H38.8L41.4 38.4C42.2 39.9 41.1 41.8 39.3 41.8H16.7C14.9 41.8 13.8 39.9 14.6 38.4L17.2 33.5Z"
+          fill={active ? 'rgba(56, 189, 248, 0.28)' : 'rgba(148, 163, 184, 0.16)'}
+          stroke={active ? '#7DD3FC' : '#64748B'}
+          strokeWidth="1.4"
+        />
+        {/* Rising Micro-Bubbles */}
+        <circle
+          cx="25"
+          cy="34"
+          r="2.1"
+          fill={active ? '#7DD3FC' : '#94A3B8'}
+          className="animate-loader-bubble-1"
+        />
+        <circle
+          cx="31.5"
+          cy="36"
+          r="1.6"
+          fill={active ? '#FBBF24' : '#94A3B8'}
+          className="animate-loader-bubble-2"
+        />
+        {/* Measurement Tick Marks */}
+        <path
+          d="M21.5 29H24.5M19.5 36.5H23"
+          stroke={active ? '#BAE6FD' : '#64748B'}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="text-[11px] font-medium text-slate-400">Lab</span>
+    </div>
+  );
+}
+
+function CourtroomGavelIcon({ active }: { active: boolean }) {
+  return (
+    <div
+      className={`flex flex-col items-center gap-2 transition-opacity duration-300 ${
+        active ? 'opacity-100' : 'opacity-45'
+      }`}
+    >
+      <svg
+        viewBox="0 0 56 56"
+        className="h-12 w-12 sm:h-14 sm:w-14"
+        fill="none"
+        aria-hidden="true"
+      >
+        {/* Swinging Gavel Head & Handle */}
+        <g className="animate-loader-gavel">
+          {/* Handle */}
+          <path
+            d="M27 25L41 39"
+            stroke={active ? '#F59E0B' : '#94A3B8'}
+            strokeWidth="3.2"
+            strokeLinecap="round"
+          />
+          {/* Gavel Mallet */}
+          <rect
+            x="16.5"
+            y="14"
+            width="17"
+            height="9.5"
+            rx="2.4"
+            transform="rotate(-45 25 18.75)"
+            fill={active ? 'rgba(245, 158, 11, 0.24)' : 'rgba(148, 163, 184, 0.14)'}
+            stroke={active ? '#FBBF24' : '#94A3B8'}
+            strokeWidth="2.2"
+          />
+        </g>
+        {/* Sound Block Base */}
+        <path
+          d="M12 43.5H31"
+          stroke={active ? '#FDE68A' : '#64748B'}
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="text-[11px] font-medium text-slate-400">Hearing</span>
+    </div>
+  );
+}
+
+function InvestigatorBadgeIcon({ active }: { active: boolean }) {
+  return (
+    <div
+      className={`flex flex-col items-center gap-2 transition-opacity duration-300 ${
+        active ? 'opacity-100' : 'opacity-45'
+      }`}
+    >
+      <svg
+        viewBox="0 0 56 56"
+        className="animate-loader-badge h-12 w-12 sm:h-14 sm:w-14"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <clipPath id="csb-badge-clip">
+            <polygon points="28,8 44,17 44,35 28,46 12,35 12,17" />
+          </clipPath>
+        </defs>
+        {/* Outer Hexagonal Shield */}
+        <polygon
+          points="28,8 44,17 44,35 28,46 12,35 12,17"
+          fill={active ? 'rgba(245, 158, 11, 0.16)' : 'rgba(148, 163, 184, 0.1)'}
+          stroke={active ? '#FBBF24' : '#94A3B8'}
+          strokeWidth="2.3"
+          strokeLinejoin="round"
+        />
+        {/* Inner Hexagonal Ring */}
+        <polygon
+          points="28,14 38.5,20 38.5,32 28,39.5 17.5,32 17.5,20"
+          stroke={active ? '#FDE68A' : '#64748B'}
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+          opacity="0.85"
+        />
+        {/* Center Star Emblem */}
+        <path
+          d="M28 19.5L30.2 24.4L35.4 25L31.4 28.5L32.5 33.6L28 30.9L23.5 33.6L24.6 28.5L20.6 25L25.8 24.4L28 19.5Z"
+          fill={active ? '#FBBF24' : '#94A3B8'}
+        />
+        {/* Subtle Metallic Gleam */}
+        {active && (
+          <g clipPath="url(#csb-badge-clip)">
+            <rect
+              x="16"
+              y="6"
+              width="7"
+              height="44"
+              fill="rgba(255, 251, 235, 0.55)"
+              className="animate-loader-sheen"
+            />
+          </g>
+        )}
+      </svg>
+      <span className="text-[11px] font-medium text-slate-400">Case File</span>
+    </div>
+  );
+}
+
+export function LoadingScreen({
+  visible,
+  exiting = false,
+  kicker,
+  title,
+  subtitle,
+  percent,
+  statusText,
+  stage,
+}: LoadingScreenProps) {
+  if (!visible) return null;
+
+  const clampedPercent = Math.min(100, Math.max(0, Math.round(percent)));
+  const flaskActive =
+    stage === 'preparing' || stage === 'scenes' || stage === 'ready' || clampedPercent >= 15;
+  const gavelActive = stage === 'cast' || stage === 'exhibits' || stage === 'ready' || clampedPercent >= 45;
+  const badgeActive = stage === 'exhibits' || stage === 'ready' || clampedPercent >= 78;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label={`${title} — ${statusText} ${clampedPercent}%`}
+      className={`fixed inset-0 z-[120] flex flex-col items-center justify-center bg-[#0A0F1D] px-6 text-slate-100 transition-opacity duration-300 ease-out ${
+        exiting ? 'pointer-events-none opacity-0' : 'opacity-100'
+      }`}
+    >
+      {/* Subtle Radial Atmosphere */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(245,158,11,0.09)_0%,rgba(14,165,233,0.05)_34%,rgba(10,15,29,0)_70%)]"
+      />
+
+      <div className="relative z-10 flex w-full max-w-md flex-col items-center text-center">
+        {/* Animated Chemistry & Courtroom Icon Trio */}
+        <div className="flex items-end justify-center gap-8 sm:gap-10">
+          <ForensicFlaskIcon active={flaskActive} />
+          <CourtroomGavelIcon active={gavelActive} />
+          <InvestigatorBadgeIcon active={badgeActive} />
+        </div>
+
+        {/* Clean Unboxed Kicker & Title */}
+        <p className="mt-8 font-mono text-xs tracking-wider text-amber-400/90">
+          {kicker}
+        </p>
+        <h1 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white [text-wrap:balance]">
+          {title}
+        </h1>
+        {subtitle && (
+          <p className="mt-1.5 text-sm text-slate-400">
+            {subtitle}
+          </p>
+        )}
+
+        {/* Hairline Progress Bar & Tabular Percentage */}
+        <div className="mt-8 w-full max-w-sm">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90">
+            <div
+              className="h-full w-full origin-left rounded-full bg-gradient-to-r from-sky-400 via-amber-400 to-amber-300 transition-transform duration-200 ease-out"
+              style={{ transform: `scaleX(${clampedPercent / 100})` }}
+            />
+          </div>
+          <div className="mt-2.5 flex items-center justify-between gap-4 text-xs">
+            <span className="truncate text-slate-400">{statusText}</span>
+            <span className="shrink-0 font-mono font-semibold text-amber-300 tabular-nums">
+              {clampedPercent}%
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

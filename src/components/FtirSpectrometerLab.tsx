@@ -54,10 +54,6 @@ function buildTransmittanceCurve(
   for (let i = 0; i <= samples; i++) {
     const wn = MAX_WN - (i / samples) * (MAX_WN - MIN_WN);
     let trans = 95.5;
-    const chStretch = Math.exp(-Math.pow((wn - 2925) / 85, 2));
-    trans -= chStretch * 38;
-    const chBend = Math.exp(-Math.pow((wn - 1455) / 55, 2));
-    trans -= chBend * 22;
 
     for (const band of bands) {
       const targetT = useRef ? band.refTransmittance : band.sampleTransmittance;

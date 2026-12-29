@@ -422,7 +422,7 @@ export function buildCase02ExhibitModel(
           showOrangeChart: true,
           frontHeader: 'MERIDIAN T-410 · FLARE RECORDER FL-410',
           frontTitle: 'Overhead Flare & Pressure Log',
-          frontSubtitle: 'March 14 · 03:00 AM – 03:50 AM Strip Trace',
+          frontSubtitle: 'March 14, 2024 · 03:00 AM – 03:50 AM Strip Trace',
           frontRows: [
             '03:30:00  FL-410:   42 kg/h  · PT-410:  58 psi',
             '03:38:00  FL-410:   44 kg/h  · PT-410:  60 psi',
@@ -515,7 +515,7 @@ export function buildCase02ExhibitModel(
           backHeader: 'CUSTODY TRANSFER AUDIT · D-100',
           backTitle: 'Brine Interface & Alarm Log',
           backRows: [
-            'SHIFT WINDOW: MAR 13 23:30 – MAR 14 04:00',
+            'SHIFT WINDOW: MAR 13–14, 2024 · 23:30–04:00',
             'Brine Interface Level: Steady 42.0% ± 0.3%',
             'High-Moisture Trips:   ZERO (0)',
             'Carryover Events:      NONE RECORDED',
@@ -537,7 +537,7 @@ export function buildCase02ExhibitModel(
           showTubeDiagram: true,
           frontHeader: 'MERIDIAN QA INTEGRITY · TUBE-WALL LOG',
           frontTitle: 'E-410B Tube-Bundle Report',
-          frontSubtitle: 'Inspected March 3 (11 Days Pre-Eruption)',
+          frontSubtitle: 'Inspected March 3, 2024 (11 Days Pre-Eruption)',
           frontRows: [
             'UNIT: Reboiler E-410B (Therminol VP-1 Tubes)',
             'TUBES 18–24 WALL LOSS: 14.0% (CRITICAL)',
@@ -548,20 +548,20 @@ export function buildCase02ExhibitModel(
           frontCalloutTitle: 'CRITICAL INTEGRITY FAILURE:',
           frontCalloutLines: [
             '14% tube-wall thinning & diphenyl-oxide',
-            'micro-weeping confirmed on March 3!',
+            'micro-weeping confirmed on March 3, 2024!',
             'QA ordered immediate unit shutdown.',
           ],
           frontClueId: 'c2_clue_tube_wall',
           backHeader: 'EXECUTIVE OVERRIDE · BLOCK T-410',
           backTitle: 'Superintendent Deferral Directive',
           backRows: [
-            'OVERRIDE: DEFER TO Q3 — PRODUCTION HOLD',
-            'Signed: Victor Hale (V.H.) — March 4',
+            'OVERRIDE: DEFER TO Q2 — PRODUCTION HOLD',
+            'Signed: Victor Hale (V.H.) — March 4, 2024',
             'Note: March shutdown triggers $2.4M Q1',
             'supply penalty & cancels division bonus.',
-            'Action: Hold tubes until July turnaround.',
+            'Action: Hold tubes until April turnaround.',
           ],
-          backStamp: 'DEFER TO Q3 · SIGNED V.H.',
+          backStamp: 'DEFER TO Q2 · SIGNED V.H.',
           backClueId: 'c2_clue_tube_defer',
         },
         maxAnisotropy
@@ -574,7 +574,7 @@ export function buildCase02ExhibitModel(
           accentHex: '#f97316',
           frontHeader: 'MERIDIAN SOUTH GATE · AXLE SCALE #WG-210',
           frontTitle: 'Automated Weighbridge Slip',
-          frontSubtitle: 'March 14 Night Shift · Contractor Rig TRK-99X',
+          frontSubtitle: 'March 14, 2024 Night Shift · Contractor Rig TRK-99X',
           frontRows: [
             'GATE ENTRY: 01:58 AM · GROSS: 36.4 t (LOADED)',
             'GATE EXIT:  02:24 AM · TARE:  22.1 t (EMPTY)',
@@ -613,7 +613,7 @@ export function buildCase02ExhibitModel(
           frontTitle: 'Bay 4 Basin Rinse Ticket',
           frontSubtitle: 'Recovered Behind Bypass Valve V-412 Guard',
           frontRows: [
-            'VOUCHER: #M-904 · MAR 14 NIGHT SHIFT',
+            'VOUCHER: #M-904 · MAR 14, 2024 NIGHT SHIFT',
             'COVER DESC: Routine Catch-Basin Rinse',
             'PROCESS TIE-IN: NONE [SCRATCHED OUT]',
             'BAY: Reboiler Alley Bay 4',
@@ -633,9 +633,9 @@ export function buildCase02ExhibitModel(
             'CARGO: 14,000 L RECLAIMED GLYCOL SLOP',
             'ORDER: HOLD TI-410B AT 172C ON BOARD',
             'SUPERVISOR AUTH CODE: SUP-VH-04',
-            'PAYMENT: $12,000 CASH PAID ON EXIT',
+            'KICKBACK: $12,000 CASH TO SUP-VH-04 ON EXIT',
           ],
-          backStamp: 'SUP-VH-04 · $12,000 CASH',
+          backStamp: 'SUP-VH-04 · $12,000 KICKBACK',
           backClueId: 'c2_clue_slop_back',
         },
         maxAnisotropy

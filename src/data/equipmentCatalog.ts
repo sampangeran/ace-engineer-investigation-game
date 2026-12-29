@@ -40,7 +40,7 @@ export const LAB_EQUIPMENT_CATALOG: Record<LabEquipmentId, LabEquipmentInfo> = {
   },
   workbench: {
     id: 'workbench',
-    name: 'Physical & Chemical Lab Workbench',
+    name: 'Lab Workbench',
     category: 'Hardware Failure & Report Discrepancy Audit',
     description:
       'Inspects damaged plant valves, seals, and gaskets under macro, metallurgy, and caliper lenses, and overlays submitted QA reports against raw laboratory chromatograms to flag safety violations.',

@@ -1066,6 +1066,96 @@
   animation: title-chrome-reveal 0.46s cubic-bezier(0.16, 1, 0.3, 1) 1.72s both;
 }
 
+/* Loading Screen Chemistry & Courtroom Icon Animations (compositor-only: transform & opacity) */
+@keyframes loader-flask-bob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-2deg);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) rotate(2deg);
+  }
+}
+
+@keyframes loader-bubble-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.65);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(1.1);
+  }
+}
+
+@keyframes loader-gavel-tap {
+  0%, 100% {
+    transform: rotate(-14deg) translate3d(0, -2px, 0);
+  }
+  42% {
+    transform: rotate(12deg) translate3d(0, 2px, 0);
+  }
+  56% {
+    transform: rotate(4deg) translate3d(0, 0, 0);
+  }
+  72% {
+    transform: rotate(-10deg) translate3d(0, -2px, 0);
+  }
+}
+
+@keyframes loader-badge-hover {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) scale(1.04);
+  }
+}
+
+@keyframes loader-badge-sheen {
+  0%, 40% {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0) skewX(-20deg);
+  }
+  58% {
+    opacity: 0.7;
+  }
+  80%, 100% {
+    opacity: 0;
+    transform: translate3d(26px, 0, 0) skewX(-20deg);
+  }
+}
+
+.animate-loader-flask {
+  animation: loader-flask-bob 2.2s ease-in-out infinite;
+}
+
+.animate-loader-bubble-1 {
+  animation: loader-bubble-rise 1.6s ease-out infinite;
+}
+
+.animate-loader-bubble-2 {
+  animation: loader-bubble-rise 1.6s ease-out 0.65s infinite;
+}
+
+.animate-loader-gavel {
+  transform-origin: 68% 72%;
+  animation: loader-gavel-tap 1.85s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-loader-badge {
+  animation: loader-badge-hover 2.4s ease-in-out infinite;
+}
+
+.animate-loader-sheen {
+  animation: loader-badge-sheen 2.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-shake-light,
   .animate-shake-heavy,
@@ -1116,7 +1206,13 @@
   .animate-title-sheen-idle,
   .animate-title-logo-float,
   .animate-title-star-glint,
-  .animate-title-chrome-reveal {
+  .animate-title-chrome-reveal,
+  .animate-loader-flask,
+  .animate-loader-bubble-1,
+  .animate-loader-bubble-2,
+  .animate-loader-gavel,
+  .animate-loader-badge,
+  .animate-loader-sheen {
     animation: none !important;
   }
 }

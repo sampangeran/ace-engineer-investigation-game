@@ -1514,7 +1514,7 @@ export function CourtroomFxOverlay({
       {!isPrimaryShout && spotlightEvidenceTitle && (
         <div className="animate-evidence-pop absolute right-3 sm:right-8 top-16 sm:top-24 max-w-[260px] sm:max-w-xs rounded-md border-[3px] border-[#090D16] bg-slate-950/95 px-3.5 py-2.5 sm:px-4 sm:py-3 ring-2 ring-amber-400 shadow-[6px_6px_0_#090D16,0_0_32px_rgba(245,158,11,0.45)]">
           <p className="font-mono text-[10px] sm:text-[11px] font-bold tracking-wider text-amber-400">
-            EXHIBIT UPDATED
+            EVIDENCE UPDATED
           </p>
           <p className="mt-0.5 font-display text-xs sm:text-sm font-bold text-white">
             {spotlightEvidenceTitle}

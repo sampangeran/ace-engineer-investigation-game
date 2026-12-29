@@ -562,7 +562,7 @@ export function ThreeExhibitStage({
             3D WebGL context unavailable
           </p>
           <p className="mt-1 max-w-xs text-xs text-slate-400">
-            Re-select this exhibit or reload the tab to restore the interactive 3D viewer.
+            Re-select this evidence item or reload the tab to restore the 3D Evidence Inspector.
           </p>
         </div>
       )}

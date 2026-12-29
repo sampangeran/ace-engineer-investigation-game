@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { CHARACTERS } from '../data/cast';
 import type { CharacterMood, SpeakerId } from '../types/game';
+import { isImageDecoded, markImageDecoded, preloadImage } from '../utils/assetLoader';
 
-const decodedPortraitUrls = new Set<string>();
-const retainedPreloadImages: HTMLImageElement[] = [];
 let portraitsPreloaded = false;
 
 /** Eagerly preload and decode all character expression sheets so speaker swaps render on Frame 0 with zero flash */
@@ -18,22 +17,7 @@ export function preloadCharacterPortraits(): void {
   }
 
   urls.forEach((url) => {
-    const img = new window.Image();
-    img.referrerPolicy = 'no-referrer';
-    img.decoding = 'sync';
-    img.src = url;
-
-    const markReady = () => {
-      decodedPortraitUrls.add(url);
-    };
-
-    if (typeof img.decode === 'function') {
-      img.decode().then(markReady).catch(() => {
-        if (img.complete && img.naturalWidth > 0) markReady();
-      });
-    }
-    img.onload = markReady;
-    retainedPreloadImages.push(img);
+    void preloadImage(url);
   });
 }
 
@@ -359,7 +343,7 @@ export function CharacterPortrait({
 
   const activeAssetUrl = useSheet ? sheetUrl : useSinglePortrait ? fallbackPortraitUrl : undefined;
   const isAssetReady = Boolean(
-    activeAssetUrl && (decodedPortraitUrls.has(activeAssetUrl) || loadedUrl === activeAssetUrl)
+    activeAssetUrl && (isImageDecoded(activeAssetUrl) || loadedUrl === activeAssetUrl)
   );
 
   const sheetStyle = getCalibratedSheetStyle(speakerId, mood);
@@ -409,7 +393,7 @@ export function CharacterPortrait({
             loading="eager"
             decoding="sync"
             onLoad={() => {
-              decodedPortraitUrls.add(sheetUrl);
+              markImageDecoded(sheetUrl);
               setLoadedUrl(sheetUrl);
             }}
             onError={() => setFailedSheetUrl(sheetUrl)}
@@ -436,7 +420,7 @@ export function CharacterPortrait({
             loading="eager"
             decoding="sync"
             onLoad={() => {
-              decodedPortraitUrls.add(fallbackPortraitUrl);
+              markImageDecoded(fallbackPortraitUrl);
               setLoadedUrl(fallbackPortraitUrl);
             }}
             onError={() => setFailedPortraitUrl(fallbackPortraitUrl)}

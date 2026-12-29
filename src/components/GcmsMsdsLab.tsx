@@ -117,9 +117,12 @@ export function GcmsMsdsLab({
   const spanRt = maxRt - minRt;
   const zoomFactor = Number((15 / spanRt).toFixed(1));
 
-  // Scale peak height visibly so trace peaks (e.g. 0.5% BHT & 14.8% Oligomer) read clearly while retaining exact numeric labels
-  const visualHeight = (conc: number) => {
+  // Scale peak height visibly across both % wt and trace ppm scales while retaining exact numeric readouts
+  const visualHeight = (conc: number, unit: ChromatogramPeak['unit']) => {
     if (conc <= 0) return 0;
+    if (unit === 'ppm') {
+      return Math.min(90, Math.pow(conc, 0.34) * 10.5 + 4);
+    }
     return Math.min(96, Math.pow(conc, 0.52) * 14.5 + (conc > 0.4 ? 12 : 3));
   };
 
@@ -137,8 +140,8 @@ export function GcmsMsdsLab({
       let yRef = 2.2;
 
       for (const pk of peaks) {
-        ySample += gaussian(rt, pk.retentionTimeMin, pk.widthMin * 0.45, visualHeight(pk.measuredConc));
-        yRef += gaussian(rt, pk.retentionTimeMin, pk.widthMin * 0.45, visualHeight(pk.specConc));
+        ySample += gaussian(rt, pk.retentionTimeMin, pk.widthMin * 0.45, visualHeight(pk.measuredConc, pk.unit));
+        yRef += gaussian(rt, pk.retentionTimeMin, pk.widthMin * 0.45, visualHeight(pk.specConc, pk.unit));
       }
 
       const pyRef = PAD_T + plotH - (Math.min(100, yRef) / 100) * plotH;
@@ -234,7 +237,7 @@ export function GcmsMsdsLab({
         icon={<Activity className="h-4 w-4" />}
         accentTone="cyan"
         title={`GC-MS Analyzer · ${caseDef.gcmsSampleCode}`}
-        subtitle={`Gas chromatogram (GC-FID) & EI-MS · Reference: ${caseDef.gcmsSpecLabel}`}
+        subtitle={`Total Ion Chromatogram (GC-MS TIC) & EI-MS · Reference: ${caseDef.gcmsSpecLabel}`}
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
             <button
@@ -322,7 +325,7 @@ export function GcmsMsdsLab({
       >
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <span className="font-mono font-semibold text-cyan-300 uppercase">
-            GAS CHROMATOGRAM (GC-FID) · {caseDef.gcmsSampleCode} vs. {caseDef.gcmsSpecLabel}
+            TOTAL ION CHROMATOGRAM (GC-MS TIC) · {caseDef.gcmsSampleCode} vs. {caseDef.gcmsSpecLabel}
           </span>
           <span className="font-mono text-slate-400 tabular-nums">
             {hoverRt !== null
@@ -454,7 +457,13 @@ export function GcmsMsdsLab({
               const yPeak =
                 PAD_T +
                 plotH -
-                (Math.min(100, Math.max(visualHeight(pk.measuredConc), visualHeight(pk.specConc)) + 3) /
+                (Math.min(
+                  100,
+                  Math.max(
+                    visualHeight(pk.measuredConc, pk.unit),
+                    visualHeight(pk.specConc, pk.unit)
+                  ) + 3
+                ) /
                   100) *
                   plotH;
               const isSelected = pk.id === selectedPeak.id;
@@ -582,12 +591,12 @@ export function GcmsMsdsLab({
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="font-mono text-xs tabular-nums">
                   <span className="text-slate-400">
-                    Spec: {selectedPeak.specConc.toFixed(2)}
+                    Spec: {selectedPeak.specConc.toFixed(selectedPeak.unit === 'ppm' ? 1 : 2)}{' '}
                     {selectedPeak.unit}
                   </span>
                   <span className="mx-2 text-slate-600">·</span>
                   <span className={selectedPeak.isAnomalous ? 'font-bold text-rose-400' : 'text-cyan-300'}>
-                    Measured: {selectedPeak.measuredConc.toFixed(2)}
+                    Measured: {selectedPeak.measuredConc.toFixed(selectedPeak.unit === 'ppm' ? 1 : 2)}{' '}
                     {selectedPeak.unit}
                   </span>
                 </div>

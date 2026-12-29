@@ -24,7 +24,7 @@ export function buildCase03ExhibitModel(
           showGreenTrace: true,
           frontHeader: 'CALEDON G-300 · MONITOR GS-305',
           frontTitle: 'Stack Gas Strip Chart',
-          frontSubtitle: 'June 08 · Midnight – 02:00 AM Front Trace',
+          frontSubtitle: 'June 08, 2024 · Midnight – 02:00 AM Front Trace',
           frontRows: [
             '00:30 AM  GS-305:  0.4 ppm  ·  Normal ripple',
             '00:55 AM  GS-305:  0.3 ppm  ·  Normal ripple',
@@ -283,8 +283,8 @@ export function buildCase03ExhibitModel(
         ctx.fillText('WIRE CUT OPEN', w / 2, 526);
         ctx.fillStyle = '#1e293b';
         ctx.font = 'bold 26px "JetBrains Mono", monospace';
-        ctx.fillText('CHECKED: FRI 16:00', w / 2, 646);
-        ctx.fillText('FOUND: JUN 08 05:00', w / 2, 694);
+        ctx.fillText('CHECKED: FRI JUN 07 16:00', w / 2, 646);
+        ctx.fillText('FOUND: JUN 08, 2024 05:00', w / 2, 694);
       });
       textures.push(tagTex);
 
@@ -538,7 +538,7 @@ export function buildCase03ExhibitModel(
           ],
           frontHeader: 'CALEDON INTEGRITY · TOWER T-305',
           frontTitle: 'Internal Liner Inspection',
-          frontSubtitle: 'Dated May 29 (10 Days Before Release)',
+          frontSubtitle: 'Dated May 29, 2024 (10 Days Before Release)',
           frontRows: [
             'VESSEL: Caustic Scrubber Tower T-305',
             'CONDITION: Severe erosion on tray wall',
@@ -549,15 +549,15 @@ export function buildCase03ExhibitModel(
           frontCalloutTitle: 'URGENT SHUTDOWN WARNING:',
           frontCalloutLines: [
             'Inspectors ordered a four-day shutdown',
-            'on May 29 to patch eroded liner walls',
+            'on May 29, 2024 to patch eroded walls',
             'before June gas loads arrived.',
           ],
           frontClueId: 'c3_clue_liner_hole',
           backHeader: 'ANNEX APPROVAL BOX · REVERSE',
           backTitle: 'Repair Deferral Stamp',
           backRows: [
-            'DATE: May 30',
-            'STAMP: HOLD REPAIR UNTIL AUGUST',
+            'DATE: May 30, 2024',
+            'STAMP: HOLD REPAIR UNTIL AUGUST 2024',
             'ORDER: KEEP TOWER T-305 RUNNING',
             'INITIALS: G.M. (Grant Mercer)',
             'REASON: Avoid June outage days.',
@@ -575,7 +575,7 @@ export function buildCase03ExhibitModel(
           accentHex: '#ef4444',
           frontHeader: 'CALEDON G-300 · BREAKER SHEET',
           frontTitle: 'Pump P-305 Run Log',
-          frontSubtitle: 'Caustic Circulation Spray · June 08',
+          frontSubtitle: 'Caustic Circulation Spray · June 08, 2024',
           frontRows: [
             '00:00 AM   STATUS: ON    ·  FAULT: NONE',
             '00:35 AM   STATUS: OFF   ·  MANUAL SWITCH',
@@ -610,20 +610,20 @@ export function buildCase03ExhibitModel(
           boardColor: 0x2b303a,
           accentHex: '#ef4444',
           frontHeader: 'CONFIDENTIAL · CALEDON EXECUTIVE',
-          frontTitle: 'Q2 Clean-Air Bonus Directive',
+          frontTitle: 'Q2 2024 Clean-Air Bonus Directive',
           frontSubtitle: 'Block G-300 Zero-Shutdown Target',
           frontRows: [
-            'WINDOW: April 01 – June 30',
+            'WINDOW: April 01 – June 30, 2024',
             'REQUIREMENT: ZERO unscheduled outages',
             'BONUS PAYOUT: $210,000 (Division Lead)',
             'RECIPIENT: Grant Mercer (Annex Office)',
-            'STATUS: Pending June 30 clean-air audit',
+            'STATUS: Pending June 30, 2024 audit',
           ],
           frontCalloutTitle: '$210,000 BONUS ON THE LINE:',
           frontCalloutLines: [
-            'Any unscheduled shutdown before June 30',
-            'cancels the entire $210,000 payout for',
-            'Block G-300\'s manager!',
+            'Any unscheduled shutdown before June 30,',
+            '2024 cancels the entire $210,000 payout',
+            'for Block G-300\'s manager!',
           ],
           frontClueId: 'c3_clue_memo_bonus',
           backHeader: 'HANDWRITTEN RED-INK NOTE (REVERSE)',

@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { CaseFileModal } from './components/CaseFileModal';
 import { CharacterAcquiredBanner } from './components/CharacterAcquiredBanner';
-import { preloadCharacterPortraits } from './components/CharacterPortrait';
 import { ConfirmHomeModal } from './components/ConfirmHomeModal';
 import { CourtroomFxOverlay } from './components/CourtroomFxOverlay';
 import { CourtroomHearingView } from './components/CourtroomHearingView';
@@ -11,6 +10,7 @@ import { EvidenceMatchModal } from './components/EvidenceMatchModal';
 import { ForensicHubModal } from './components/ForensicHubModal';
 import { GameOverView } from './components/GameOverView';
 import { InvestigationView } from './components/InvestigationView';
+import { LoadingScreen } from './components/LoadingScreen';
 import { MainMenuFlow } from './components/MainMenuFlow';
 import { MayaHintModal } from './components/MayaHintModal';
 import { SceneTransitionOverlay } from './components/SceneTransitionOverlay';
@@ -53,6 +53,11 @@ import type {
   VerdictStampKind,
   ZoneId,
 } from './types/game';
+import {
+  preloadBootAssets,
+  preloadCaseAssets,
+  type LoadingStage,
+} from './utils/assetLoader';
 import { audioEngine } from './utils/audio';
 import { normalizeDialogueQueue } from './utils/dialoguePacing';
 import {
@@ -79,6 +84,17 @@ type EvidenceAfterAction =
 interface EvidenceBannerPayload {
   evidenceId: string;
   afterAction?: EvidenceAfterAction;
+}
+
+interface LoadingOverlayState {
+  mode: 'boot' | 'case';
+  kicker: string;
+  title: string;
+  subtitle?: string;
+  percent: number;
+  statusText: string;
+  stage: LoadingStage;
+  exiting: boolean;
 }
 
 function getUnseenEquipmentForEvidence(
@@ -220,15 +236,75 @@ export default function App() {
     triggerDramaFx,
   } = useCourtroomFx();
 
+  const [bootReady, setBootReady] = useState(false);
+  const [loadingOverlay, setLoadingOverlay] = useState<LoadingOverlayState | null>({
+    mode: 'boot',
+    kicker: 'Chemical Safety Board · Case Archive',
+    title: 'Alex Chen: Ace Engineer',
+    subtitle: 'Forensic Chemistry & Courtroom Drama',
+    percent: 0,
+    statusText: 'Preparing typography and courtroom stage...',
+    stage: 'preparing',
+    exiting: false,
+  });
+  const loadingSessionRef = useRef(0);
+  const loadingTimersRef = useRef<number[]>([]);
+
+  const clearLoadingTimers = useCallback(() => {
+    loadingTimersRef.current.forEach((id) => window.clearTimeout(id));
+    loadingTimersRef.current = [];
+  }, []);
+
   useEffect(() => {
-    preloadCharacterPortraits();
     const unlockAudio = () => audioEngine.unlock();
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     window.addEventListener('keydown', unlockAudio);
     return () => {
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
+      clearLoadingTimers();
       audioEngine.setTrack('none');
+    };
+  }, [clearLoadingTimers]);
+
+  // App Boot Preloader: hold the Title Screen until fonts and core title/menu assets are decoded
+  useEffect(() => {
+    let cancelled = false;
+    const sessionId = ++loadingSessionRef.current;
+
+    void preloadBootAssets(
+      (p) => {
+        if (cancelled || loadingSessionRef.current !== sessionId) return;
+        setLoadingOverlay((prev) =>
+          prev
+            ? {
+                ...prev,
+                percent: p.percent,
+                statusText: p.statusText,
+                stage: p.stage,
+              }
+            : prev
+        );
+      },
+      () => cancelled || loadingSessionRef.current !== sessionId
+    ).then(({ alreadyCached }) => {
+      if (cancelled || loadingSessionRef.current !== sessionId) return;
+      const settleDelayMs = alreadyCached ? 80 : 140;
+      const t1 = window.setTimeout(() => {
+        if (cancelled || loadingSessionRef.current !== sessionId) return;
+        setBootReady(true);
+        setLoadingOverlay((prev) => (prev ? { ...prev, exiting: true } : null));
+        const t2 = window.setTimeout(() => {
+          if (cancelled || loadingSessionRef.current !== sessionId) return;
+          setLoadingOverlay(null);
+        }, 320);
+        loadingTimersRef.current.push(t2);
+      }, settleDelayMs);
+      loadingTimersRef.current.push(t1);
+    });
+
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -394,7 +470,9 @@ export default function App() {
     currentDialogueLine?.grantsEvidenceId &&
       !progress.discoveredEvidenceIds.includes(currentDialogueLine.grantsEvidenceId)
   );
+  const isLoadingBlocking = Boolean(loadingOverlay && !loadingOverlay.exiting);
   const isOverlayPausingFx =
+    isLoadingBlocking ||
     sceneTransition.phase !== 'hidden' ||
     Boolean(pendingEvidenceBanner) ||
     Boolean(pendingCharacterBanner) ||
@@ -470,7 +548,7 @@ export default function App() {
     screen === 'MENU_START_MODE';
 
   useAdaptiveBgm({
-    isMenuScreen,
+    isMenuScreen: !bootReady || isMenuScreen,
     screen,
     verdictStamp,
     dialogueCtx,
@@ -533,7 +611,7 @@ export default function App() {
   ]);
 
   // MENU HANDLERS
-  const handleStartNewCase = useCallback(
+  const commitStartNewCase = useCallback(
     (targetCaseId: CaseId = activeCaseId) => {
       const targetDef = getCaseDefinition(targetCaseId);
       const ranks = loadCampaignRanks();
@@ -580,11 +658,11 @@ export default function App() {
     ]
   );
 
-  const handleContinueCase = useCallback(
+  const commitContinueCase = useCallback(
     (targetCaseId: CaseId = selectedCaseId) => {
       const loaded = loadSavedProgress(targetCaseId);
       if (!loaded) {
-        handleStartNewCase(targetCaseId);
+        commitStartNewCase(targetCaseId);
         return;
       }
 
@@ -783,13 +861,83 @@ export default function App() {
       }
     },
     [
-      handleStartNewCase,
+      commitStartNewCase,
       resetLabDialogueState,
       selectedCaseId,
       setConfettiActive,
       setVerdictStamp,
       startDialogue,
     ]
+  );
+
+  const launchCaseWithLoading = useCallback(
+    (targetCaseId: CaseId, mode: 'new' | 'continue') => {
+      const targetDef = getCaseDefinition(targetCaseId);
+      clearLoadingTimers();
+      const sessionId = ++loadingSessionRef.current;
+
+      setLoadingOverlay({
+        mode: 'case',
+        kicker: `${targetDef.episodeNumber} · ${targetDef.incidentDate}`,
+        title: targetDef.title,
+        subtitle: targetDef.facility,
+        percent: 0,
+        statusText: 'Loading plant zones and courtroom...',
+        stage: 'scenes',
+        exiting: false,
+      });
+
+      void preloadCaseAssets(
+        targetCaseId,
+        (p) => {
+          if (loadingSessionRef.current !== sessionId) return;
+          setLoadingOverlay((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  percent: p.percent,
+                  statusText: p.statusText,
+                  stage: p.stage,
+                }
+              : prev
+          );
+        },
+        () => loadingSessionRef.current !== sessionId
+      ).then(({ alreadyCached }) => {
+        if (loadingSessionRef.current !== sessionId) return;
+        if (mode === 'continue') {
+          commitContinueCase(targetCaseId);
+        } else {
+          commitStartNewCase(targetCaseId);
+        }
+        const settleDelayMs = alreadyCached ? 90 : 140;
+        const t1 = window.setTimeout(() => {
+          if (loadingSessionRef.current !== sessionId) return;
+          setLoadingOverlay((prev) => (prev ? { ...prev, exiting: true } : null));
+          const t2 = window.setTimeout(() => {
+            if (loadingSessionRef.current !== sessionId) return;
+            setLoadingOverlay(null);
+          }, 320);
+          loadingTimersRef.current.push(t2);
+        }, settleDelayMs);
+        loadingTimersRef.current.push(t1);
+      });
+    },
+    [clearLoadingTimers, commitContinueCase, commitStartNewCase]
+  );
+
+  const handleStartNewCase = useCallback(
+    (targetCaseId: CaseId = activeCaseId) => {
+      launchCaseWithLoading(targetCaseId, 'new');
+    },
+    [activeCaseId, launchCaseWithLoading]
+  );
+
+  const handleContinueCase = useCallback(
+    (targetCaseId: CaseId = selectedCaseId) => {
+      launchCaseWithLoading(targetCaseId, 'continue');
+    },
+    [launchCaseWithLoading, selectedCaseId]
   );
 
   const enterHearingPhase = useCallback(
@@ -968,7 +1116,16 @@ export default function App() {
   // DIALOGUE ADVANCE ENGINE
   const advanceDialogueCore = useCallback(
     (skipCharacterCheck = false) => {
-      if (!dialogueQueue || !dialogueCtx || pendingEvidenceBanner || pendingEquipmentBanner) return;
+      if (
+        !dialogueQueue ||
+        !dialogueCtx ||
+        pendingEvidenceBanner ||
+        pendingEquipmentBanner ||
+        isLoadingBlocking ||
+        sceneTransition.phase !== 'hidden'
+      ) {
+        return;
+      }
 
       // Show "Character Added to Case File" right after an eligible character's tagged name-introduction line finishes
       if (!skipCharacterCheck) {
@@ -1003,8 +1160,8 @@ export default function App() {
         const nextLine = dialogueQueue[dialogueIdx + 1];
         if (dialogueCtx.kind === 'hearing_lobby' && nextLine.id === 'lob-1') {
           runSceneTransition({
-            tag: 'DECEMBER 18 · 09:45 AM',
-            title: 'Disciplinary Hearing Chamber',
+            tag: 'DECEMBER 18, 2023 · 09:45 AM',
+            title: 'CSB Safety Hearing Room',
             onSwap: () => setDialogueIdx((i) => i + 1),
           });
           return;
@@ -1012,7 +1169,7 @@ export default function App() {
         if (dialogueCtx.kind === 'epilogue' && nextLine.id === 'epi-9') {
           setConfettiActive(false);
           runSceneTransition({
-            tag: '11:24 AM · HEARING ADJOURNED',
+            tag: 'DECEMBER 18, 2023 · 11:24 AM',
             title: 'Courthouse Corridor',
             onSwap: () => setDialogueIdx((i) => i + 1),
           });
@@ -1023,10 +1180,14 @@ export default function App() {
       }
 
       // Queue Finished -> Execute Context Transition
+      // Keep the final cutscene line frozen while any fade-to-black curtain fades in;
+      // only clear immediately for same-screen handoffs without a black curtain.
       const finishedCtx = dialogueCtx;
-      setDialogueQueue(null);
-      setDialogueIdx(0);
-      setDialogueCtx(null);
+      const clearDialogue = () => {
+        setDialogueQueue(null);
+        setDialogueIdx(0);
+        setDialogueCtx(null);
+      };
 
       if (finishedCtx.kind === 'prologue') {
         const initialZoneObj =
@@ -1055,6 +1216,7 @@ export default function App() {
       }
 
       if (finishedCtx.kind === 'investigation_inline') {
+        clearDialogue();
         if (finishedCtx.acquiredEvidenceId) {
           audioEngine.playEvidenceChime();
           setPendingEvidenceBanner({
@@ -1170,6 +1332,7 @@ export default function App() {
       }
 
       if (finishedCtx.kind === 'hearing_intro') {
+        clearDialogue();
         setHearingPhase('testimony_pass');
         setStatementIdx(0);
         triggerBumper('WITNESS_TESTIMONY');
@@ -1177,6 +1340,7 @@ export default function App() {
       }
 
       if (finishedCtx.kind === 'bench_chat') {
+        clearDialogue();
         setHearingPhase('cross_exam');
         setStatementIdx(0);
         triggerBumper('CROSS_EXAMINATION');
@@ -1184,6 +1348,7 @@ export default function App() {
       }
 
       if (finishedCtx.kind === 'press') {
+        clearDialogue();
         if (finishedCtx.triggersPressAllAdvance && activeHearing.afterPressAllDialogue?.length) {
           startDialogue(activeHearing.afterPressAllDialogue, {
             kind: 'press_all_advance',
@@ -1224,6 +1389,7 @@ export default function App() {
       if (finishedCtx.kind === 'objection_success') {
         const steps = activeHearing.followUpSteps ?? [];
         if (steps.length > 0) {
+          clearDialogue();
           setPendingFollowUp(true);
           setFollowUpStepIdx(0);
           setFollowUpFeedback(null);
@@ -1244,6 +1410,8 @@ export default function App() {
           } else {
             beginCrossExamination(nextIdx, progress);
           }
+        } else {
+          clearDialogue();
         }
         return;
       }
@@ -1252,6 +1420,7 @@ export default function App() {
         const steps = activeHearing.followUpSteps ?? [];
         const nextStepIdx = followUpStepIdx + 1;
         if (nextStepIdx < steps.length) {
+          clearDialogue();
           setFollowUpStepIdx(nextStepIdx);
           setPendingFollowUp(true);
           setFollowUpFeedback(null);
@@ -1259,12 +1428,11 @@ export default function App() {
           return;
         }
 
-        setPendingFollowUp(false);
-        setFollowUpStepIdx(0);
-        setFollowUpFeedback(null);
-
         // Hearing dismissal transitions to Mid Dialogue & next Investigation Phase
         if (activeHearing.dismissHearingAfter && activeHearing.dismissHearingAfter.length > 0) {
+          setPendingFollowUp(false);
+          setFollowUpStepIdx(0);
+          setFollowUpFeedback(null);
           startDialogue(activeHearing.dismissHearingAfter, {
             kind: 'hearing1_dismissal',
             nextPhase: activeHearing.nextInvestigationPhaseAfter ?? 2,
@@ -1275,6 +1443,9 @@ export default function App() {
         if (progress.currentHearingIndex + 1 < caseDef.crossExaminations.length) {
           const nextIdx = progress.currentHearingIndex + 1;
           if (activeHearing.intermissionAfter && activeHearing.intermissionAfter.length > 0) {
+            setPendingFollowUp(false);
+            setFollowUpStepIdx(0);
+            setFollowUpFeedback(null);
             setScreen('HEARING_INTERMISSION');
             startDialogue(activeHearing.intermissionAfter, {
               kind: 'intermission',
@@ -1291,6 +1462,9 @@ export default function App() {
           title: 'Chemical Safety Board Verdict',
           holdMs: 1200,
           onSwap: () => {
+            setPendingFollowUp(false);
+            setFollowUpStepIdx(0);
+            setFollowUpFeedback(null);
             const rank: 'S' | 'A' | 'B' =
               progress.mistakesCount === 0 && progress.credibility === 5
                 ? 'S'
@@ -1328,7 +1502,7 @@ export default function App() {
             : caseDef.midDialogue ?? [];
         const curtain = caseDef.midDialogueCurtains?.[nextPhase];
         runSceneTransition({
-          tag: curtain?.dismissalTag ?? 'INQUIRY RECESSED',
+          tag: curtain?.dismissalTag ?? 'HEARING RECESSED',
           title: curtain?.dismissalTitle ?? 'Courthouse Corridor',
           holdMs: 1200,
           onSwap: () => {
@@ -1376,6 +1550,7 @@ export default function App() {
       }
 
       if (finishedCtx.kind === 'verdict_ruling') {
+        clearDialogue();
         const winType = caseDef.winningVerdictStamp ?? 'GUILTY';
         const finaleDelayMs = winType === 'NOT_GUILTY' ? 1820 : 1610;
         setVerdictStamp({ type: winType, outcome: 'victory' });
@@ -1394,6 +1569,7 @@ export default function App() {
       }
 
       if (finishedCtx.kind === 'dismissal_verdict') {
+        clearDialogue();
         const stampType = finishedCtx.verdictStamp ?? 'NOT_GUILTY';
         const finaleDelayMs = stampType === 'NOT_GUILTY' ? 1820 : 1610;
         setLastDismissalStamp(stampType);
@@ -1416,12 +1592,16 @@ export default function App() {
           tag: `${caseDef.episodeNumber.toUpperCase()} CLOSED`,
           title: 'Official Root Cause Summary',
           holdMs: 900,
-          onSwap: () => setShowEpilogueSummary(true),
+          onSwap: () => {
+            clearDialogue();
+            setShowEpilogueSummary(true);
+          },
         });
         return;
       }
 
       if (finishedCtx.kind === 'penalty') {
+        clearDialogue();
         if (progress.credibility <= 0) {
           const dismissal = caseDef.getDismissalVerdict(progress.currentHearingIndex);
           setLastDismissalStamp(dismissal.verdictStamp);
@@ -1461,6 +1641,7 @@ export default function App() {
       isCase02,
       isCase03,
       isCase04,
+      isLoadingBlocking,
       metCharacterIds,
       openFollowUpTool,
       pendingCharacterBanner,
@@ -1469,6 +1650,7 @@ export default function App() {
       persistState,
       progress,
       runSceneTransition,
+      sceneTransition.phase,
       scheduleFx,
       setConfettiActive,
       setPendingAutoHearingAfterLab,
@@ -2133,34 +2315,88 @@ export default function App() {
           ? [
               caseDef.getDynamicHint(progress),
               currentPhase === 3
-                ? 'Inspect the Quench Bay and Lockout Locker, check QV-912 on the Physical Hardware Bench, and rotate every Phase 3 exhibit in 3D.'
+                ? 'Inspect the Quench Bay and Lockout Locker, check QV-912 on the Physical Hardware Bench, and rotate every Phase 3 evidence item in 3D.'
                 : currentPhase === 2
                   ? 'Run the Chemical Discrepancy Overlay in the Lab Workbench, inspect PRV-909 on the Physical Hardware Bench, and complete the Styrene Vial assays & FTIR.'
                   : 'Recover the Flush Valve and Shift Strip across the Polymerization Deck and Sample Cage, inspect them in 3D, and flag FV-904 on the Lab Workbench.',
-              'Talk with every witness in each unlocked zone—details in their interviews unlock new areas and reveal contradictions for the CSB hearing.',
+              'Talk with every witness in each unlocked zone—details in their interviews unlock new areas and reveal contradictions for the CSB Safety Hearing.',
             ]
           : isCase03
             ? [
                 caseDef.getDynamicHint(progress),
-                'Inspect every newly unlocked exhibit in 3D, run all chemical assays and spectral sweeps in the Forensic Lab, and cross-reference relevant MSDS sheets.',
+                'Inspect every newly unlocked evidence item in 3D, run all Bench Chemical Assays and spectral sweeps in the Forensic Lab, and cross-reference relevant MSDS sheets.',
                 'Use Talk with every witness in the current zone so no lead or zone unlock is missed before the next hearing session.',
               ]
             : isCase02
               ? [
                   caseDef.getDynamicHint(progress),
                   currentPhase === 2
-                    ? 'Pull every exhibit unlocked by the warrant across Reboiler Alley, the Wet-Chem Lab, and the Truck Rack, rotate each 3D model, run all 3 Bench Assays, and flag the anomalous FTIR bands.'
-                    : 'Collect the exhibits in your current zone to unlock the next Meridian Petrochem area via Move, and rotate every log front and back in the Forensic Lab.',
+                    ? 'Pull all evidence unlocked by the warrant across Reboiler Alley, the Wet-Chem Lab, and the Truck Rack, rotate each 3D model, run all 3 Bench Assays, and flag the anomalous FTIR bands.'
+                    : 'Collect the evidence in your current zone to unlock the next Meridian Petrochem area via Move, and rotate every log front and back in the Forensic Lab.',
                   'Use Talk with Samir, Nadia, and Hale—new findings open up locked zones and reveal details missing from the front of corporate paperwork.',
                 ]
               : [
                   caseDef.getDynamicHint(progress),
                   'Use Talk in Control Room B and the QA Lab—witnesses often slip clues about what needs a closer look.',
-                  'Gather every lead across the three plant zones, inspect each physical exhibit front and back in the Forensic Lab, run the GC-MS sweep, flag an anomalous peak, and link an MSDS sheet.',
+                  'Gather every lead across the three plant zones, inspect each physical evidence item front and back in the Forensic Lab, run the GC-MS sweep, flag an anomalous peak, and link an MSDS sheet.',
                 ];
 
+  const phaseLabel =
+    screen === 'STORY_PROLOGUE'
+      ? `${caseDef.episodeNumber} · Prologue`
+      : screen === 'MID_DIALOGUE'
+        ? `${caseDef.episodeNumber} · Courthouse Corridor`
+        : screen === 'INVESTIGATION'
+          ? `Investigation · ${
+              caseDef.zones.find((z) => z.id === progress.activeZone)?.shortName ??
+              caseDef.unitLabel
+            }`
+          : screen === 'HEARING_LOBBY'
+            ? caseDef.hearingSessions[currentPhase]?.lobbyLabel ??
+              caseDef.hearingSessions[1]?.lobbyLabel ??
+              'CSB Safety Hearing · Opening'
+            : screen === 'EPILOGUE_VERDICT'
+              ? 'CSB Safety Hearing · Verdict'
+              : hearingPhase === 'testimony_pass'
+                ? `Witness Testimony · ${activeHearing.title}`
+                : `Cross-Examination · ${activeHearing.title}`;
+
+  const isOverlayBlockingInput =
+    isLoadingBlocking ||
+    forensicOpen ||
+    caseFileOpen ||
+    Boolean(evidenceMatchModal) ||
+    mayaHintOpen ||
+    confirmHomeOpen ||
+    Boolean(activeSpotlight) ||
+    Boolean(pendingEvidenceBanner) ||
+    Boolean(pendingCharacterBanner) ||
+    Boolean(pendingEquipmentBanner) ||
+    sceneTransition.phase !== 'hidden' ||
+    Boolean(verdictStamp) ||
+    activeShout === 'WITNESS_TESTIMONY' ||
+    activeShout === 'CROSS_EXAMINATION';
+
+  const renderWithLoadingOverlay = (content: ReactNode) => (
+    <>
+      {bootReady ? content : <div className="min-h-screen w-full bg-[#0A0F1D]" />}
+      {loadingOverlay && (
+        <LoadingScreen
+          visible
+          exiting={loadingOverlay.exiting}
+          kicker={loadingOverlay.kicker}
+          title={loadingOverlay.title}
+          subtitle={loadingOverlay.subtitle}
+          percent={loadingOverlay.percent}
+          statusText={loadingOverlay.statusText}
+          stage={loadingOverlay.stage}
+        />
+      )}
+    </>
+  );
+
   if (isMenuScreen) {
-    return (
+    return renderWithLoadingOverlay(
       <MainMenuFlow
         screen={screen}
         selectedCaseId={selectedCaseId}
@@ -2189,7 +2425,7 @@ export default function App() {
   }
 
   if (screen === 'EPILOGUE_VERDICT' && showEpilogueSummary) {
-    return (
+    return renderWithLoadingOverlay(
       <VerdictSummaryView
         progress={progress}
         onReturnToCampaign={() => {
@@ -2207,7 +2443,7 @@ export default function App() {
   }
 
   if (screen === 'GAME_OVER') {
-    return (
+    return renderWithLoadingOverlay(
       <GameOverView
         dismissalStamp={lastDismissalStamp}
         onRetryHearing={() => {
@@ -2235,41 +2471,6 @@ export default function App() {
       />
     );
   }
-
-  const phaseLabel =
-    screen === 'STORY_PROLOGUE'
-      ? `${caseDef.episodeNumber} · Prologue`
-      : screen === 'MID_DIALOGUE'
-        ? `${caseDef.episodeNumber} · Courthouse Corridor`
-        : screen === 'INVESTIGATION'
-          ? `Investigation · ${
-              caseDef.zones.find((z) => z.id === progress.activeZone)?.shortName ??
-              caseDef.unitLabel
-            }`
-          : screen === 'HEARING_LOBBY'
-            ? caseDef.hearingSessions[currentPhase]?.lobbyLabel ??
-              caseDef.hearingSessions[1]?.lobbyLabel ??
-              'Disciplinary Hearing · Opening'
-            : screen === 'EPILOGUE_VERDICT'
-              ? 'Final Disciplinary Ruling'
-              : hearingPhase === 'testimony_pass'
-                ? `Witness Testimony · ${activeHearing.title}`
-                : `Cross-Examination · ${activeHearing.title}`;
-
-  const isOverlayBlockingInput =
-    forensicOpen ||
-    caseFileOpen ||
-    Boolean(evidenceMatchModal) ||
-    mayaHintOpen ||
-    confirmHomeOpen ||
-    Boolean(activeSpotlight) ||
-    Boolean(pendingEvidenceBanner) ||
-    Boolean(pendingCharacterBanner) ||
-    Boolean(pendingEquipmentBanner) ||
-    sceneTransition.phase !== 'hidden' ||
-    Boolean(verdictStamp) ||
-    activeShout === 'WITNESS_TESTIMONY' ||
-    activeShout === 'CROSS_EXAMINATION';
 
   const activeInvestigationZone =
     caseDef.zones.find((z) => z.id === progress.activeZone) ?? caseDef.zones[0];
@@ -2311,7 +2512,7 @@ export default function App() {
           !progress.seenSpotlights?.workbenchChemical))
   );
 
-  return (
+  return renderWithLoadingOverlay(
     <div
       className={`flex min-h-screen w-full flex-col bg-[#0A0F1D] text-slate-100 ${
         shakeClass === 'heavy'
@@ -2431,6 +2632,7 @@ export default function App() {
             pressedStatementIds={progress.pressedStatementIds}
             suppressKeyboard={isOverlayBlockingInput}
             typingPaused={isDialogueTypingPaused}
+            isTransitioning={sceneTransition.phase !== 'hidden'}
           />
         ) : (
           <StoryStageView
@@ -2476,7 +2678,7 @@ export default function App() {
         presentTarget={caseFilePresentTarget}
         presentTitle={
           caseFilePresentMode && caseFilePresentContext === 'investigation'
-            ? `Show Exhibit to ${CHARACTERS[activeInvestigationZone.presentNpcId].name}`
+            ? `Show Evidence to ${CHARACTERS[activeInvestigationZone.presentNpcId].name}`
             : activeFollowUpStep?.tool === 'case_file' ||
                 activeFollowUpStep?.tool === 'case_file_profile'
               ? activeFollowUpStep.promptTitle
@@ -2484,7 +2686,7 @@ export default function App() {
         }
         presentActionLabel={
           caseFilePresentMode && caseFilePresentContext === 'investigation'
-            ? 'Show Exhibit'
+            ? 'Show Evidence'
             : undefined
         }
         onPresentEvidence={(item) => {
@@ -2673,7 +2875,7 @@ export default function App() {
                 !dialogueQueue
               ? {
                   title: `Present Bench Assay Result — Statement ${statementIdx + 1}`,
-                  instruction: `Run and present the quantitative wet-bench assay from ${
+                  instruction: `Run and present the quantitative bench assay from ${
                     caseDef.benchSampleLabel ?? 'the active sample'
                   } that contradicts this claim.`,
                   onPresentAssay: (assayId) => {

@@ -22,16 +22,16 @@ export interface SpotlightTourConfig {
 export const SPOTLIGHT_TOURS: Record<SpotlightTourId, SpotlightTourConfig> = {
   inspect3d: {
     id: 'inspect3d',
-    tourTitle: '3D Evidence Inspection',
+    tourTitle: '3D Evidence Inspector',
     finishLabel: 'Got it, Maya!',
     steps: [
       {
         id: 'inspect3d-stage',
         targetId: 'inspect3d-stage',
         mayaMood: 'confident',
-        topicLabel: 'Rotate the Exhibit',
+        topicLabel: 'Rotate the Evidence',
         speechText:
-          'See this 3D stage, Alex? Grab and drag the exhibit to spin it around and check every seam!',
+          'See this 3D stage, Alex? Grab and drag the evidence to spin it around and check every seam!',
         highlightTerms: ['Grab and drag', '3D stage'],
         accent: 'amber',
         preferredPlacement: 'left',
@@ -106,7 +106,7 @@ export const SPOTLIGHT_TOURS: Record<SpotlightTourId, SpotlightTourConfig> = {
 
   msds: {
     id: 'msds',
-    tourTitle: 'MSDS Cross-Check',
+    tourTitle: 'MSDS Library',
     finishLabel: 'Got it, Maya!',
     steps: [
       {
@@ -115,8 +115,8 @@ export const SPOTLIGHT_TOURS: Record<SpotlightTourId, SpotlightTourConfig> = {
         mayaMood: 'confident',
         topicLabel: 'Pick the Chemical Sheet',
         speechText:
-          'Do not skip the safety sheets, Alex! Tap any compound in this MSDS library to view its hazard specs.',
-        highlightTerms: ['MSDS library', 'hazard specs'],
+          'Do not skip the safety sheets, Alex! Tap any compound in this MSDS Library to view its hazard specs.',
+        highlightTerms: ['MSDS Library', 'hazard specs'],
         accent: 'cyan',
         preferredPlacement: 'right',
       },
@@ -191,7 +191,7 @@ export const SPOTLIGHT_TOURS: Record<SpotlightTourId, SpotlightTourConfig> = {
 
   ftir: {
     id: 'ftir',
-    tourTitle: 'How to Use FTIR',
+    tourTitle: 'FTIR Spectrometer',
     finishLabel: 'Got it, Maya!',
     steps: [
       {

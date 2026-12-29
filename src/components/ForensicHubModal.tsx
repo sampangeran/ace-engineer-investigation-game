@@ -392,7 +392,7 @@ export function ForensicHubModal({
   const tabHeaderTitle = (tab: ForensicHubTab) => {
     switch (tab) {
       case 'workbench':
-        return 'Physical & Chemical Lab Workbench';
+        return 'Lab Workbench';
       case 'assays':
         return 'Bench Chemical Assays';
       case 'ftir':
@@ -400,7 +400,7 @@ export function ForensicHubModal({
       case 'gcms':
         return 'GC-MS Analyzer';
       case 'msds':
-        return 'MSDS Reference Library';
+        return 'MSDS Library';
       case 'pid':
         return `${caseDef.unitLabel} P&ID Blueprint`;
       default:
@@ -430,7 +430,7 @@ export function ForensicHubModal({
               )}
               <div className="min-w-0">
                 <p className="font-mono text-[10px] font-semibold tracking-wider text-amber-400 uppercase">
-                  {effectiveTab === 'samples' ? 'INSPECTING EXHIBIT' : tabHeaderTitle(effectiveTab).toUpperCase()}
+                  {effectiveTab === 'samples' ? 'INSPECTING EVIDENCE' : tabHeaderTitle(effectiveTab).toUpperCase()}
                 </p>
                 <h2 className="truncate font-display text-sm sm:text-base font-extrabold text-white">
                   {focusedItem.title}
@@ -445,7 +445,7 @@ export function ForensicHubModal({
                   onClick={() => onPresentEvidence(focusedItem.id)}
                   className="inline-flex min-h-[42px] items-center justify-center rounded-md bg-red-600 px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white shadow-md transition-colors hover:bg-red-500 whitespace-nowrap shrink-0"
                 >
-                  {presentActionLabel ?? 'Present Evidence'}
+                  {presentActionLabel ?? 'Present Exhibit'}
                 </button>
               )}
               <button

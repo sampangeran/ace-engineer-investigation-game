@@ -107,7 +107,7 @@ export function MsdsLibraryView({
       {/* Unified Crimson Courtroom Banner */}
       {msdsPrompt && (
         <LabCourtroomBanner
-          instrumentLabel="HEARING · MSDS SAFETY CLAUSE"
+          instrumentLabel="HEARING · MSDS LIBRARY"
           title={msdsPrompt.title}
           instruction={msdsPrompt.instruction}
           selectedSummary={`Selected: ${selectedMsds.formula} · ${selectedMsds.chemicalName}`}
@@ -121,7 +121,7 @@ export function MsdsLibraryView({
       <LabEquipmentHeader
         icon={<ShieldAlert className="h-4 w-4" />}
         accentTone="emerald"
-        title={`MSDS Reference Library · ${caseDef.unitLabel}`}
+        title={`MSDS Library · ${caseDef.unitLabel}`}
         subtitle="NFPA 704 hazard profiles, thermal onset limits, and Section 10 reactivity clauses"
       />
 

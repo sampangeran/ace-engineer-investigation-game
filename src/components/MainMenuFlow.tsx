@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Lock, Music, VolumeX } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronRight, Lock, Music, RotateCcw, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ASSETS } from '../data/assets';
 import { CAMPAIGN_CASES, CHARACTERS } from '../data/cast';
@@ -43,7 +43,7 @@ function formatSavedPhase(save: SavedProgress): string {
           ? save.investigationPhase === 2
             ? 'Reconvened Hearing'
             : 'CSB Safety Hearing'
-          : 'Hearing Chamber';
+          : 'CSB Safety Hearing Room';
     case 'CROSS_EXAMINATION':
     case 'HEARING_INTERMISSION': {
       return `Hearing · Testimony ${save.currentHearingIndex + 1}`;
@@ -185,6 +185,20 @@ export function MainMenuFlow({
     return () => window.removeEventListener('keydown', handleKey);
   }, [screen, handleTitleAdvance]);
 
+  // Screen 3: Allow Escape key to close the Start Fresh confirmation dialog
+  useEffect(() => {
+    if (screen !== 'MENU_START_MODE' || !confirmReset) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        audioEngine.playClick();
+        setConfirmReset(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [screen, confirmReset]);
+
   const renderMusicToggle = (stopParent = false, compact = false) => (
     <button
       type="button"
@@ -237,7 +251,7 @@ export function MainMenuFlow({
         {/* Dramatic Courtroom Backdrop */}
         <img
           src={ASSETS.courtroomBg}
-          alt="Chemical Safety Board Disciplinary Hearing Chamber"
+          alt="Chemical Safety Board Safety Hearing Room"
           referrerPolicy="no-referrer"
           className={`pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 ${
             isIntroPlaying ? 'animate-title-bg-settle' : ''
@@ -376,7 +390,7 @@ export function MainMenuFlow({
                       );
                       const reqLabel = reqCase
                         ? `${reqCase.episodeNumber}: ${reqCase.title}`
-                        : 'the previous episode';
+                        : 'the previous case';
                       setLockedNotice(
                         `Clear ${reqLabel} to unlock ${episode.episodeNumber}: "${episode.title}".`
                       );
@@ -441,7 +455,7 @@ export function MainMenuFlow({
                           );
                           return reqCase
                             ? `Clear ${reqCase.episodeNumber} to unlock`
-                            : 'Clear previous episode to unlock';
+                            : 'Clear previous case to unlock';
                         })()}
                       </span>
                     ) : (
@@ -455,7 +469,7 @@ export function MainMenuFlow({
 
           <div className="mt-5 sm:mt-6 flex items-center justify-center rounded-xl border border-dashed border-slate-700/80 bg-slate-950/70 px-5 py-4 text-center">
             <p className="font-display text-sm sm:text-base font-bold tracking-wide text-slate-200">
-              More Episodes Coming Soon
+              More Cases Coming Soon
             </p>
           </div>
         </div>
@@ -548,12 +562,11 @@ export function MainMenuFlow({
             type="button"
             onClick={() => {
               audioEngine.unlock();
-              if (hasResumableSave && !confirmReset) {
+              if (hasResumableSave) {
                 audioEngine.playClick();
                 setConfirmReset(true);
               } else {
                 audioEngine.playMenuConfirm();
-                setConfirmReset(false);
                 onStartNewCase(selectedCaseId);
               }
             }}
@@ -562,27 +575,108 @@ export function MainMenuFlow({
             <div className="flex items-center justify-between">
               <span className="font-display text-lg font-bold">New Case</span>
             </div>
-            {confirmReset && (
-              <p className="mt-3 text-xs leading-relaxed text-amber-300">
-                Tap again to start fresh and overwrite your save.
-              </p>
-            )}
+            <p className="mt-3 text-xs leading-relaxed text-slate-400">
+              {hasResumableSave
+                ? 'Start from the opening scene and overwrite your saved progress.'
+                : 'Start from the opening scene.'}
+            </p>
           </button>
         </div>
-
-        {confirmReset && (
-          <div className="mt-4 flex items-center justify-between rounded-md border border-amber-500/40 bg-amber-950/40 px-4 py-2.5 text-xs text-amber-200">
-            <span>Starting fresh will overwrite your current progress.</span>
-            <button
-              type="button"
-              onClick={() => setConfirmReset(false)}
-              className="ml-3 font-semibold text-amber-300 hover:underline whitespace-nowrap shrink-0"
-            >
-              Cancel
-            </button>
-          </div>
-        )}
       </div>
+
+      {/* Start Fresh Overwrite Confirmation Dialog */}
+      {confirmReset && hasResumableSave && selectedSave && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-start-fresh-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+          onClick={() => {
+            audioEngine.playClick();
+            setConfirmReset(false);
+          }}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-lg border border-amber-500/40 bg-slate-950 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-5 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <RotateCcw className="h-4 w-4 text-amber-400" />
+                <h2
+                  id="confirm-start-fresh-title"
+                  className="font-display text-base font-bold tracking-tight text-slate-100"
+                >
+                  Start Fresh?
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Close confirmation dialog"
+                onClick={() => {
+                  audioEngine.playClick();
+                  setConfirmReset(false);
+                }}
+                className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-700/80 bg-slate-900 text-slate-400 transition hover:border-slate-500 hover:text-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-5 py-5">
+              <p className="text-sm leading-relaxed text-slate-300">
+                Start{' '}
+                <span className="font-semibold text-white">
+                  {selectedCaseDef.episodeNumber}: {selectedCaseDef.title}
+                </span>{' '}
+                from the beginning?
+              </p>
+
+              <div className="flex items-start gap-3 rounded-md border border-amber-500/35 bg-amber-950/35 px-3.5 py-3">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <div className="space-y-1">
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                    Saved Progress Will Be Overwritten
+                  </p>
+                  <p className="text-xs leading-relaxed text-amber-100/85">
+                    Current checkpoint: {formatSavedPhase(selectedSave)}
+                    {formatSavedCheckpoint(selectedSave)
+                      ? ` (${formatSavedCheckpoint(selectedSave)})`
+                      : ''}{' '}
+                    · Credibility {selectedSave.credibility}/5.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 border-t border-slate-800 bg-slate-900/60 px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playClick();
+                  setConfirmReset(false);
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 whitespace-nowrap shrink-0"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.unlock();
+                  audioEngine.playMenuConfirm();
+                  setConfirmReset(false);
+                  onStartNewCase(selectedCaseId);
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-rose-600 px-4 py-2 font-display text-sm font-bold text-white transition hover:bg-rose-500 whitespace-nowrap shrink-0"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Start Fresh
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

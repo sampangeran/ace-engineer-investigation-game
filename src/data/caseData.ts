@@ -23,7 +23,7 @@ export const PROLOGUE_DIALOGUE: DialogueLine[] = [
     id: 'pro-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'December 18, 06:12 AM\nHalcyon Specialty Chemicals — Gate 4 Perimeter',
+    text: 'December 18, 2023 · 06:12 AM\nHalcyon Specialty Chemicals — Gate 4 Perimeter',
   },
   {
     id: 'pro-2',
@@ -130,7 +130,7 @@ export const PROLOGUE_DIALOGUE: DialogueLine[] = [
     speakerId: 'sterling',
     mood: 'neutral',
     style: 'speech',
-    text: "Save yourselves the muddy boots—I have already filed Halcyon's Freak Accident brief for the 9:45 AM Disciplinary Hearing.",
+    text: "Save yourselves the muddy boots—I have already filed Halcyon's Freak Accident brief for the 9:45 AM CSB Safety Hearing.",
   },
   {
     id: 'pro-9',
@@ -436,7 +436,7 @@ const EVIDENCE_ITEMS: EvidenceItem[] = [
         xPercent: 48,
         yPercent: 56,
         findingText:
-          'Work Order #4419 (Dec 12): "Out of 165 psi discs. Installed spare 320 psi disc on RD-204 w/ spectacle blind CLOSED — Approved: Dr. E. Rostova." Vessel max safe pressure is 185 psi.',
+          'Work Order #4419 (Dec 12, 2023): "Out of 165 psi discs. Installed spare 320 psi disc on RD-204 w/ spectacle blind CLOSED — Approved: Dr. E. Rostova." Vessel max safe pressure is 185 psi.',
         contradictionNote: 'Relief disc was over-rated and isolated behind a closed blind.',
       },
     ],
@@ -523,7 +523,7 @@ const EVIDENCE_ITEMS: EvidenceItem[] = [
     summary:
       'Analytical QA Lab dataset for Sample #204-B paired with the unit MSDS reference sheets.',
     upgradedSummary:
-      'GC-MS logged 2.88% wt Benzyl Alcohol, a 14.80% wt chlorinated polymer spike (RT 8.42 min · m/z 119/121), and depleted 0.02% wt BHT (RT 11.65 min), cross-referenced with MSDS Section 10.',
+      'GC-MS logged 2.88% wt Benzyl Alcohol, a 14.80% wt chlorinated polymer spike (RT 8.42 min · m/z 125/127), and depleted 0.02% wt BHT (RT 11.65 min), cross-referenced with MSDS Section 10.',
     thumbnailUrl: ASSETS.propGcmsDossier,
     linkedTool: 'gcms',
   },
@@ -533,7 +533,7 @@ const EVIDENCE_ITEMS: EvidenceItem[] = [
     shortTitle: 'Q4 Bonus Memo',
     category: 'Executive Memo',
     summary:
-      'Halcyon Q4 Zero-Downtime Incentive sheet spotted on Dr. Rostova\'s QA Lab desk—awarding a $180,000 bonus contingent on zero unscheduled Unit 204 shutdowns through December 31.',
+      'Halcyon Q4 2023 Zero-Downtime Incentive sheet spotted on Dr. Rostova\'s QA Lab desk—awarding a $180,000 bonus contingent on zero unscheduled Unit 204 shutdowns through December 31, 2023.',
     upgradedSummary:
       '3D inspection logged Dr. Rostova\'s front margin note ("13 days left — keep R-204 running at all costs. No washout delay.") and back Q4 Run Log ("Skip caustic washout → saves 11 hrs · Hold EPA filing if relief trips").',
     thumbnailUrl: ASSETS.propQ4BonusMemo,
@@ -585,7 +585,7 @@ const EVIDENCE_ITEMS: EvidenceItem[] = [
     summary:
       'Complete Tank Farm receiving and transfer manifest subpoenaed mid-hearing by Chair Clara Morales after Counsel cited the clean Lot #88 receiving cover sheet.',
     upgradedSummary:
-      'Receiving cover certifies Lot #88 dry, but the Dec 17 Transfer Footnote reads: "Lot #88 Tank EMPTY — 4,200 L pumped to Day Tank T-101 from Reserve Tank B (Expired Lot #84, stored 142 days)."',
+      'Receiving cover certifies Lot #88 dry, but the Dec 17, 2023 Transfer Footnote reads: "Lot #88 Tank EMPTY — 4,200 L pumped to Day Tank T-101 from Reserve Tank B (Expired Lot #84, stored 142 days)."',
     midTrialCourtExhibit: true,
     thumbnailUrl: ASSETS.propC1Lot88Manifest,
     linkedTool: 'samples',
@@ -622,7 +622,7 @@ export const CHEMICAL_ASSAYS: ChemicalAssay[] = [
     methodTag: 'KSCN Color Test · 480 nm',
     sampleMeasured: '412',
     specLimit: '0.0',
-    unit: 'ppm Fe³⁺',
+    unit: 'ppm (as FeCl₃)',
     idleColor: '#E2E8F0',
     reactedColor: '#B91C1C',
     controlColor: '#CBD5E1',
@@ -720,11 +720,11 @@ export const GCMS_PEAKS: ChromatogramPeak[] = [
     anomalyDirection: 'spike',
     linkedMsdsId: 'msds_benzyl_chloride',
     forensicNote:
-      '14.80% wt vs. 0.00% spec. Exhibits the 3:1 chlorine twin peak (m/z 119/121) typical of a violent FeCl₃-catalyzed runaway above 145 °C.',
+      '14.80% wt vs. 0.00% spec. Exhibits the 3:1 chlorine twin peak (m/z 125/127) typical of a violent FeCl₃-catalyzed runaway above 145 °C.',
     mzFragments: [
       { mz: 91, relIntensity: 78, label: '[C₇H₇]⁺' },
-      { mz: 119, relIntensity: 100, label: '³⁵Cl Diagnostic', isDiagnostic: true },
-      { mz: 121, relIntensity: 33, label: '³⁷Cl 3:1 Doublet', isDiagnostic: true },
+      { mz: 125, relIntensity: 100, label: '[C₇H₆³⁵Cl]⁺', isDiagnostic: true },
+      { mz: 127, relIntensity: 33, label: '[C₇H₆³⁷Cl]⁺ 3:1', isDiagnostic: true },
       { mz: 181, relIntensity: 56, label: '[C₁₄H₁₃]⁺' },
       { mz: 216, relIntensity: 44, label: 'Dimer M⁺ 216', isDiagnostic: true },
       { mz: 218, relIntensity: 15, label: 'M+2 218', isDiagnostic: true },
@@ -2041,7 +2041,7 @@ export const HEARING_LOBBY_DIALOGUE: DialogueLine[] = [
     id: 'lob-0a',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'December 18, 09:40 AM\nChemical Safety Board — Courthouse Lobby',
+    text: 'December 18, 2023 · 09:40 AM\nChemical Safety Board — Courthouse Lobby',
   },
   {
     id: 'lob-0b',
@@ -2069,13 +2069,13 @@ export const HEARING_LOBBY_DIALOGUE: DialogueLine[] = [
     speakerId: 'alex',
     mood: 'confident',
     style: 'speech',
-    text: "Let us step inside the Hearing Chamber and put Halcyon's story under oath.",
+    text: "Let us step inside the Hearing Room and put Halcyon's story under oath.",
   },
   {
     id: 'lob-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'December 18, 09:45 AM\nChemical Safety Board — Disciplinary Hearing Chamber',
+    text: 'December 18, 2023 · 09:45 AM\nCSB Safety Hearing Room',
   },
   {
     id: 'lob-2',
@@ -2084,7 +2084,7 @@ export const HEARING_LOBBY_DIALOGUE: DialogueLine[] = [
     style: 'speech',
     sfx: 'gavel',
     shake: 'light',
-    text: 'Order! This Chemical Safety Board Disciplinary Hearing regarding the Halcyon Unit 204 thermal runaway is now in session.',
+    text: 'Order! This CSB Safety Hearing regarding the Halcyon Unit 204 thermal runaway is now in session.',
   },
   {
     id: 'lob-3',
@@ -2550,23 +2550,6 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'h1-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        sfx: 'slam',
-        text: "Hah! That exhibit proves nothing against Mr. Vance's testimony.",
-      },
-      {
-        id: 'h1-we-1-b',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'Penalty to the investigative team!',
-      },
-    ],
     mayaHints: [
       'Hint 1: Check Vance\'s claim about keeping the cooling controls untouched and automatic all night—our Control Room records tell a different story.',
       'Hint 2: On Statement 4 ("never entered any manual override"), Present the DCS Sensor Log to expose the 01:58 AM override footer.',
@@ -2805,7 +2788,7 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Investigator Chen—open the MSDS Reference Library and present the exact chemical safety sheet proving how close 135 °C already stood to catastrophic runaway!',
+        text: 'Investigator Chen—open the MSDS Library and present the exact chemical safety sheet proving how close 135 °C already stood to catastrophic runaway!',
       },
     ],
     followUpSteps: [
@@ -2813,8 +2796,8 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         tool: 'msds',
         promptTitle: 'Prove the 135 °C Pre-Alarm Was Seconds From Runaway',
         promptInstruction:
-          'Select the Material Safety Data Sheet in the MSDS Reference Library that defines the feedstock\'s runaway-heat threshold and present it.',
-        buttonLabel: 'Open MSDS Reference Library',
+          'Select the Material Safety Data Sheet in the MSDS Library that defines the feedstock\'s runaway-heat threshold and present it.',
+        buttonLabel: 'Open MSDS Library',
         acceptedIds: ['msds_benzyl_chloride'],
         successMood: 'breakdown',
         successDialogue: [
@@ -2974,27 +2957,10 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'h2v-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        sfx: 'slam',
-        text: 'Hah! That exhibit proves zero pressure from Halcyon management.',
-      },
-      {
-        id: 'h2v-we-1-b',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'Penalty to the investigative team!',
-      },
-    ],
     mayaHints: [
       'Hint 1: Vance is dodging whether anyone from management contacted him—try pressing his testimony about trying to call upstairs.',
       'Hint 2: Press Statement 2 ("tried calling upstairs") to add Statement 4, then Present the Night-Shift Radio & Alarm Dispatch Log on Statement 4.',
-      'Hint 3: For the MSDS follow-up, select Benzyl Chloride (C₇H₇Cl) in the MSDS Reference Library to prove the runaway-heat threshold!',
+      'Hint 3: For the MSDS follow-up, select Benzyl Chloride (C₇H₇Cl) in the MSDS Library to prove the runaway-heat threshold!',
     ],
   },
   // =========================================================================
@@ -3229,7 +3195,7 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             speakerId: 'alex',
             mood: 'shocked',
             style: 'speech',
-            text: 'At 8.42 minutes sits a massive 14.80% wt Chlorinated Benzyl Polymer spike with the unmistakable m/z 119/121 chlorine twin peak—while your BHT stabilizer at 11.65 minutes collapsed to 0.02% wt!',
+            text: 'At 8.42 minutes sits a massive 14.80% wt Chlorinated Benzyl Polymer spike with the unmistakable m/z 125/127 chlorine twin peak—while your BHT stabilizer at 11.65 minutes collapsed to 0.02% wt!',
           },
           {
             id: 'h4r-fu1-2',
@@ -3348,23 +3314,6 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team.',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'h4r-we-1',
-        speakerId: 'rostova',
-        mood: 'confident',
-        style: 'speech',
-        sfx: 'slam',
-        text: 'How amateurish. That exhibit does not refute a single word of my testimony.',
-      },
-      {
-        id: 'h4r-we-1-b',
-        speakerId: 'rostova',
-        mood: 'confident',
-        style: 'speech',
-        text: 'Penalty to the investigative team!',
       },
     ],
     mayaHints: [
@@ -3700,7 +3649,7 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             mood: 'thinking',
             style: 'speech',
             sfx: 'gavel',
-            text: 'Investigator Chen—open the MSDS Reference Library and present the safety sheet establishing the exact trace-iron catalyst threshold and turnaround washout requirement!',
+            text: 'Investigator Chen—open the MSDS Library and present the safety sheet establishing the exact trace-iron catalyst threshold and turnaround washout requirement!',
           },
         ],
         wrongFeedback:
@@ -3710,8 +3659,8 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         tool: 'msds',
         promptTitle: 'Prove Trace Catalyst Carryover Triggers Runaway',
         promptInstruction:
-          'Select the Material Safety Data Sheet in the MSDS Reference Library specifying the parts-per-million catalyst threshold and mandatory caustic washout rule.',
-        buttonLabel: 'Open MSDS Reference Library',
+          'Select the Material Safety Data Sheet in the MSDS Library specifying the parts-per-million catalyst threshold and mandatory caustic washout rule.',
+        buttonLabel: 'Open MSDS Library',
         acceptedIds: ['msds_fecl3'],
         successMood: 'shocked',
         successDialogue: [
@@ -3816,20 +3765,10 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'h5r-we-1',
-        speakerId: 'rostova',
-        mood: 'confident',
-        style: 'speech',
-        sfx: 'slam',
-        text: 'Please, Investigator—that exhibit does not disprove our Lot #88 chain of custody. Penalty to the investigative team!',
-      },
-    ],
     mayaHints: [
       'Hint 1: Dr. Rostova is leaning heavily on clean receiving paperwork—press her claim about what actually went into the kettle.',
       'Hint 2: Press Statement 2 ("receiving records confirm") to unlock Statement 4, then Present Sample Vial #204-B or the Warehouse Feedstock Transfer Manifest.',
-      'Hint 3: For the follow-ups, flag the RT 6.75 min Benzyl Alcohol peak on the GC-MS, then select Anhydrous Ferric Chloride (FeCl₃) in the MSDS Reference Library!',
+      'Hint 3: For the follow-ups, flag the RT 6.75 min Benzyl Alcohol peak on the GC-MS, then select Anhydrous Ferric Chloride (FeCl₃) in the MSDS Library!',
     ],
   },
   {
@@ -4053,7 +3992,7 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Investigator Chen—open the MSDS Reference Library and present the governing emergency safety sheet for the toxic decomposition vapor released by Reactor R-204!',
+        text: 'Investigator Chen—open the MSDS Library and present the governing emergency safety sheet for the toxic decomposition vapor released by Reactor R-204!',
       },
     ],
     followUpSteps: [
@@ -4062,7 +4001,7 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         promptTitle: 'Cite the Federal Emergency Reporting Rule for Runaway Vapor',
         promptInstruction:
           'Select the Material Safety Data Sheet for the corrosive decomposition gas released during the runaway to prove the mandatory federal reporting window.',
-        buttonLabel: 'Open MSDS Reference Library',
+        buttonLabel: 'Open MSDS Library',
         acceptedIds: ['msds_hcl'],
         successMood: 'shocked',
         successDialogue: [
@@ -4155,27 +4094,10 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'h7r-we-1',
-        speakerId: 'rostova',
-        mood: 'sweating',
-        style: 'speech',
-        sfx: 'slam',
-        text: 'Tch—ridiculous! That exhibit proves nothing about our post-incident report!',
-      },
-      {
-        id: 'h7r-we-1-b',
-        speakerId: 'rostova',
-        mood: 'sweating',
-        style: 'speech',
-        text: 'Penalty to the investigative team!',
-      },
-    ],
     mayaHints: [
       'Hint 1: Look closely at Dr. Rostova\'s sworn claim that both the stabilizer figure and the EPA filing timestamp are completely unaltered.',
       'Hint 2: On Statement 4, Present the Chemical Spill & Batch Purity Report to expose the correction fluid on the front and the real fax header on the back.',
-      'Hint 3: For the MSDS follow-up, select Hydrogen Chloride (HCl) in the MSDS Reference Library to cite the mandatory federal emergency notice rule!',
+      'Hint 3: For the MSDS follow-up, select Hydrogen Chloride (HCl) in the MSDS Library to cite the mandatory federal emergency notice rule!',
     ],
   },
   {
@@ -4706,23 +4628,6 @@ export const CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'h8r-we-1',
-        speakerId: 'rostova',
-        mood: 'sweating',
-        style: 'speech',
-        sfx: 'slam',
-        text: 'N-no! That exhibit proves no relief-hardware violation whatsoever!',
-      },
-      {
-        id: 'h8r-we-1-b',
-        speakerId: 'rostova',
-        mood: 'sweating',
-        style: 'speech',
-        text: 'Penalty to the investigative team!',
-      },
-    ],
     mayaHints: [
       'Hint 1: Dr. Rostova is blaming a "supplier defect" for the blocked vent—press her claim about the 165 psi rupture disc rating.',
       'Hint 2: Press Statement 1 ("properly rated 165 psi emergency rupture disc") to unlock Statement 4, then Present the DCS Sensor Log or Chemical Spill & Batch Purity Report.',
@@ -4736,7 +4641,7 @@ export const VERDICT_RULING_DIALOGUE: DialogueLine[] = [
     id: 'vrd-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'December 18, 11:10 AM\nChemical Safety Board — Final Verdict',
+    text: 'December 18, 2023 · 11:10 AM\nChemical Safety Board — Final Verdict',
   },
   {
     id: 'vrd-2',
@@ -4914,13 +4819,13 @@ export const EPILOGUE_DIALOGUE: DialogueLine[] = [
     speakerId: 'alex',
     mood: 'confident',
     style: 'speech',
-    text: 'Come on, let us get out of this hearing chamber.',
+    text: 'Come on, let us get out of this hearing room.',
   },
   {
     id: 'epi-9',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'December 18, 11:24 AM\nChemical Safety Board — Courthouse Corridor',
+    text: 'December 18, 2023 · 11:24 AM\nChemical Safety Board — Courthouse Corridor',
   },
   {
     id: 'epi-10',
@@ -5125,7 +5030,7 @@ export function getDynamicNextStepHint(
 ): string {
   const readiness = getInvestigationReadiness(progress);
   if (readiness.isReadyForHearing) {
-    return 'Hold on—that was the final breakthrough we needed! Let us wrap up our lab notes and head straight to the Disciplinary Hearing!';
+    return 'Hold on—that was the final breakthrough we needed! Let us wrap up our lab notes and head straight to the CSB Safety Hearing!';
   }
 
   // 1. Check if the currently viewed 3D exhibit still has a hidden clue on its other side
@@ -5218,7 +5123,7 @@ export function getDynamicNextStepHint(
     return 'Head to the Analytical QA Lab and use Talk to ask Dr. Elena Rostova what she is working on at her desk.';
   }
 
-  return 'Keep inspecting the remaining exhibits in the Forensic Lab so every detail is logged.';
+  return 'Keep inspecting the remaining evidence in the Forensic Lab so every detail is logged.';
 }
 
 export type EvidenceUpdateEvent =
@@ -5440,7 +5345,7 @@ export function buildEvidenceUpdateDialogue(
   if (event.kind === 'gcms_peak_flag') {
     const reaction =
       event.peakId === 'peak_chlorinated_oligomer'
-        ? 'Flagged! That 14.80% wt Chlorinated Benzyl Polymer spike at 8.42 min with the m/z 119/121 chlorine twin peak points straight to a catalyzed runaway reaction!'
+        ? 'Flagged! That 14.80% wt Chlorinated Benzyl Polymer spike at 8.42 min with the m/z 125/127 chlorine twin peak points straight to a catalyzed runaway reaction!'
         : event.peakId === 'peak_bht_stabilizer'
           ? 'Flagged! BHT stabilizer at 11.65 min collapsed to 0.02% wt—far below the 0.20% safety floor!'
           : event.peakId === 'peak_benzyl_alcohol'
@@ -5623,7 +5528,7 @@ export const MAYA_READY_FOR_HEARING_DIALOGUE: DialogueLine[] = [
     mood: 'confident',
     style: 'speech',
     sfx: 'gavel',
-    text: 'My radio just buzzed—Chair Clara Morales is convening the 9:45 AM Disciplinary Hearing shortly!',
+    text: 'My radio just buzzed—Chair Clara Morales is convening the 9:45 AM CSB Safety Hearing shortly!',
   },
   {
     id: 'ready-3-b',

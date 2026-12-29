@@ -1,6 +1,12 @@
 import { CHARACTERS } from '../data/cast';
 import type { CaseDefinition } from '../data/caseRegistry';
-import type { DialogueLine, FollowUpToolType, SpeakerId } from '../types/game';
+import type {
+  CharacterMood,
+  CourtroomPenaltyStance,
+  DialogueLine,
+  FollowUpToolType,
+  SpeakerId,
+} from '../types/game';
 
 export type WrongPresentationKind =
   | 'ce_wrong_statement'
@@ -21,6 +27,7 @@ export interface BuildWrongPresentationParams {
   presented: PresentedSelectionMeta;
   rotationIndex: number;
   judgeOverruleText?: string;
+  penaltyStance?: CourtroomPenaltyStance;
 }
 
 export function resolvePresentedSelectionLabel(
@@ -109,6 +116,13 @@ interface PenaltyBeatTemplate {
   defaultJudgeOverrule: (isWrongStatement: boolean) => string;
 }
 
+interface SeriousPenaltyTemplate {
+  alexClaimItem: (label: string, isTakeThat: boolean) => string;
+  alexClaimPerson: (name: string) => string;
+  sterlingReply: string;
+  sterlingMood: CharacterMood;
+}
+
 const PENALTY_TEMPLATES: PenaltyBeatTemplate[] = [
   {
     alexBluffItem: (label, isTakeThat) =>
@@ -124,7 +138,7 @@ const PENALTY_TEMPLATES: PenaltyBeatTemplate[] = [
     mayaCorrection:
       'Psst—Alex, that does not line up with what we are proving right now! Take another look!',
     sterlingTaunt:
-      'Hah! A dazzling leap straight off a cliff, Mr. Chen. Try finishing your thought before shouting.',
+      'Hah—a dazzling leap straight off a cliff, Mr. Chen! Try finishing your thought before shouting.',
     defaultJudgeOverrule: (isWrongStatement) =>
       isWrongStatement
         ? 'Overruled, Mr. Chen! There is no contradiction on that statement—penalty assessed!'
@@ -142,7 +156,7 @@ const PENALTY_TEMPLATES: PenaltyBeatTemplate[] = [
     mayaCorrection:
       'Alex, stop digging—that is not the match we need! Step back and re-check the details.',
     sterlingTaunt:
-      'Heh... All thunder, zero lightning, Investigator. Are you quite finished improvising?',
+      'Heh... all thunder and zero lightning, Investigator—are you quite finished improvising?',
     defaultJudgeOverrule: (isWrongStatement) =>
       isWrongStatement
         ? 'Overruled! There is no contradiction on that line—credibility penalty assessed!'
@@ -180,7 +194,7 @@ const PENALTY_TEMPLATES: PenaltyBeatTemplate[] = [
     mayaCorrection:
       'Yikes—put that back, Alex! Wrong connection—let us rethink this calmly.',
     sterlingTaunt:
-      'Hmph—hahaha! "Checkmate," while knocking over his own king. Let us know when you find an argument.',
+      'Hmph—hahaha! "Checkmate," while knocking over your own king—let us know when you find a point.',
     defaultJudgeOverrule: (isWrongStatement) =>
       isWrongStatement
         ? 'Overruled! Your objection misses the mark on that statement—penalty assessed!'
@@ -198,7 +212,7 @@ const PENALTY_TEMPLATES: PenaltyBeatTemplate[] = [
     mayaCorrection:
       'Swing and a miss, Alex! Take a fresh look before we try again.',
     sterlingTaunt:
-      'Hah! A bold gamble with an empty hand. If nerve won hearings, Mr. Chen, you would be unstoppable.',
+      'Hah—a bold gamble with an empty hand! If nerve won hearings, Mr. Chen, you would be unstoppable.',
     defaultJudgeOverrule: (isWrongStatement) =>
       isWrongStatement
         ? 'Overruled, Mr. Chen! That statement does not contradict your exhibit—credibility penalty!'
@@ -206,24 +220,175 @@ const PENALTY_TEMPLATES: PenaltyBeatTemplate[] = [
   },
 ];
 
+const SERIOUS_PENALTY_TEMPLATES: Record<
+  Exclude<CourtroomPenaltyStance, 'rival'>,
+  SeriousPenaltyTemplate[]
+> = {
+  tense: [
+    {
+      alexClaimItem: (label, isTakeThat) =>
+        isTakeThat
+          ? `Right here, Chair Morales—${label} proves the motive behind that night!`
+          : `Hold on, Chair Morales—${label} directly contradicts that testimony!`,
+      alexClaimPerson: (name) => `The record points straight to ${name}, Chair Morales!`,
+      sterlingReply:
+        'Tch...! That proves nothing about motive, Mr. Chen—do not waste this chamber’s time!',
+      sterlingMood: 'sweating',
+    },
+    {
+      alexClaimItem: (label, isTakeThat) =>
+        isTakeThat
+          ? `Look at ${label}, Sterling—that answers why this cover-up happened!`
+          : `Compare that statement against ${label}, Chair Morales—it collapses on the spot!`,
+      alexClaimPerson: (name) => `Everything on this record points directly to ${name}!`,
+      sterlingReply:
+        'Ghk—nice try, Mr. Chen, yet that exhibit does not establish why anyone risked that unit!',
+      sterlingMood: 'sweating',
+    },
+    {
+      alexClaimItem: (label, isTakeThat) =>
+        isTakeThat
+          ? `Here is the missing link, Chair Morales—examine ${label} right now!`
+          : `That claim cannot hold up once the Board examines ${label}!`,
+      alexClaimPerson: (name) => `Put ${name} on the record—that is the link we need!`,
+      sterlingReply:
+        'Stop stalling, Investigator! If you allege willful motive, put real proof on the record!',
+      sterlingMood: 'sweating',
+    },
+  ],
+  solemn: [
+    {
+      alexClaimItem: (label, isTakeThat) =>
+        isTakeThat
+          ? `Chair Morales, look closely at ${label}—it accounts for what really happened here!`
+          : `Wait, Chair Morales—${label} contradicts what was just entered on the record!`,
+      alexClaimPerson: (name) => `Chair Morales, look at ${name}—that is who belongs on this record!`,
+      sterlingReply:
+        'Instinct is not evidence, Mr. Chen. Keep your challenge anchored to verifiable facts.',
+      sterlingMood: 'thinking',
+    },
+    {
+      alexClaimItem: (label, isTakeThat) =>
+        isTakeThat
+          ? `Right here, Chair Morales—${label} supplies the missing proof for this record!`
+          : `Hold on! Compare that sworn line against ${label} right now!`,
+      alexClaimPerson: (name) => `Look at ${name}, Chair Morales—that name explains the gap in this record!`,
+      sterlingReply:
+        'That submission does not refute the sworn record before this Board. Re-check your files.',
+      sterlingMood: 'thinking',
+    },
+    {
+      alexClaimItem: (label, isTakeThat) =>
+        isTakeThat
+          ? `Look at ${label}—that explains the truth behind this testimony!`
+          : `Look at ${label}, Chair Morales—that claim cannot stand as sworn!`,
+      alexClaimPerson: (name) => `Chair Morales, ${name} is the missing link in this record!`,
+      sterlingReply:
+        'I hear your urgency, Mr. Chen, yet the Board can only act on proof that directly fits.',
+      sterlingMood: 'thinking',
+    },
+  ],
+  ally: [
+    {
+      alexClaimItem: (label, isTakeThat) =>
+        isTakeThat
+          ? `Right here, Chair Morales—${label} closes this record once and for all!`
+          : `Not so fast—${label} destroys that claim right here on the record!`,
+      alexClaimPerson: (name) => `Chair Morales, the record points directly to ${name}!`,
+      sterlingReply:
+        'Focus, Mr. Chen. I stepped aside for ironclad proof—bring the exact record this Board needs.',
+      sterlingMood: 'thinking',
+    },
+    {
+      alexClaimItem: (label, isTakeThat) =>
+        isTakeThat
+          ? `This settles it, Chair Morales—look closely at ${label}!`
+          : `That lie ends now—compare it directly against ${label}!`,
+      alexClaimPerson: (name) => `Chair Morales, ${name} is the key to closing this record!`,
+      sterlingReply:
+        'Steady yourself, Investigator. Do not rush your hand now—check your files and strike cleanly.',
+      sterlingMood: 'thinking',
+    },
+    {
+      alexClaimItem: (label, isTakeThat) =>
+        isTakeThat
+          ? `Here is the decisive proof, Chair Morales—${label}!`
+          : `Look at ${label}, Chair Morales—that testimony does not hold up!`,
+      alexClaimPerson: (name) => `The decisive answer is ${name}, Chair Morales!`,
+      sterlingReply:
+        'That is not the decisive piece, Mr. Chen. Take a breath, verify the record, and finish this properly.',
+      sterlingMood: 'thinking',
+    },
+  ],
+};
+
 export function buildWrongPresentationDialogue(
   params: BuildWrongPresentationParams
 ): DialogueLine[] {
-  const { hearingId, kind, shoutType, presented, rotationIndex, judgeOverruleText } = params;
+  const {
+    hearingId,
+    kind,
+    shoutType,
+    presented,
+    rotationIndex,
+    judgeOverruleText,
+    penaltyStance = 'rival',
+  } = params;
   const tpl = PENALTY_TEMPLATES[Math.abs(rotationIndex) % PENALTY_TEMPLATES.length];
   const uid = `${hearingId}-${Date.now()}-${rotationIndex}`;
   const isTakeThat = shoutType === 'TAKE_THAT';
   const isPerson = Boolean(presented.isPerson);
   const isWrongStatement = kind === 'ce_wrong_statement';
 
-  const alexBluffText = isPerson
-    ? tpl.alexBluffPerson(presented.label)
-    : tpl.alexBluffItem(presented.label, isTakeThat);
-
   const claraText =
     judgeOverruleText && judgeOverruleText.trim().length > 0
       ? judgeOverruleText.trim()
       : tpl.defaultJudgeOverrule(isWrongStatement);
+
+  if (penaltyStance !== 'rival') {
+    const pool = SERIOUS_PENALTY_TEMPLATES[penaltyStance];
+    const seriousTpl = pool[Math.abs(rotationIndex) % pool.length];
+    const alexClaimText = isPerson
+      ? seriousTpl.alexClaimPerson(presented.label)
+      : seriousTpl.alexClaimItem(presented.label, isTakeThat);
+
+    return [
+      {
+        id: `pen-${uid}-1-claim`,
+        speakerId: 'alex',
+        mood: penaltyStance === 'solemn' ? 'thinking' : 'confident',
+        style: 'speech',
+        shout: shoutType,
+        sfx: isTakeThat ? 'shout_takethat' : 'shout_objection',
+        cutInSpeaker: 'alex',
+        flash: true,
+        shake: 'light',
+        text: alexClaimText,
+      },
+      {
+        id: `pen-${uid}-2-sterling`,
+        speakerId: 'sterling',
+        mood: seriousTpl.sterlingMood,
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: seriousTpl.sterlingReply,
+      },
+      {
+        id: `pen-${uid}-3-judge`,
+        speakerId: 'judge',
+        mood: 'thinking',
+        style: 'speech',
+        sfx: 'gavel',
+        triggersPenaltyImpact: true,
+        text: claraText,
+      },
+    ];
+  }
+
+  const alexBluffText = isPerson
+    ? tpl.alexBluffPerson(presented.label)
+    : tpl.alexBluffItem(presented.label, isTakeThat);
 
   return [
     {

@@ -22,7 +22,7 @@ export const CASE_02_PROLOGUE: DialogueLine[] = [
     id: 'c2-pro-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'March 14, 06:15 AM\nMeridian Petrochem — Fractionation Block T-410, Port Beaumont',
+    text: 'March 14, 2024 · 06:15 AM\nMeridian Petrochem — Fractionation Block T-410, Port Beaumont',
   },
   {
     id: 'c2-pro-2',
@@ -373,7 +373,7 @@ export const CASE_02_EVIDENCE_ITEMS: EvidenceItem[] = [
     summary:
       'Sheared stainless-steel temperature probe assembly unbolted from Reboiler E-410B\'s shell nozzle by Samir Okafor. Rotate it 360° to examine both the probe tip and rear flange.',
     upgradedSummary:
-      'Broken probe sheath is encrusted with charred, blistered thermal-oil coke (insulating the sensor), while a brass tamper collar stamped "+18 °C OFFSET" is wedged under the rear hex nut—faking the 172 °C reading.',
+      'Broken probe sheath is encrusted with charred, blistered thermal-oil coke (insulating the sensor), while a brass tamper collar stamped "-18 °C BIAS" is wedged under the rear hex nut—faking the 172 °C reading.',
     thumbnailUrl: ASSETS.propC2ThermowellProbe,
     linkedTool: 'samples',
     inspectionModel: 'thermowell_probe_3d',
@@ -393,8 +393,8 @@ export const CASE_02_EVIDENCE_ITEMS: EvidenceItem[] = [
       {
         id: 'c2_clue_tw_collar',
         face: 'back',
-        label: 'Tampered "+18 °C" Offset Collar',
-        shortBadge: '+18 °C Offset Collar',
+        label: 'Tampered "-18 °C" Bias Collar',
+        shortBadge: '-18 °C Bias Collar',
         xPercent: 44,
         yPercent: 46,
         findingText:
@@ -413,7 +413,7 @@ export const CASE_02_EVIDENCE_ITEMS: EvidenceItem[] = [
     summary:
       'Ultrasonic tube-wall inspection report for Reboiler E-410B pulled from Meridian\'s QA integrity binder. Inspect both front table and reverse approval stamp.',
     upgradedSummary:
-      'Front report dated March 3 logs 14% tube-wall thinning and diphenyl-oxide micro-weeping across Tubes 18–24. Back page carries Victor Hale\'s red stamp: "DEFER TO Q3 — PRODUCTION HOLD · V.H." to avoid a $2.4M turnaround penalty.',
+      'Front report dated March 3, 2024 logs 14% tube-wall thinning and diphenyl-oxide micro-weeping across Tubes 18–24. Back page carries Victor Hale\'s red stamp: "DEFER TO Q2 — PRODUCTION HOLD · V.H." to avoid a $2.4M Q1 turnaround penalty.',
     thumbnailUrl: ASSETS.propC2TubeReport,
     linkedTool: 'samples',
     inspectionModel: 'c2_tube_report',
@@ -426,19 +426,19 @@ export const CASE_02_EVIDENCE_ITEMS: EvidenceItem[] = [
         xPercent: 50,
         yPercent: 48,
         findingText:
-          'Ultrasonic tube scan dated March 3 flags critical 14% wall loss on Reboiler E-410B Tubes 18–24 with confirmed diphenyl-oxide micro-weeping into the process shell—MANDATORY SHUTDOWN RECOMMENDED.',
+          'Ultrasonic tube scan dated March 3, 2024 flags critical 14% wall loss on Reboiler E-410B Tubes 18–24 with confirmed diphenyl-oxide micro-weeping into the process shell—MANDATORY SHUTDOWN RECOMMENDED.',
         contradictionNote:
           'Proves Hale knew E-410B\'s heating tubes were leaking thermal oil 11 days before the eruption.',
       },
       {
         id: 'c2_clue_tube_defer',
         face: 'back',
-        label: 'Hale\'s "DEFER TO Q3" Stamp',
+        label: 'Hale\'s "DEFER TO Q2" Stamp',
         shortBadge: '$2.4M Deferral Stamp',
         xPercent: 50,
         yPercent: 56,
         findingText:
-          'Reverse executive override box stamped in red: "DEFER TO Q3 — PRODUCTION HOLD · V.H." Margin note: "Shutdown triggers $2.4M Q1 contract shortfall penalty—hold until July turnaround."',
+          'Reverse executive override box stamped in red: "DEFER TO Q2 — PRODUCTION HOLD · V.H." Margin note: "Shutdown triggers $2.4M Q1 contract shortfall penalty—hold until April turnaround."',
         contradictionNote:
           'Establishes Hale\'s $2.4M financial motive for concealing the failing reboiler.',
       },
@@ -451,7 +451,7 @@ export const CASE_02_EVIDENCE_ITEMS: EvidenceItem[] = [
     category: 'Gate & Transfer Log',
     investigationPhase: 2,
     summary:
-      'Automated axle-scale ticket printed at Meridian\'s South Gate Truck Scale during the night shift of March 14. Inspect front and reverse sides closely.',
+      'Automated axle-scale ticket printed at Meridian\'s South Gate Truck Scale during the night shift of March 14, 2024. Inspect front and reverse sides closely.',
     upgradedSummary:
       'Front ticket logs an unmarked vacuum tanker entering at 01:58 AM weighing 36.4 tons (LOADED) and exiting at 02:24 AM weighing 22.1 tons (EMPTY)—delivering 14.3 tons INTO Meridian. Back stub routes it to Bay 4 with NO driver name printed.',
     thumbnailUrl: ASSETS.propC2WeighbridgeSlip,
@@ -493,7 +493,7 @@ export const CASE_02_EVIDENCE_ITEMS: EvidenceItem[] = [
     summary:
       'Oil-stained contractor voucher recovered by Samir Okafor behind Bypass Valve V-412\'s sheet-metal guard plate. Inspect both front and reverse sides closely.',
     upgradedSummary:
-      'Front lists a decoy "Routine Basin Wash." Back carries handwritten dump orders: "OPEN V-412 · 02:10 AM · 14,000 L RECLAIMED GLYCOL SLOP · HOLD TI-410B AT 172C", supervisor code SUP-VH-04, and a $12,000 off-book cash fee.',
+      'Front lists a decoy "Routine Basin Wash." Back carries handwritten dump orders: "OPEN V-412 · 02:10 AM · 14,000 L RECLAIMED GLYCOL SLOP · HOLD TI-410B AT 172C", supervisor code SUP-VH-04, and a $12,000 off-book cash kickback paid to Hale.',
     thumbnailUrl: ASSETS.propC2SlopTicket,
     linkedTool: 'samples',
     inspectionModel: 'c2_slop_ticket',
@@ -513,12 +513,12 @@ export const CASE_02_EVIDENCE_ITEMS: EvidenceItem[] = [
       {
         id: 'c2_clue_slop_back',
         face: 'back',
-        label: '02:10 AM V-412 Dump & $12,000 Cash',
-        shortBadge: 'SUP-VH-04 · $12K Cash',
+        label: '02:10 AM V-412 Dump & $12,000 Kickback',
+        shortBadge: 'SUP-VH-04 · $12K Kickback',
         xPercent: 50,
         yPercent: 56,
         findingText:
-          'Back instructions in black marker: "OPEN V-412 · 02:10 AM · 14,000 L RECLAIMED GLYCOL SLOP · HOLD TI-410B AT 172C · AUTH: SUP-VH-04 · CASH FEE $12,000 PAID ON GATE EXIT."',
+          'Back instructions in black marker: "OPEN V-412 · 02:10 AM · 14,000 L RECLAIMED GLYCOL SLOP · HOLD TI-410B AT 172C · AUTH: SUP-VH-04 · $12,000 CASH KICKBACK TO SUP-VH-04 ON EXIT."',
         contradictionNote:
           'Directly links Victor Hale (SUP-VH-04) to the illegal midnight glycol-slop dump through Bypass V-412.',
       },
@@ -907,7 +907,7 @@ export const CASE_02_ZONES: InvestigationZone[] = [
         id: 'c2-z1-e1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'March 14, 06:30 AM\nMeridian Petrochem — Column T-410 Lower Deck',
+        text: 'March 14, 2024 · 06:30 AM\nMeridian Petrochem — Column T-410 Lower Deck',
       },
       {
         id: 'c2-z1-e1b',
@@ -1313,7 +1313,7 @@ export const CASE_02_ZONES: InvestigationZone[] = [
         id: 'c2-z2-e1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'March 14, 07:10 AM\nMeridian Petrochem — Column T-410 Control Room',
+        text: 'March 14, 2024 · 07:10 AM\nMeridian Petrochem — Column T-410 Control Room',
       },
       {
         id: 'c2-z2-e1b',
@@ -1664,7 +1664,7 @@ export const CASE_02_ZONES: InvestigationZone[] = [
         id: 'c2-z3-e1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'March 14, 08:05 AM\nMeridian Petrochem — Reboiler E-410B Perimeter Cordon',
+        text: 'March 14, 2024 · 08:05 AM\nMeridian Petrochem — Reboiler E-410B Perimeter Cordon',
       },
       {
         id: 'c2-z3-e1b',
@@ -2003,7 +2003,7 @@ export const CASE_02_ZONES: InvestigationZone[] = [
         id: 'c2-z4-e1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'March 14, 07:45 PM\nMeridian Petrochem — Reboiler E-410B Sump (Thermal Lockout Lifted)',
+        text: 'March 14, 2024 · 07:45 PM\nMeridian Petrochem — Reboiler E-410B Sump (Thermal Lockout Lifted)',
       },
       {
         id: 'c2-z4-e2',
@@ -2329,7 +2329,7 @@ export const CASE_02_ZONES: InvestigationZone[] = [
         id: 'c2-z5-e1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'March 14, 08:30 PM\nMeridian Petrochem — Analytical Wet Chemistry & FTIR Lab',
+        text: 'March 14, 2024 · 08:30 PM\nMeridian Petrochem — Analytical Wet Chemistry & FTIR Lab',
       },
       {
         id: 'c2-z5-e2',
@@ -2634,7 +2634,7 @@ export const CASE_02_ZONES: InvestigationZone[] = [
         id: 'c2-z6-e1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'March 14, 09:40 PM\nMeridian Petrochem — South Gate Scale & Bay 4 Bypass V-412',
+        text: 'March 14, 2024 · 09:40 PM\nMeridian Petrochem — South Gate Scale & Bay 4 Bypass V-412',
       },
       {
         id: 'c2-z6-e2',
@@ -2968,7 +2968,7 @@ export const CASE_02_HEARING1_LOBBY: DialogueLine[] = [
     id: 'c2-lob1-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'March 14, 11:00 AM\nCSB Safety Hearing',
+    text: 'March 14, 2024 · 11:00 AM\nCSB Safety Hearing',
   },
   {
     id: 'c2-lob1-2',
@@ -3026,7 +3026,7 @@ export const CASE_02_MID_DIALOGUE: DialogueLine[] = [
     id: 'c2-mid-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'March 14, 02:15 PM\nChemical Safety Board — Courthouse Corridor',
+    text: 'March 14, 2024 · 02:15 PM\nChemical Safety Board — Courthouse Corridor',
   },
   {
     id: 'c2-mid-2',
@@ -3188,7 +3188,7 @@ export const CASE_02_HEARING2_LOBBY: DialogueLine[] = [
     id: 'c2-lob2-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'March 15, 09:00 AM\nChemical Safety Board — Reconvened Disciplinary Hearing',
+    text: 'March 15, 2024 · 09:00 AM\nCSB Safety Hearing Room — Reconvened',
   },
   {
     id: 'c2-lob2-2',
@@ -3204,7 +3204,7 @@ export const CASE_02_HEARING2_LOBBY: DialogueLine[] = [
     speakerId: 'judge',
     mood: 'confident',
     style: 'speech',
-    text: "Following expiration of the thermal lockout and execution of this Board's forensic warrant on Reboiler E-410B, this reconvened disciplinary hearing is formally in session!",
+    text: "Following expiration of the thermal lockout and execution of this Board's forensic warrant on Reboiler E-410B, this reconvened CSB Safety Hearing is formally in session!",
   },
   {
     id: 'c2-lob2-3',
@@ -3567,16 +3567,6 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c2-h1-we',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        sfx: 'slam',
-        text: 'That exhibit does not contradict Ms. Kovács\'s timing at all. Penalty to the investigative team!',
-      },
-    ],
     mayaHints: [
       'Hint 1: Compare Nadia\'s claim that the overhead flare line stayed quiet until 03:46 AM against the strip recorder we pulled on the Lower Deck.',
       'Hint 2: On Statement 4 ("Nothing in the overhead relief or flare header spiked"), Present the Overhead Flare & Pressure Strip Log.',
@@ -3865,23 +3855,6 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         id: 'c2-h2-ws-b',
         speakerId: 'judge',
         mood: 'thinking',
-        style: 'speech',
-        text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c2-h2-we',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        sfx: 'slam',
-        text: 'Irrelevant! That exhibit says nothing about upstream desalter moisture.',
-      },
-      {
-        id: 'c2-h2-we-b',
-        speakerId: 'sterling',
-        mood: 'confident',
         style: 'speech',
         text: 'Penalty to the investigative team!',
       },
@@ -4239,23 +4212,6 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c2-h3-we',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        sfx: 'slam',
-        text: "Hah! That exhibit fails to disprove Mr. Hale's piping claim.",
-      },
-      {
-        id: 'c2-h3-we-b',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'Penalty to the investigative team!',
-      },
-    ],
     mayaHints: [
       'Hint 1: Hale insists Bay 4 has no direct physical tie-in to Reboiler E-410B\'s bottom sump—check our plant piping drawing.',
       'Hint 2: On Statement 4 ("NO direct bypass jumper routing Bay 4"), Present the Unit T-410 P&ID Blueprint.',
@@ -4578,16 +4534,6 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c2-h4-we',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        sfx: 'slam',
-        text: 'That exhibit does not refute Mr. Hale\'s thermowell claim. Penalty to the investigative team!',
-      },
-    ],
     mayaHints: [
       'Hint 1: Hale is coasting on last month\'s routine check—press him on whether TI-410B was really untouched and clean.',
       'Hint 2: Press Statement 2 ("completely trustworthy") to unlock Statement 4, then Present Fouled Thermowell Assembly TI-410B.',
@@ -4787,10 +4733,10 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     followUpSteps: [
       {
         tool: 'assays',
-        promptTitle: 'Present Wet-Bench Assay Proof of Water or Glycol',
+        promptTitle: 'Present Bench Assay Proof of Water or Glycol',
         promptInstruction:
           'Open the Bench Chemical Assays tab and present a wet-chemistry assay confirming free water or glycol inside Sump Vial #E410-S.',
-        buttonLabel: 'Open Bench Chemical Assays',
+        buttonLabel: 'Open Bench Assays',
         acceptedIds: ['c2_assay_kf', 'c2_assay_glycol'],
         successMood: 'shocked',
         successDialogue: [
@@ -4882,7 +4828,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             mood: 'confident',
             style: 'speech',
             sfx: 'gavel',
-            text: 'Answer that with the MSDS Reference Library, Investigator Chen—present the exact chemical safety sheet explaining the flash boil-over mechanism!',
+            text: 'Answer that with the MSDS Library, Investigator Chen—present the exact chemical safety sheet explaining the flash boil-over mechanism!',
           },
         ],
         wrongFeedback:
@@ -4892,8 +4838,8 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         tool: 'msds',
         promptTitle: 'Prove the Aqueous Glycol Boil-Over Mechanism via MSDS',
         promptInstruction:
-          'Open the MSDS Reference Library and present the safety sheet explaining why dense polar wash slop triggers a violent flash boil-over.',
-        buttonLabel: 'Open MSDS Reference Library',
+          'Open the MSDS Library and present the safety sheet explaining why dense polar wash slop triggers a violent flash boil-over.',
+        buttonLabel: 'Open MSDS Library',
         acceptedIds: ['msds_c2_glycol'],
         successMood: 'shocked',
         tauntLineId: 'c2-h5-fu3-sterling',
@@ -5018,16 +4964,6 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c2-h5-we',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        sfx: 'slam',
-        text: 'That exhibit does not disprove Mr. Hale\'s sump chemistry claim. Penalty to the investigative team!',
       },
     ],
     mayaHints: [
@@ -5191,7 +5127,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             shout: 'HOLD_IT',
             sfx: 'shout_holdit',
-            text: 'Nobody unlocked a process valve for you? Nobody handed you cash at the gate?',
+            text: 'Nobody unlocked a process valve for you? Nobody took cash at the gate to let you dump?',
           },
           {
             id: 'c2-h6-s3-p2',
@@ -5268,7 +5204,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'shaw',
         mood: 'shocked',
         style: 'speech',
-        text: 'You cannot prove it was illegal glycol slop or who paid me!!',
+        text: 'You cannot prove it was illegal glycol slop or who let me dump it!!',
       },
       {
         id: 'c2-h6-ok-4',
@@ -5305,7 +5241,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             speakerId: 'alex',
             mood: 'shocked',
             style: 'speech',
-            text: 'Flip it over: "OPEN V-412 · 02:10 AM · 14,000 L RECLAIMED GLYCOL SLOP · HOLD TI-410B AT 172C · AUTH: SUP-VH-04 · CASH FEE $12,000 PAID ON EXIT"!',
+            text: 'Flip it over: "OPEN V-412 · 02:10 AM · 14,000 L RECLAIMED GLYCOL SLOP · HOLD TI-410B AT 172C · AUTH: SUP-VH-04 · $12,000 CASH KICKBACK TO SUP-VH-04"!',
           },
           {
             id: 'c2-h6-fu-2',
@@ -5329,7 +5265,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             speakerId: 'shaw',
             mood: 'breakdown',
             style: 'speech',
-            text: 'VICTOR HALE met me at Bay 4, unlocked V-412 himself, and handed me $12,000 cash to dump off-spec glycol slop—dirty waste liquid nobody wants to pay hazardous disposal fees on—straight into the reboiler sump!!',
+            text: 'VICTOR HALE met me at Bay 4, unlocked V-412 himself, and took $12,000 cash from my dispatch so we could dump off-spec glycol slop—dirty waste nobody wants to pay hazardous disposal fees on—straight into the sump!!',
           },
           {
             id: 'c2-h6-fu-3',
@@ -5345,7 +5281,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             speakerId: 'sterling',
             mood: 'shocked',
             style: 'speech',
-            text: 'Mr. Hale—you handed me a fake rainwater-rinse invoice to put this man under oath, bribed him to dump 14,000 liters of wet glycol waste into a live reboiler, AND lied to your own counsel?!',
+            text: 'Mr. Hale—you handed me a fake rainwater-rinse invoice to put this man under oath, took a $12,000 kickback to dump wet glycol waste into a live reboiler, AND lied to your own counsel?!',
           },
         ],
         wrongFeedback:
@@ -5401,16 +5337,6 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c2-h6-we',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        sfx: 'slam',
-        text: 'That exhibit does not disprove Mr. Shaw\'s tanker weight claim. Penalty to the investigative team!',
-      },
-    ],
     mayaHints: [
       'Hint 1: Shaw insists he arrived empty to suck rainwater out—press him hard on whether his truck entered light and left heavier.',
       'Hint 2: Press Statement 2 ("completely EMPTY") to unlock Statement 4, then Present South Gate Weighbridge Slip #WG-210.',
@@ -5430,6 +5356,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     transitionTitle: 'Witness: Victor Hale',
     witnessId: 'hale',
     witnessRole: 'Fractionation Superintendent · Meridian Petrochem',
+    penaltyStance: 'ally',
     introDialogue: [
       {
         id: 'c2-h7-in-1',
@@ -5616,7 +5543,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'alex',
         mood: 'confident',
         style: 'speech',
-        text: 'And on the back page sits YOUR red stamp: "DEFER TO Q3 — PRODUCTION HOLD · V.H." to dodge a $2.4 MILLION contract penalty!',
+        text: 'And on the back page sits YOUR red stamp: "DEFER TO Q2 — PRODUCTION HOLD · V.H." to dodge a $2.4 MILLION Q1 contract penalty!',
       },
       {
         id: 'c2-h7-ok-3',
@@ -5647,7 +5574,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'judge',
         mood: 'confident',
         style: 'speech',
-        text: 'Open Bench Chemical Assays and present the assay confirming live diphenyl-oxide thermal oil inside Sump Vial #E410-S!',
+        text: 'Open your Bench Chemical Assays and present the assay confirming live diphenyl-oxide thermal oil inside Sump Vial #E410-S!',
       },
     ],
     followUpSteps: [
@@ -5656,7 +5583,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         promptTitle: 'Final Proof: Confirm Diphenyl Oxide Leakage in Sump Vial #E410-S',
         promptInstruction:
           'Open the Bench Chemical Assays tab and present the assay proving heat-transfer oil leaked straight into the reboiler sump!',
-        buttonLabel: 'Open Bench Chemical Assays',
+        buttonLabel: 'Open Bench Assays',
         acceptedIds: ['c2_assay_uv_dpo'],
         successMood: 'breakdown',
         isFinalShowdown: true,
@@ -5710,7 +5637,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             speakerId: 'hale',
             mood: 'breakdown',
             style: 'speech',
-            text: 'I thought the tower could hold until July... I THOUGHT IT COULD HOLD!!',
+            text: 'I thought the tower could hold until April... I THOUGHT IT COULD HOLD!!',
           },
           {
             id: 'c2-h7-fu-4',
@@ -5755,16 +5682,6 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c2-h7-we',
-        speakerId: 'judge',
-        mood: 'thinking',
-        style: 'speech',
-        sfx: 'gavel',
-        text: 'That exhibit does not disprove Mr. Hale\'s inspection record claim. Penalty to the investigative team!',
       },
     ],
     mayaHints: [
@@ -5819,6 +5736,31 @@ export const CASE_02_VERDICT_RULING: DialogueLine[] = [
 
 export function getCase02DismissalVerdict(hearingIndex: number): DismissalVerdictResult {
   const witnessId = CASE_02_CROSS_EXAMINATIONS[hearingIndex]?.witnessId;
+  if (hearingIndex === 6) {
+    return {
+      verdictStamp: 'NOT_GUILTY',
+      dialogue: [
+        {
+          id: 'c2-dsm-hale-endanger-1',
+          speakerId: 'judge',
+          mood: 'thinking',
+          style: 'speech',
+          sfx: 'gavel',
+          shake: 'light',
+          text: 'Enough, Investigator Chen! Your investigative team has exhausted the Board\'s credibility with unsupported challenges.',
+        },
+        {
+          id: 'c2-dsm-hale-endanger-2',
+          speakerId: 'judge',
+          mood: 'confident',
+          style: 'speech',
+          sfx: 'gavel',
+          shake: 'heavy',
+          text: 'Without substantiated proof that Mr. Hale knew Reboiler E-410B\'s tubes were failing, this Board must rule him on the charge of willful endangerment...',
+        },
+      ],
+    };
+  }
   if (witnessId === 'kovacs') {
     return {
       verdictStamp: 'NOT_GUILTY',
@@ -5899,7 +5841,7 @@ export const CASE_02_EPILOGUE: DialogueLine[] = [
     id: 'c2-epi-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'March 15, 04:30 PM\nChemical Safety Board — Courthouse Corridor',
+    text: 'March 15, 2024 · 04:30 PM\nChemical Safety Board — Courthouse Corridor',
   },
   {
     id: 'c2-epi-2',
@@ -6026,12 +5968,12 @@ export const CASE_02_ROOT_CAUSE_CHAIN = [
   {
     step: '01 · Deferred Tube-Bundle Failure',
     detail:
-      'March 3 tube-wall inspection flagged 14% wall thinning & diphenyl-oxide micro-weeping on Reboiler E-410B Tubes 18–24; Victor Hale stamped "DEFER TO Q3 — PRODUCTION HOLD" to dodge a $2.4M penalty.',
+      'March 3, 2024 tube-wall inspection flagged 14% wall thinning & diphenyl-oxide micro-weeping on Reboiler E-410B Tubes 18–24; Victor Hale stamped "DEFER TO Q2 — PRODUCTION HOLD" to dodge a $2.4M Q1 penalty.',
   },
   {
     step: '02 · Illegal Midnight Glycol Slop Dump',
     detail:
-      'At 01:58–02:24 AM, contractor tanker TRK-99X (Derrick Shaw) delivered 14.3 tons (14,000 L) of reclaimed aqueous ethylene-glycol slop through Bypass Valve V-412 for a $12,000 cash fee (Ticket #M-904).',
+      'At 01:58–02:24 AM, contractor tanker TRK-99X (Derrick Shaw) delivered 14.3 tons (14,000 L) of reclaimed aqueous ethylene-glycol slop through Bypass Valve V-412, paying Hale a $12,000 cash kickback (Ticket #M-904).',
   },
   {
     step: '03 · Blinded & Tampered Thermowell TI-410B',
@@ -6228,7 +6170,7 @@ export function getCase02DynamicNextStepHint(
   ) {
     return 'South Gate & Bay 4 is open—let us head back outside and check the truck scale and bypass piping.';
   }
-  return 'Let us cross-reference the foreign compounds in the MSDS Reference Library so we are ready for the reconvened hearing.';
+  return 'Let us cross-reference the foreign compounds in the MSDS Library so we are ready for the reconvened hearing.';
 }
 
 function getCase02VagueZoneReminder(
@@ -6241,7 +6183,7 @@ function getCase02VagueZoneReminder(
   if (readiness.isReadyForHearing) {
     return phase === 1
       ? 'That covers everything we can gather outside the cordon—we are ready for the hearing whenever you are.'
-      : 'Everything from the sump, lab, and South Gate is logged—we are ready to walk back into the chamber!';
+      : 'Everything from the sump, lab, and South Gate is logged—we are ready to walk back into the hearing room!';
   }
 
   if (currentEvidenceId) {
@@ -6273,7 +6215,7 @@ function getCase02VagueZoneReminder(
     if (!progress.chromatogramRan) {
       return 'Let us pull up the GC-MS sweep in the Forensic Lab when we get a second.';
     }
-    return 'Let us give our collected exhibits one more close look before the hearing.';
+    return 'Let us give our collected evidence one more close look before the hearing.';
   }
 
   if (
@@ -6286,7 +6228,7 @@ function getCase02VagueZoneReminder(
     return 'Let us keep looking around the Wet Chemistry & FTIR Lab.';
   }
   if (!readiness.assaysChecked) {
-    return 'We still have more wet-bench assays to run on Sump Vial #E410-S.';
+    return 'We still have more Bench Assays to run on Sump Vial #E410-S.';
   }
   if (!readiness.ftirChecked) {
     return 'Let us run the FTIR spectrometer next so we have the infrared fingerprint locked in.';
@@ -6297,7 +6239,7 @@ function getCase02VagueZoneReminder(
   ) {
     return 'Let us check around the South Gate & Bay 4 Transfer Rack next.';
   }
-  return 'Let us check our remaining exhibits and the MSDS Reference Library before the reconvened hearing.';
+  return 'Let us check our remaining evidence and the MSDS Library before the reconvened hearing.';
 }
 
 export type Case02EvidenceUpdateEvent =
@@ -6355,7 +6297,7 @@ const CASE_02_CLUE_REACTIONS: Record<string, { alex: string; maya: string }> = {
     maya: 'Eleven days of warning?! That means management knew E-410B\'s heating tubes were weeping thermal oil long before the night shift!',
   },
   c2_clue_tube_defer: {
-    alex: 'Look at that red stamp on the back: "DEFER TO Q3 — PRODUCTION HOLD · V.H." Right next to a note about avoiding a $2.4 million Q1 contract penalty.',
+    alex: 'Look at that red stamp on the back: "DEFER TO Q2 — PRODUCTION HOLD · V.H." Right next to a note about avoiding a $2.4 million Q1 contract penalty.',
     maya: 'Two point four million dollars... Hale gambled the whole fractionation block just to dodge a Q1 shortfall penalty!',
   },
   c2_clue_wb_weights: {
@@ -6371,8 +6313,8 @@ const CASE_02_CLUE_REACTIONS: Record<string, { alex: string; maya: string }> = {
     maya: 'Classic cover paperwork—made to pass a quick glance at the security gate.',
   },
   c2_clue_slop_back: {
-    alex: 'Black marker on the back: "OPEN V-412 · 02:10 AM · 14,000 L RECLAIMED GLYCOL SLOP · HOLD TI-410B AT 172C · AUTH: SUP-VH-04 · CASH FEE $12,000."',
-    maya: 'Twelve thousand in cash, Victor Hale\'s own supervisor code, and explicit orders to crack Bypass V-412 wide open! We have him dead to rights!',
+    alex: 'Black marker on the back: "OPEN V-412 · 02:10 AM · 14,000 L RECLAIMED GLYCOL SLOP · HOLD TI-410B AT 172C · AUTH: SUP-VH-04 · $12,000 CASH KICKBACK TO SUP-VH-04."',
+    maya: 'Twelve thousand in kickback cash, Victor Hale\'s own supervisor code, and explicit orders to crack Bypass V-412 wide open! We have him dead to rights!',
   },
 };
 

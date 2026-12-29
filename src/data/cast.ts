@@ -123,7 +123,7 @@ export const CHARACTERS: Record<
   judge: {
     name: 'Chair Clara Morales',
     badgeColor: '#B45309',
-    bio: 'Presides over the Chemical Safety Board inquiry.',
+    bio: 'Presides over the Chemical Safety Board Safety Hearing.',
     expressionSheetUrl: ASSETS.judgeSheet,
     side: 'center',
   },
@@ -430,23 +430,23 @@ export function getCharacterUnlockedNotes(
 export const CAMPAIGN_CASES: CampaignCase[] = [
   {
     id: 'case-01',
-    episodeNumber: 'Episode 01',
+    episodeNumber: 'Case 01',
     title: 'Turnabout Blowout',
-    subtitle: 'Batch Reactor R-204 Incident Inquiry',
+    subtitle: 'Batch Reactor R-204 Incident',
     facility: 'Halcyon Specialty Chemicals · Unit 204',
-    incidentDate: 'December 18 · 02:14 AM',
+    incidentDate: 'December 18, 2023 · 02:14 AM',
     status: 'playable',
     summary:
       'At 2:14 AM, Batch Reactor R-204 blew its bolts off. Halcyon calls it a freak accident—step onto Unit 204 and find out what really happened before the 9:45 AM hearing.',
-    teaserTags: ['Investigation', 'Forensic Lab', 'Disciplinary Hearing'],
+    teaserTags: ['Investigation', 'Forensic Lab', 'CSB Safety Hearing'],
   },
   {
     id: 'case-02',
-    episodeNumber: 'Episode 02',
+    episodeNumber: 'Case 02',
     title: 'Turnabout Boil-Over',
     subtitle: 'Fractionation Column T-410 Incident',
     facility: 'Meridian Petrochem · Fractionation Block',
-    incidentDate: 'March 14 · 03:46 AM',
+    incidentDate: 'March 14, 2024 · 03:46 AM',
     status: 'playable',
     requiresCaseCleared: 'case-01',
     summary:
@@ -455,11 +455,11 @@ export const CAMPAIGN_CASES: CampaignCase[] = [
   },
   {
     id: 'case-03',
-    episodeNumber: 'Episode 03',
+    episodeNumber: 'Case 03',
     title: 'Turnabout in the Mist',
-    subtitle: 'Scrubber Block G-300 Gas Release Inquiry',
+    subtitle: 'Scrubber Block G-300 Gas Release',
     facility: 'Caledon Gas Recovery · Scrubber Block G-300',
-    incidentDate: 'June 08 · 01:30 AM',
+    incidentDate: 'June 08, 2024 · 01:30 AM',
     status: 'playable',
     requiresCaseCleared: 'case-02',
     summary:
@@ -468,11 +468,11 @@ export const CAMPAIGN_CASES: CampaignCase[] = [
   },
   {
     id: 'case-04',
-    episodeNumber: 'Episode 04',
+    episodeNumber: 'Case 04',
     title: 'Farewell, My Alibi',
     subtitle: 'Continuous Reactor CSTR-9 Excursion',
     facility: 'Apex Elastomers · Polymerization Wing',
-    incidentDate: 'September 22 · 11:58 PM',
+    incidentDate: 'September 22, 2024 · 11:58 PM',
     status: 'playable',
     requiresCaseCleared: 'case-03',
     summary:

@@ -247,7 +247,7 @@ export function buildCase04ExhibitModel(
           showRedTrace: true,
           frontHeader: 'APEX ELASTOMERS · CSTR-9 BARRIER SEAL',
           frontTitle: 'Flush Pressure Strip-Chart',
-          frontSubtitle: 'September 22 · 11:00 PM – 12:10 AM',
+          frontSubtitle: 'September 22, 2024 · 11:00 PM – 12:10 AM',
           frontRows: [
             '11:00 PM   SEAL FLUSH: 88.2 psi · NORMAL',
             '11:30 PM   SEAL FLUSH: 87.9 psi · NORMAL',
@@ -579,7 +579,7 @@ export function buildCase04ExhibitModel(
           accentHex: '#f59e0b',
           frontHeader: 'PLANT LOGBOOK · SECURITY ACCESS LEDGER',
           frontTitle: 'Night-Shift Badge Swipe Log',
-          frontSubtitle: 'Polymerization Wing · Sep 22 (10:00 PM – 12:00 AM)',
+          frontSubtitle: 'Polymerization Wing · Sep 22, 2024 (10:00 PM – 12:00 AM)',
           frontRows: [
             '10:15 PM  DOOR: LAB ANNEX   · BADGE: SL-104',
             '10:31 PM  DOOR: DECK NORTH  · BADGE: NC-218',
@@ -841,7 +841,7 @@ export function buildCase04ExhibitModel(
 
         ctx.fillStyle = '#0f172a';
         ctx.font = 'bold 24px "JetBrains Mono", monospace';
-        ctx.fillText('11:17 PM · SEP 22', w / 2, 624);
+        ctx.fillText('11:17 PM · SEP 22, 2024', w / 2, 624);
         ctx.fillStyle = '#dc2626';
         ctx.fillText('BOTTOM CORNER TORN OFF', w / 2, 682);
       });

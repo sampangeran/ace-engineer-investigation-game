@@ -30,6 +30,7 @@ interface CourtroomHearingViewProps {
   pressedStatementIds?: string[];
   suppressKeyboard?: boolean;
   typingPaused?: boolean;
+  isTransitioning?: boolean;
 }
 
 export function CourtroomHearingView({
@@ -50,6 +51,7 @@ export function CourtroomHearingView({
   pressedStatementIds = [],
   suppressKeyboard = false,
   typingPaused = false,
+  isTransitioning = false,
 }: CourtroomHearingViewProps) {
   const visibleStatements = hearing.statements.filter(
     (s) => !s.unlockedByPressStatementId || unlockedStatementIds.includes(s.id)
@@ -99,7 +101,7 @@ export function CourtroomHearingView({
       : activeFollowUpStep?.tool === 'gcms'
         ? 'GC-MS ANALYZER'
         : activeFollowUpStep?.tool === 'msds'
-          ? 'MSDS REFERENCE LIBRARY'
+          ? 'MSDS LIBRARY'
           : activeFollowUpStep?.tool === 'assays'
             ? 'BENCH CHEMICAL ASSAYS'
             : activeFollowUpStep?.tool === 'ftir'
@@ -141,7 +143,7 @@ export function CourtroomHearingView({
         {/* Mahogany Courtroom Backdrop */}
         <img
           src={ASSETS.courtroomBg}
-          alt="Chemical Safety Board Disciplinary Hearing Chamber"
+          alt="Chemical Safety Board Safety Hearing Room"
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover brightness-90"
         />
@@ -250,11 +252,13 @@ export function CourtroomHearingView({
           </div>
           <button
             type="button"
+            disabled={isTransitioning}
             onClick={() => {
+              if (isTransitioning) return;
               audioEngine.playClick();
               onLaunchFollowUp();
             }}
-            className={`inline-flex min-h-[46px] items-center justify-center rounded-md px-5 py-3 font-display text-sm font-extrabold text-white shadow-lg transition-all whitespace-nowrap shrink-0 ${
+            className={`inline-flex min-h-[46px] items-center justify-center rounded-md px-5 py-3 font-display text-sm font-extrabold text-white shadow-lg transition-all whitespace-nowrap shrink-0 disabled:opacity-60 ${
               activeFollowUpStep.isFinalShowdown
                 ? 'bg-gradient-to-r from-red-600 to-amber-500 hover:brightness-110'
                 : 'bg-red-600 hover:bg-red-500'
@@ -306,24 +310,28 @@ export function CourtroomHearingView({
             <div data-spotlight-id="ce-nav" className="grid grid-cols-2 sm:flex items-center gap-2">
               <button
                 type="button"
+                disabled={isTransitioning}
                 onClick={() => {
+                  if (isTransitioning) return;
                   audioEngine.playClick();
                   onChangeStatementIndex(
                     (safeIdx - 1 + visibleStatements.length) % visibleStatements.length
                   );
                 }}
-                className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-slate-500 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-slate-500 whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Prev
               </button>
               <button
                 type="button"
+                disabled={isTransitioning}
                 onClick={() => {
+                  if (isTransitioning) return;
                   audioEngine.playClick();
                   onChangeStatementIndex((safeIdx + 1) % visibleStatements.length);
                 }}
-                className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-slate-500 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-slate-500 whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 Next
                 <ChevronRight className="h-4 w-4" />
@@ -334,25 +342,29 @@ export function CourtroomHearingView({
             <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
+                disabled={isTransitioning}
                 data-spotlight-id="ce-hold-it"
                 onClick={() => {
+                  if (isTransitioning) return;
                   audioEngine.unlock();
                   onPressStatement();
                 }}
-                className="inline-flex min-h-[46px] items-center justify-center rounded-md border-2 border-sky-300/85 bg-gradient-to-b from-blue-500 to-blue-700 px-5 sm:px-6 py-2.5 font-display text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white shadow-[0_6px_20px_rgba(37,99,235,0.48)] transition-transform hover:scale-[1.02] hover:from-blue-400 hover:to-blue-600 active:scale-95 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[46px] items-center justify-center rounded-md border-2 border-sky-300/85 bg-gradient-to-b from-blue-500 to-blue-700 px-5 sm:px-6 py-2.5 font-display text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white shadow-[0_6px_20px_rgba(37,99,235,0.48)] transition-transform hover:scale-[1.02] hover:from-blue-400 hover:to-blue-600 active:scale-95 whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 Press
               </button>
 
               <button
                 type="button"
+                disabled={isTransitioning}
                 data-spotlight-id="ce-objection"
                 onClick={() => {
+                  if (isTransitioning) return;
                   audioEngine.unlock();
                   audioEngine.playClick();
                   onOpenPresentModal();
                 }}
-                className="inline-flex min-h-[46px] items-center justify-center rounded-md border-2 border-amber-300/90 bg-gradient-to-b from-red-500 to-red-700 px-5 sm:px-6 py-2.5 font-display text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white shadow-[0_6px_22px_rgba(220,38,38,0.52)] transition-transform hover:scale-[1.02] hover:from-red-400 hover:to-red-600 active:scale-95 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[46px] items-center justify-center rounded-md border-2 border-amber-300/90 bg-gradient-to-b from-red-500 to-red-700 px-5 sm:px-6 py-2.5 font-display text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white shadow-[0_6px_22px_rgba(220,38,38,0.52)] transition-transform hover:scale-[1.02] hover:from-red-400 hover:to-red-600 active:scale-95 whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 Present
               </button>

@@ -2,6 +2,7 @@ import { type Dispatch, type SetStateAction, useCallback, useRef } from 'react';
 import type { CaseDefinition } from '../data/caseRegistry';
 import type {
   CharacterMood,
+  CourtroomPenaltyStance,
   CrossExaminationChallenge,
   DialogueLine,
   DialogueQueueContext,
@@ -162,6 +163,7 @@ export function useCourtroomHandlers({
       selectedId: string;
       reopenModal?: PenaltyReopenModal;
       judgeOverruleText?: string;
+      penaltyStance?: CourtroomPenaltyStance;
     }) => {
       const presented = resolvePresentedSelectionLabel(caseDef, params.source, params.selectedId);
       const rotationIndex = penaltyRotationRef.current;
@@ -175,11 +177,12 @@ export function useCourtroomHandlers({
         presented,
         rotationIndex,
         judgeOverruleText: params.judgeOverruleText,
+        penaltyStance: params.penaltyStance ?? activeHearing.penaltyStance,
       });
 
       startDialogue(lines, { kind: 'penalty', reopenModal: params.reopenModal });
     },
-    [activeHearing.id, caseDef, startDialogue]
+    [activeHearing.id, activeHearing.penaltyStance, caseDef, startDialogue]
   );
 
   const handleFollowUpSubmit = useCallback(
@@ -235,11 +238,13 @@ export function useCourtroomHandlers({
           selectedId,
           reopenModal,
           judgeOverruleText: followUp.wrongFeedback,
+          penaltyStance: followUp.penaltyStance ?? activeHearing.penaltyStance,
         });
       }
     },
     [
       activeFollowUpStep,
+      activeHearing.penaltyStance,
       onClosePresentationModals,
       setFollowUpFeedback,
       setWitnessMoodOverride,

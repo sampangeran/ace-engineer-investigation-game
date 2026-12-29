@@ -132,7 +132,7 @@ export function EvidenceInspector3D({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              3D Evidence Viewer
+              3D Evidence Inspector
             </button>
             <button
               type="button"
@@ -159,10 +159,10 @@ export function EvidenceInspector3D({
         inspectableItems.length === 0 ? (
           <div className="rounded-xl border border-slate-800 bg-slate-950 p-10 text-center">
             <p className="font-display text-base font-bold text-slate-300">
-              No physical exhibits collected yet.
+              No physical evidence collected yet.
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Examine hotspots across {caseDef.unitLabel} to pick up physical exhibits and logs for 3D inspection.
+              Examine hotspots across {caseDef.unitLabel} to collect physical evidence and logs for 3D inspection.
             </p>
           </div>
         ) : (
@@ -336,7 +336,7 @@ export function EvidenceInspector3D({
                 </div>
               ) : (
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 text-xs text-slate-300">
-                  Drag to rotate this 3D exhibit in full 360°—check the sides, cap, and back wall.
+                  Drag to rotate this 3D evidence in full 360°—check the sides, cap, and back wall.
                   Click surface details to inspect and log findings.
                 </div>
               )}

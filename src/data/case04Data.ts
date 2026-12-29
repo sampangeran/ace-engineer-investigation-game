@@ -32,7 +32,7 @@ export const CASE_04_PROLOGUE: DialogueLine[] = [
     id: 'c4-pro-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'September 23, 06:40 AM\nApex Elastomers — Polymerization Wing, Reactor CSTR-9',
+    text: 'September 23, 2024 · 06:40 AM\nApex Elastomers — Polymerization Wing, Reactor CSTR-9',
   },
   {
     id: 'c4-pro-2',
@@ -322,7 +322,7 @@ export const CASE_04_HARDWARE_SPECIMENS: HardwareSpecimen[] = [
         yPercent: 68,
         label: 'Crushed Lower Seal Collar (-1.40 mm)',
         findingSummary:
-          'Caliper scan shows the lower flush collar was hammered 1.40 mm past its stop seat, choking flush flow down to 41 psi fourteen minutes before midnight.',
+          'Caliper scan shows the lower flush collar was hammered 1.40 mm past its stop seat, choking flush flow down to 41 psi fourteen minutes before the 11:58 PM excursion.',
         measuredValue: '2.80 mm seat gap',
         oemSpec: '4.20 mm nominal seat',
         contradictionHook:
@@ -429,7 +429,7 @@ export const CASE_04_CHEMICAL_DISCREPANCIES: ChemicalDiscrepancyItem[] = [
   {
     id: 'c4_chem_tbc',
     parameter: 'TBC Polymerization Inhibitor',
-    methodTag: 'GC-FID · RT 6.42 min',
+    methodTag: 'GC-MS · RT 6.42 min',
     investigationPhase: 2,
     reportedValue: '15.0',
     measuredValue: '1.8',
@@ -516,7 +516,8 @@ export const CASE_04_GCMS_PEAKS: ChromatogramPeak[] = [
     formula: 'C₈H₈',
     isAnomalous: false,
     linkedMsdsId: 'c4_msds_styrene',
-    forensicNote: 'Baseline elastomer monomer matrix drawn from Feed Drum D-901.',
+    forensicNote:
+      'Unreacted monomer dropped from 98.5% to 86.2% wt—converted into 4.6% soluble thermal dimer and ~9.1% non-volatile polystyrene gel retained in the liner.',
     mzFragments: [
       { mz: 104, relIntensity: 100, label: 'M⁺', isDiagnostic: true },
       { mz: 78, relIntensity: 48, label: 'C₆H₆⁺' },
@@ -527,10 +528,10 @@ export const CASE_04_GCMS_PEAKS: ChromatogramPeak[] = [
     id: 'c4_pk_tbc',
     retentionTimeMin: 6.42,
     widthMin: 0.4,
-    measuredConc: 0.4,
-    specConc: 1.4,
+    measuredConc: 1.8,
+    specConc: 15.0,
     unit: 'ppm',
-    compoundName: 'TBC Inhibitor (Depleted 1.8 ppm)',
+    compoundName: 'TBC Polymerization Inhibitor',
     formula: 'C₁₀H₁₄O₂',
     isAnomalous: true,
     anomalyDirection: 'depleted',
@@ -546,15 +547,15 @@ export const CASE_04_GCMS_PEAKS: ChromatogramPeak[] = [
     id: 'c4_pk_peroxide',
     retentionTimeMin: 9.85,
     widthMin: 0.48,
-    measuredConc: 8.8,
+    measuredConc: 640.0,
     specConc: 0.0,
     unit: 'ppm',
-    compoundName: 'Cumene Hydroperoxide (640 ppm)',
+    compoundName: 'Cumene Hydroperoxide Initiator',
     formula: 'C₉H₁₂O₂',
     isAnomalous: true,
     anomalyDirection: 'spike',
     linkedMsdsId: 'c4_msds_peroxide',
-    forensicNote: 'Prohibited radical initiator completely absent from the forged QA report.',
+    forensicNote: 'Prohibited radical initiator (640 ppm) completely scrubbed from Dr. Lindqvist’s reprinted QA report.',
     mzFragments: [
       { mz: 152, relIntensity: 36, label: 'M⁺' },
       { mz: 134, relIntensity: 84, label: '[M-H₂O]⁺', isDiagnostic: true },
@@ -568,12 +569,12 @@ export const CASE_04_GCMS_PEAKS: ChromatogramPeak[] = [
     measuredConc: 4.6,
     specConc: 0.1,
     unit: '% wt',
-    compoundName: 'Styrene Thermal Dimer (4.6% wt)',
+    compoundName: 'Styrene Thermal Dimer',
     formula: 'C₁₆H₁₆',
     isAnomalous: true,
     anomalyDirection: 'spike',
     linkedMsdsId: 'c4_msds_styrene',
-    forensicNote: 'Pre-cured oligomeric dimer proving polymerization began in the feed drum.',
+    forensicNote: 'Soluble oligomeric dimer (4.6% wt) accompanying non-volatile polystyrene gel—proving polymerization began in the feed drum.',
     mzFragments: [
       { mz: 208, relIntensity: 54, label: 'Dimer M⁺', isDiagnostic: true },
       { mz: 104, relIntensity: 100, label: 'Monomer⁺' },
@@ -649,14 +650,14 @@ export const CASE_04_BENCH_ASSAYS: ChemicalAssay[] = [
     id: 'c4_assay_gel',
     name: 'Cold Methanol Polymer Precipitation',
     methodTag: 'ASTM D2121 · 5:1 MeOH',
-    sampleMeasured: '4.6',
+    sampleMeasured: '9.1',
     specLimit: '< 0.5',
     unit: '% wt Polymer',
     idleColor: '#fef9c3',
     reactedColor: '#e2e8f0',
     controlColor: '#f8fafc',
-    visualDescription: 'Thick white rubbery polystyrene curds drop immediately to the tube bottom.',
-    contradictionSummary: 'Monomer was already polymerizing before entering Reactor CSTR-9.',
+    visualDescription: 'Thick white rubbery polystyrene curds (9.1% wt high-MW polymer) precipitate immediately in cold methanol.',
+    contradictionSummary: 'Matches the missing non-volatile polymer balance on GC-MS—monomer was already curing inside Feed Drum D-901.',
   },
 ];
 
@@ -731,7 +732,7 @@ export const CASE_04_PID_COMPONENTS: PidComponent[] = [
     incidentReading: 'Forced Shut w/ Cheater Bar · 41 psi @ 11:44 PM',
     statusLabel: 'Tampered',
     telemetryNotes: 'Drive stem twisted 24.2° CW; lower seat collar crushed -1.40 mm.',
-    failureMechanism: 'Forced mechanical closure starved CSTR-9’s shaft seal barrier fluid 14 min before midnight.',
+    failureMechanism: 'Forced mechanical closure starved CSTR-9’s shaft seal barrier fluid 14 min before the 11:58 PM excursion.',
     x: 36,
     y: 68,
   },
@@ -817,7 +818,7 @@ export const CASE_04_EVIDENCE_ITEMS: EvidenceItem[] = [
         findingText:
           'Deep metallic gouges crush the lower seal seat 1.40 mm past its stop—pinching barrier flush flow nearly shut.',
         contradictionNote:
-          'Explains why barrier seal pressure plunged fourteen minutes before midnight.',
+          'Explains why barrier seal pressure plunged fourteen minutes before the 11:58 PM excursion.',
       },
     ],
     investigationPhase: 1,
@@ -828,9 +829,9 @@ export const CASE_04_EVIDENCE_ITEMS: EvidenceItem[] = [
     title: 'CSTR-9 Barrier Seal Flush Strip-Chart',
     category: 'Plant Logs & Sensor Data',
     summary:
-      'Continuous paper chart recording CSTR-9 mechanical seal barrier pressure from 11:00 PM to 12:10 AM on September 22.',
+      'Continuous paper chart recording CSTR-9 mechanical seal barrier pressure from 11:00 PM to 12:10 AM on September 22, 2024.',
     upgradedSummary:
-      'Front chart shows barrier flush pressure plunging from 88 to 41 psi at 11:44 PM—fourteen minutes before midnight. Reverse backup tape confirms manual stem stop at 11:44 PM and Emergency Quench QV-912 opening at 11:57 PM.',
+      'Front chart shows barrier flush pressure plunging from 88 to 41 psi at 11:44 PM—fourteen minutes before the 11:58 PM excursion. Reverse backup tape confirms manual stem stop at 11:44 PM and Emergency Quench QV-912 opening at 11:57 PM.',
     linkedTool: 'samples',
     thumbnailUrl: ASSETS.propC4ShiftStrip,
     inspectionModel: 'c4_shift_strip',
@@ -883,7 +884,7 @@ export const CASE_04_EVIDENCE_ITEMS: EvidenceItem[] = [
     title: 'Batch #P9-2209 Styrene Monomer Sample Vial',
     category: 'Laboratory Sample',
     summary:
-      'Grab sample drawn from CSTR-9’s monomer feed line on September 22. Clean styrene monomer should be clear and water-white.',
+      'Grab sample drawn from CSTR-9’s monomer feed line on September 22, 2024. Clean styrene monomer should be clear and water-white.',
     upgradedSummary:
       'Amber-tinted monomer with a thick pre-cured polystyrene gel plug settled along the rear glass wall. Lab overlay reveals 1.8 ppm TBC inhibitor and a massive 640 ppm cumene hydroperoxide spike.',
     linkedTool: 'workbench',
@@ -1176,7 +1177,7 @@ export const CASE_04_ZONES: InvestigationZone[] = [
         id: 'c4-z1-ent-1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'September 23, 06:50 AM\nApex Elastomers — Polymerization Deck (CSTR-9)',
+        text: 'September 23, 2024 · 06:50 AM\nApex Elastomers — Polymerization Deck (CSTR-9)',
       },
       {
         id: 'c4-z1-ent-2',
@@ -1306,6 +1307,37 @@ export const CASE_04_ZONES: InvestigationZone[] = [
             mood: 'confident',
             style: 'speech',
             text: 'Good to know! Once we grab the chart here and talk to Leo, let us head straight into the Seal Shop to examine FV-904.',
+          },
+        ],
+      },
+      {
+        id: 'c4_hs_flush_manifold',
+        label: 'Brass Barrier Flush Manifold',
+        sublabel: 'Multi-port seal coolant valves',
+        kind: 'equipment',
+        xPercent: 46,
+        yPercent: 79,
+        dialogue: [
+          {
+            id: 'c4-hs-man-1',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'These brass ports feed cool barrier fluid right across the spinning reactor shaft seal.',
+          },
+          {
+            id: 'c4-hs-man-2',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Like a liquid curtain keeping hot styrene vapor from escaping up the shaft?',
+          },
+          {
+            id: 'c4-hs-man-3',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Exactly—if that flush flow drops off, the seal faces overheat and seize in minutes.',
           },
         ],
       },
@@ -1442,7 +1474,7 @@ export const CASE_04_ZONES: InvestigationZone[] = [
         id: 'c4-z2-ent-1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'September 23, 07:15 AM\nApex Elastomers — Seal Diagnostics Shop',
+        text: 'September 23, 2024 · 07:15 AM\nApex Elastomers — Seal Diagnostics Shop',
       },
       {
         id: 'c4-z2-ent-2',
@@ -1501,7 +1533,7 @@ export const CASE_04_ZONES: InvestigationZone[] = [
         speakerId: 'takahashi',
         mood: 'thinking',
         style: 'speech',
-        text: 'Take a close look at FV-904—and use my portable Physical & Chemical Lab Workbench while you are at it.',
+        text: 'Take a close look at FV-904—and use my portable Lab Workbench while you are at it.',
       },
       {
         id: 'c4-z2-ent-6-b',
@@ -1541,6 +1573,61 @@ export const CASE_04_ZONES: InvestigationZone[] = [
             mood: 'confident',
             style: 'speech',
             text: 'I wired our portable diagnostic bench right into your kit so you can run metallurgical and dimensional scans.',
+          },
+        ],
+      },
+      {
+        id: 'c4_hs_caliper_wrench',
+        label: 'Digital Caliper & Torque Wrench',
+        sublabel: 'Precision seal inspection tools',
+        kind: 'instrument',
+        xPercent: 25,
+        yPercent: 73,
+        dialogue: [
+          {
+            id: 'c4-hs-cal-1',
+            speakerId: 'maya',
+            mood: 'neutral',
+            style: 'speech',
+            text: 'Whoa, Hana—you keep digital calipers and a torque wrench lined up like surgical tools!',
+          },
+          {
+            id: 'c4-hs-cal-2',
+            speakerId: 'takahashi',
+            mood: 'confident',
+            style: 'speech',
+            text: 'A shaft collar wears down by hundredths of a millimeter.',
+          },
+          {
+            id: 'c4-hs-cal-3',
+            speakerId: 'takahashi',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Eyeballing mechanical seals is how plants blow gaskets before sunrise.',
+          },
+        ],
+      },
+      {
+        id: 'c4_hs_pressure_rig',
+        label: 'Hydraulic Seal Test Stand',
+        sublabel: 'Bench pressure-check manifold',
+        kind: 'equipment',
+        xPercent: 92,
+        yPercent: 50,
+        dialogue: [
+          {
+            id: 'c4-hs-rig-1',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'A benchtop hydraulic test stand—every rebuilt valve gets pressure-tested here before going upstairs.',
+          },
+          {
+            id: 'c4-hs-rig-2',
+            speakerId: 'takahashi',
+            mood: 'neutral',
+            style: 'speech',
+            text: 'Nothing leaves my bench for Reactor Wing Nine without holding rated pressure steady for thirty minutes.',
           },
         ],
       },
@@ -1652,7 +1739,7 @@ export const CASE_04_ZONES: InvestigationZone[] = [
         id: 'c4-z3-ent-1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'September 23, 12:15 PM\nApex Elastomers — Polymer QA Analytical Lab',
+        text: 'September 23, 2024 · 12:15 PM\nApex Elastomers — Polymer QA Analytical Lab',
       },
       {
         id: 'c4-z3-ent-2',
@@ -1909,7 +1996,7 @@ export const CASE_04_ZONES: InvestigationZone[] = [
         id: 'c4-z4-ent-1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'September 23, 12:45 PM\nApex Elastomers — Wing Security Desk',
+        text: 'September 23, 2024 · 12:45 PM\nApex Elastomers — Wing Security Desk',
       },
       {
         id: 'c4-z4-ent-2',
@@ -2022,6 +2109,37 @@ export const CASE_04_ZONES: InvestigationZone[] = [
           },
         ],
       },
+      {
+        id: 'c4_hs_entry_turnstile',
+        label: 'Wing Entry Turnstile & Reader',
+        sublabel: 'Badge-controlled floor access',
+        kind: 'equipment',
+        xPercent: 49,
+        yPercent: 51,
+        dialogue: [
+          {
+            id: 'c4-hs-turn-1',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Heavy stainless turnstile—every badge tap logs an exact entry timestamp straight to the guard desk.',
+          },
+          {
+            id: 'c4-hs-turn-2',
+            speakerId: 'gallagher',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Tight as a bank vault through the main corridor.',
+          },
+          {
+            id: 'c4-hs-turn-3',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'thought',
+            text: '(Through the main corridor, sure—though service halls never look half this tightly watched.)',
+          },
+        ],
+      },
     ],
     talkTopics: [
       {
@@ -2109,7 +2227,7 @@ export const CASE_04_ZONES: InvestigationZone[] = [
         id: 'c4-z5-ent-1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'September 23, 03:20 PM\nApex Elastomers — Lower Quench Bay (Emergency Adjournment)',
+        text: 'September 23, 2024 · 03:20 PM\nApex Elastomers — Lower Quench Bay (Emergency Adjournment)',
       },
       {
         id: 'c4-z5-ent-2',
@@ -2198,6 +2316,61 @@ export const CASE_04_ZONES: InvestigationZone[] = [
             mood: 'thinking',
             style: 'speech',
             text: 'Why would the same man who throttled the flush valve risk his life to save the reactor?',
+          },
+        ],
+      },
+      {
+        id: 'c4_hs_loto_station',
+        label: 'Wall LOTO Tagout Station',
+        sublabel: 'Padlocks & yellow lockout tags',
+        kind: 'equipment',
+        xPercent: 84,
+        yPercent: 34,
+        dialogue: [
+          {
+            id: 'c4-hs-lotost-1',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Rows of red safety padlocks and heavy yellow cardstock tags hanging neatly on the board.',
+          },
+          {
+            id: 'c4-hs-lotost-2',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Every tag has a perforated warning stub at the bottom—that cardstock feels thick as luggage tags.',
+          },
+          {
+            id: 'c4-hs-lotost-3',
+            speakerId: 'takahashi',
+            mood: 'neutral',
+            style: 'speech',
+            text: 'Safety rules require technicians to sign and tie one on before wrenching any critical line.',
+          },
+        ],
+      },
+      {
+        id: 'c4_hs_bay_lockers',
+        label: 'Lower Bay Gear Lockers',
+        sublabel: 'Emergency PPE & valve keys',
+        kind: 'equipment',
+        xPercent: 15,
+        yPercent: 52,
+        dialogue: [
+          {
+            id: 'c4-hs-gear-1',
+            speakerId: 'maya',
+            mood: 'neutral',
+            style: 'speech',
+            text: 'Chemical splash aprons, face shields, and long iron valve keys stacked inside these lockers.',
+          },
+          {
+            id: 'c4-hs-gear-2',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Manual emergency quench valves take real shoulder weight to crack open when a reactor runs hot.',
           },
         ],
       },
@@ -2329,7 +2502,7 @@ export const CASE_04_ZONES: InvestigationZone[] = [
         id: 'c4-z6-ent-1',
         speakerId: 'narrator',
         style: 'timestamp',
-        text: 'September 23, 03:45 PM\nApex Elastomers — Night-Shift Locker Corridor',
+        text: 'September 23, 2024 · 03:45 PM\nApex Elastomers — Night-Shift Locker Corridor',
       },
       {
         id: 'c4-z6-ent-2',
@@ -2429,6 +2602,37 @@ export const CASE_04_ZONES: InvestigationZone[] = [
             mood: 'shocked',
             style: 'speech',
             text: 'Examine it closely before we head back to court!',
+          },
+        ],
+      },
+      {
+        id: 'c4_hs_wall_phone',
+        label: 'Corridor Wall Intercom Phone',
+        sublabel: 'Internal plant line handset',
+        kind: 'instrument',
+        xPercent: 88,
+        yPercent: 42,
+        dialogue: [
+          {
+            id: 'c4-hs-phone-1',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'An old corded plant intercom bolted right by the locker bend—and not a single security camera in sight.',
+          },
+          {
+            id: 'c4-hs-phone-2',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Internal handsets ring straight from any desk extension in the facility without showing a caller number.',
+          },
+          {
+            id: 'c4-hs-phone-3',
+            speakerId: 'maya',
+            mood: 'sweating',
+            style: 'speech',
+            text: 'If someone wanted to corner a tired night-shift tech in private, this quiet hallway would be the spot.',
           },
         ],
       },
@@ -2555,7 +2759,7 @@ export const CASE_04_HEARING1_LOBBY: DialogueLine[] = [
     id: 'c4-lob1-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'September 23, 09:00 AM\nCSB Safety Hearing Room — Opening Session',
+    text: 'September 23, 2024 · 09:00 AM\nCSB Safety Hearing Room — Opening Session',
   },
   {
     id: 'c4-lob1-2',
@@ -2564,7 +2768,7 @@ export const CASE_04_HEARING1_LOBBY: DialogueLine[] = [
     style: 'speech',
     sfx: 'gavel',
     shake: 'light',
-    text: 'This Chemical Safety Board inquiry into the Apex Elastomers Reactor CSTR-9 seal excursion is now in session.',
+    text: 'This CSB Safety Hearing into the Apex Elastomers Reactor CSTR-9 seal excursion is now in session.',
   },
   {
     id: 'c4-lob1-2-b',
@@ -2601,7 +2805,7 @@ export const CASE_04_HEARING2_LOBBY: DialogueLine[] = [
     id: 'c4-lob2-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'September 23, 01:30 PM\nCSB Safety Hearing Room — Reconvened Session',
+    text: 'September 23, 2024 · 01:30 PM\nCSB Safety Hearing Room — Reconvened Session',
   },
   {
     id: 'c4-lob2-2',
@@ -2640,7 +2844,7 @@ export const CASE_04_HEARING3_LOBBY: DialogueLine[] = [
     id: 'c4-lob3-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'September 23, 04:30 PM\nCSB Safety Hearing Room — Session 3',
+    text: 'September 23, 2024 · 04:30 PM\nCSB Safety Hearing Room — Session 3',
   },
   {
     id: 'c4-lob3-2',
@@ -2697,7 +2901,7 @@ export const CASE_04_MID_DIALOGUE_1_TO_2: DialogueLine[] = [
     id: 'c4-mid12-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'September 23, 11:45 AM\nApex Elastomers — Hearing Recess Corridor',
+    text: 'September 23, 2024 · 11:45 AM\nApex Elastomers — Hearing Recess Corridor',
   },
   {
     id: 'c4-mid12-2',
@@ -2741,7 +2945,7 @@ export const CASE_04_MID_DIALOGUE_2_TO_3: DialogueLine[] = [
     id: 'c4-mid23-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'September 23, 03:05 PM\nApex Elastomers — Emergency Adjournment',
+    text: 'September 23, 2024 · 03:05 PM\nApex Elastomers — Emergency Adjournment',
   },
   {
     id: 'c4-mid23-2',
@@ -2924,15 +3128,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c4-ce1-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'A theatrical gesture, Mr. Chen, yet wholly irrelevant to Ms. Castellanos’s testimony. Try again.',
       },
     ],
     mayaHints: [
@@ -3215,15 +3410,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c4-ce2-we-1',
-        speakerId: 'sterling',
-        mood: 'confident',
-        style: 'speech',
-        text: 'That exhibit tells us nothing about the sequence of events on the deck, Mr. Chen.',
-      },
-    ],
     mayaHints: [
       'She is keeping her timeline claim broad about the eleven o’clock hour. Try pressing her on whether any pressure trouble happened before midnight!',
       'Press her second statement to pin her down on an exact 88 psi timeline, then compare that new claim against our Polymerization Deck record.',
@@ -3246,7 +3432,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'alex',
         mood: 'confident',
         style: 'speech',
-        text: 'At 11:44 PM—fourteen full minutes BEFORE midnight—flush pressure plunged from 88.2 psi to 41.0 psi, and the backup relay tape shows the low-flow alarm was silenced eight seconds later!',
+        text: 'At 11:44 PM—fourteen full minutes BEFORE the 11:58 PM excursion—flush pressure plunged from 88.2 psi to 41.0 psi, and the backup relay tape shows the low-flow alarm was silenced eight seconds later!',
       },
       {
         id: 'c4-ce2-ok-3',
@@ -3493,15 +3679,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c4-ce3-we-1',
-        speakerId: 'takahashi',
-        mood: 'thinking',
-        style: 'speech',
-        text: 'I already logged that hardware myself, Alex—it does not change what I saw on the deck alarms.',
       },
     ],
     mayaHints: [
@@ -3757,15 +3934,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c4-ce4-we-1',
-        speakerId: 'lindqvist',
-        mood: 'confident',
-        style: 'speech',
-        text: 'Please spare the Board irrelevant paperwork, Mr. Chen. That proves nothing against my certification.',
       },
     ],
     mayaHints: [
@@ -4051,15 +4219,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c4-ce5-we-1',
-        speakerId: 'gallagher',
-        mood: 'confident',
-        style: 'speech',
-        text: 'Nice try, investigator, but that piece of paper means nothing to my security post.',
       },
     ],
     mayaHints: [
@@ -4355,15 +4514,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c4-ce6-we-1',
-        speakerId: 'gallagher',
-        mood: 'confident',
-        style: 'speech',
-        text: 'That proves nothing about who stood at my desk or signed anything, counselor.',
       },
     ],
     mayaHints: [
@@ -4706,15 +4856,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c4-ce7-we-1',
-        speakerId: 'alvarez',
-        mood: 'sweating',
-        style: 'speech',
-        text: 'That does not place me anywhere near the upper deck, Alex—please just let it go!',
-      },
-    ],
     mayaHints: [
       'Leo is keeping his alibi general—claiming he stayed downstairs all hour. Press him on whether he signed any deck paperwork!',
       'Press his second statement to get his denial about lockout tags on the record, then compare it to what we pulled from the Locker Corridor.',
@@ -4788,6 +4929,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     hearingNumber: 3,
     witnessId: 'alvarez',
     witnessRole: 'Senior Polymerization Technician',
+    penaltyStance: 'solemn',
     title: 'Leo’s "Solo Mistake" Story',
     transitionTag: 'Continued: Leo Alvarez',
     introDialogue: [
@@ -4937,15 +5079,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c4-ce8-we-1',
-        speakerId: 'sterling',
-        mood: 'neutral',
-        style: 'speech',
-        text: 'That exhibit does not contradict Mr. Alvarez’s sworn statement on the record, Mr. Chen. Keep your argument to verifiable facts.',
-      },
-    ],
     mayaHints: [
       'Leo claims the excursion was purely a mechanical valve error on his part. Does that match what we uncovered in the Polymer Lab?',
       'Challenge his second statement insisting nothing unauthorized entered the monomer batch.',
@@ -5086,6 +5219,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     hearingNumber: 3,
     witnessId: 'alvarez',
     witnessRole: 'Senior Polymerization Technician',
+    penaltyStance: 'solemn',
     title: 'Leo Alvarez’s "Confession"',
     transitionTag: 'Statement: Leo Alvarez',
     introDialogue: [
@@ -5259,15 +5393,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c4-ce9-we-1',
-        speakerId: 'sterling',
-        mood: 'neutral',
-        style: 'speech',
-        text: 'That exhibit does not refute a sworn admission on the record, Mr. Chen.',
       },
     ],
     mayaHints: [
@@ -5492,6 +5617,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     hearingNumber: 3,
     witnessId: 'takahashi',
     witnessRole: 'Seal Diagnostics Engineer · Emergency Witness',
+    penaltyStance: 'solemn',
     title: 'The 11:05 PM Coercion & 11:57 PM Quench',
     transitionTag: 'Emergency Witness: Hana Takahashi',
     introDialogue: [
@@ -5634,15 +5760,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Penalty to the investigative team!',
       },
     ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c4-ce10-we-1',
-        speakerId: 'takahashi',
-        mood: 'thinking',
-        style: 'speech',
-        text: 'Not that one, Alex—we need direct physical proof from the lower bay itself to shut Sterling down!',
-      },
-    ],
     mayaHints: [
       'Look at the one challenge Sterling is still hanging onto in Hana’s testimony—he claims there is no physical proof Leo actually intervened.',
       'Respond to Hana’s third statement using the physical exhibit we collected in the Lower Quench Bay.',
@@ -5756,6 +5873,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     hearingNumber: 3,
     witnessId: 'alvarez',
     witnessRole: 'Senior Polymerization Technician · Recalled',
+    penaltyStance: 'solemn',
     title: 'Clearing Leo Alvarez’s Name',
     transitionTag: 'Recalled Witness: Leo Alvarez',
     introDialogue: [
@@ -5889,15 +6007,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         text: 'Penalty to the investigative team!',
-      },
-    ],
-    wrongEvidenceFeedback: [
-      {
-        id: 'c4-ce11-we-1',
-        speakerId: 'alvarez',
-        mood: 'sweating',
-        style: 'speech',
-        text: 'That will not convince the Board I was forced into anything, Alex...',
       },
     ],
     mayaHints: [
@@ -6056,6 +6165,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
       {
         tool: 'case_file',
         isFinalShowdown: true,
+        penaltyStance: 'ally',
         promptTitle: 'Seal Leo Alvarez’s Exoneration',
         promptInstruction:
           'Present the final piece of evidence from your Case File sealing Leo Alvarez’s coercion and his last-second choice to save Wing Nine.',
@@ -6349,7 +6459,7 @@ export const CASE_04_EPILOGUE: DialogueLine[] = [
     id: 'c4-epi-1',
     speakerId: 'narrator',
     style: 'timestamp',
-    text: 'September 23, 06:10 PM\nCSB Hearing Lobby — Outside Polymerization Wing Nine',
+    text: 'September 23, 2024 · 06:10 PM\nCSB Hearing Lobby — Outside Polymerization Wing Nine',
   },
   {
     id: 'c4-epi-2',

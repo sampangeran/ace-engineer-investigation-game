@@ -270,14 +270,14 @@ export function EvidenceMatchModal({
             <div className="space-y-4">
               <div className="rounded-xl border border-slate-800 bg-[#070B13] p-4">
                 <p className="font-mono text-[11px] font-bold tracking-wider text-amber-400 uppercase">
-                  Step 1 · Select Matching Exhibit
+                  Step 1 · Select Matching Evidence
                 </p>
                 <p className="mt-1.5 text-xs sm:text-sm text-slate-200">
-                  Selected base exhibit:{' '}
+                  Selected base evidence:{' '}
                   <span className="font-bold text-white">
                     {anchorItem?.title ?? 'Physical Fragment'}
                   </span>
-                  . Choose the second exhibit from your Case File to compare against its jagged
+                  . Choose the second evidence item from your Case File to compare against its jagged
                   tear edge.
                 </p>
               </div>

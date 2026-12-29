@@ -468,6 +468,8 @@ export type FollowUpToolType =
   | 'workbench_physical'
   | 'workbench_chemical';
 
+export type CourtroomPenaltyStance = 'rival' | 'tense' | 'solemn' | 'ally';
+
 export interface FollowUpStep {
   tool: FollowUpToolType;
   promptTitle: string;
@@ -477,6 +479,8 @@ export interface FollowUpStep {
   requireMsdsId?: string;
   successDialogue: DialogueLine[];
   wrongFeedback: string;
+  /** Optional override for Sterling's penalty posture during this follow-up step */
+  penaltyStance?: CourtroomPenaltyStance;
   successMood?: CharacterMood;
   tauntLineId?: string;
   isFinalShowdown?: boolean;
@@ -491,6 +495,8 @@ export interface CrossExaminationChallenge {
   transitionTitle?: string;
   witnessId: SpeakerId;
   witnessRole: string;
+  /** Narrative posture controlling Sterling's tone & penalty pacing (defaults to 'rival') */
+  penaltyStance?: CourtroomPenaltyStance;
   introDialogue: DialogueLine[];
   postTestimonyChat: DialogueLine[];
   statements: TestimonyStatement[];
@@ -521,7 +527,6 @@ export interface CrossExaminationChallenge {
   nextInvestigationPhaseAfter?: 2 | 3;
   objectionSuccessDialogue: DialogueLine[];
   wrongStatementFeedback: DialogueLine[];
-  wrongEvidenceFeedback: DialogueLine[];
   mayaHints: [string, string, string];
 }
 
