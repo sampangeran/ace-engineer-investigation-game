@@ -142,6 +142,29 @@ export function loadCampaignRanks(): Partial<Record<CaseId, 'S' | 'A' | 'B'>> {
   return ranks;
 }
 
+export function emitCampaignSync(
+  ranks?: Partial<Record<CaseId, 'S' | 'A' | 'B'>>,
+  latestCase?: { caseId: CaseId; rank: 'S' | 'A' | 'B' }
+): void {
+  try {
+    if (typeof window === 'undefined' || !window.parent || window.parent === window) {
+      return;
+    }
+    const bestRanks = ranks ?? loadCampaignRanks();
+    window.parent.postMessage(
+      {
+        type: 'torche:ace-engineer:campaign-sync',
+        source: 'ace-engineer',
+        bestRanks,
+        ...(latestCase ? { latestCase } : {}),
+      },
+      window.location.origin
+    );
+  } catch {
+    // Ignore cross-frame messaging errors in restricted sandboxes
+  }
+}
+
 export function recordCaseRank(caseId: CaseId, rank: 'S' | 'A' | 'B'): void {
   try {
     const meta = readCampaignMeta();
@@ -154,6 +177,7 @@ export function recordCaseRank(caseId: CaseId, rank: 'S' | 'A' | 'B'): void {
       ...meta,
       bestRanks: ranks,
     });
+    emitCampaignSync(ranks, { caseId, rank });
   } catch {
     // Ignore storage errors
   }

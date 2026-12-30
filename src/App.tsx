@@ -74,6 +74,7 @@ import {
   createInitialProgress,
   deriveAnnouncedZoneUnlocks,
   deriveMetCharacters,
+  emitCampaignSync,
   loadCampaignRanks,
   loadIntroducedEquipmentIds,
   loadSavedProgress,
@@ -142,6 +143,10 @@ export default function App() {
     const ranks = loadCampaignRanks();
     return createInitialProgress('case-01', ranks['case-01']);
   });
+
+  useEffect(() => {
+    emitCampaignSync();
+  }, []);
 
   const [, setCaseBundleVersion] = useState(0);
   const activeCaseId: CaseId = progress.caseId ?? selectedCaseId;
