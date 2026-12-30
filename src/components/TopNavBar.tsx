@@ -1,16 +1,21 @@
-import { Home, Music, Volume2, VolumeX } from 'lucide-react';
+import { Home } from 'lucide-react';
 import type { PenaltyFxState } from '../hooks/useCourtroomFx';
 import { AnimeEmblem } from './AnimeEmblem';
+import { AudioControlsPopover } from './AudioControlsPopover';
 
 interface TopNavBarProps {
   phaseLabel: string;
   credibility: number;
   penaltyFx: PenaltyFxState | null;
+  musicVolume: number;
+  sfxVolume: number;
   musicMuted: boolean;
   muted: boolean;
   onOpenCaseFile: () => void;
   onOpenForensicLab: () => void;
   onOpenMayaHints: () => void;
+  onMusicVolumeChange: (volume: number) => void;
+  onSfxVolumeChange: (volume: number) => void;
   onToggleMusic: () => void;
   onToggleMute: () => void;
   onRequestHome: () => void;
@@ -20,11 +25,15 @@ export function TopNavBar({
   phaseLabel,
   credibility,
   penaltyFx,
+  musicVolume,
+  sfxVolume,
   musicMuted,
   muted,
   onOpenCaseFile,
   onOpenForensicLab,
   onOpenMayaHints,
+  onMusicVolumeChange,
+  onSfxVolumeChange,
   onToggleMusic,
   onToggleMute,
   onRequestHome,
@@ -130,33 +139,17 @@ export function TopNavBar({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleMusic}
-          className={`inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md border px-2 py-1.5 text-xs font-semibold transition-colors ${
-            musicMuted || muted
-              ? 'border-slate-800 bg-slate-950 text-slate-500 hover:border-slate-600'
-              : 'border-amber-500/45 bg-amber-950/30 text-amber-300 hover:border-amber-400'
-          }`}
-          aria-label={musicMuted ? 'Turn music on' : 'Turn music off'}
-          title={musicMuted ? 'Music Off' : 'Music On'}
-        >
-          <Music className="h-4 w-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleMute}
-          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:border-slate-500 hover:text-white"
-          aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-          title={muted ? 'Audio Muted' : 'Audio On'}
-        >
-          {muted ? (
-            <VolumeX className="h-4 w-4 text-rose-400" />
-          ) : (
-            <Volume2 className="h-4 w-4 text-emerald-400" />
-          )}
-        </button>
+        <AudioControlsPopover
+          musicVolume={musicVolume}
+          sfxVolume={sfxVolume}
+          muted={muted}
+          musicMuted={musicMuted}
+          onMusicVolumeChange={onMusicVolumeChange}
+          onSfxVolumeChange={onSfxVolumeChange}
+          onToggleMute={onToggleMute}
+          onToggleMusicMute={onToggleMusic}
+          variant="icon"
+        />
 
         <button
           type="button"

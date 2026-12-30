@@ -4,6 +4,7 @@ import { CharacterAcquiredBanner } from './components/CharacterAcquiredBanner';
 import { ConfirmHomeModal } from './components/ConfirmHomeModal';
 import { CourtroomFxOverlay } from './components/CourtroomFxOverlay';
 import { CourtroomHearingView } from './components/CourtroomHearingView';
+import { DevLoopTunerOverlay } from './components/DevLoopTunerOverlay';
 import { EquipmentAcquiredBanner } from './components/EquipmentAcquiredBanner';
 import { EvidenceAcquiredBanner } from './components/EvidenceAcquiredBanner';
 import { EvidenceMatchModal } from './components/EvidenceMatchModal';
@@ -18,19 +19,18 @@ import { SpotlightTutorialOverlay } from './components/SpotlightTutorialOverlay'
 import { StoryStageView } from './components/StoryStageView';
 import { TopNavBar } from './components/TopNavBar';
 import { VerdictSummaryView } from './components/VerdictSummaryView';
+import { ASSETS } from './data/assets';
 import { CHARACTERS } from './data/cast';
 import {
-  MAYA_COURTROOM_TUTORIAL,
-  MAYA_FORENSIC_LAB_TUTORIAL,
-  MAYA_GCMS_INTRO_DIALOGUE,
-  MAYA_INVESTIGATION_TUTORIAL,
-} from './data/caseData';
-import { MAYA_FTIR_INTRO_DIALOGUE } from './data/case02Data';
+  getCaseDefinition,
+  getCaseSummary,
+  reconcileSavedDialogueQueue,
+} from './data/caseRegistry';
 import {
-  MAYA_WORKBENCH_CHEMICAL_INTRO_DIALOGUE,
-  MAYA_WORKBENCH_PHYSICAL_INTRO_DIALOGUE,
-} from './data/case04Data';
-import { getCaseDefinition, reconcileSavedDialogueQueue } from './data/caseRegistry';
+  SHARED_COURTROOM_TUTORIAL,
+  SHARED_FORENSIC_LAB_TUTORIAL,
+  SHARED_INVESTIGATION_TUTORIAL,
+} from './data/spotlightTours';
 import { useAdaptiveBgm } from './hooks/useAdaptiveBgm';
 import { useCourtroomFx } from './hooks/useCourtroomFx';
 import { useCourtroomHandlers } from './hooks/useCourtroomHandlers';
@@ -54,8 +54,13 @@ import type {
   ZoneId,
 } from './types/game';
 import {
+  evictCaseImageCache,
+  getSpeakerImageUrls,
   preloadBootAssets,
   preloadCaseAssets,
+  resolveInvestigationZoneBgm,
+  resolveSteadyCrossExamTrack,
+  verifySceneAssets,
   type LoadingStage,
 } from './utils/assetLoader';
 import { audioEngine } from './utils/audio';
@@ -87,7 +92,7 @@ interface EvidenceBannerPayload {
 }
 
 interface LoadingOverlayState {
-  mode: 'boot' | 'case';
+  mode: 'boot' | 'case' | 'home';
   kicker: string;
   title: string;
   subtitle?: string;
@@ -133,6 +138,7 @@ export default function App() {
     return createInitialProgress('case-01', ranks['case-01']);
   });
 
+  const [, setCaseBundleVersion] = useState(0);
   const activeCaseId: CaseId = progress.caseId ?? selectedCaseId;
   const caseDef = getCaseDefinition(activeCaseId);
   const isCase02 = activeCaseId === 'case-02';
@@ -178,8 +184,48 @@ export default function App() {
   const [focusedReturnToPresent, setFocusedReturnToPresent] = useState(false);
   const [mayaHintOpen, setMayaHintOpen] = useState(false);
   const [confirmHomeOpen, setConfirmHomeOpen] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const [musicMuted, setMusicMuted] = useState(false);
+  const [audioDebugOpen, setAudioDebugOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return new URLSearchParams(window.location.search).get('audioDebug') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [audioSettings, setAudioSettings] = useState(() => audioEngine.getAudioSettings());
+  const { musicVolume, sfxVolume, muted, musicMuted } = audioSettings;
+  const syncAudioSettingsState = useCallback(() => {
+    setAudioSettings(audioEngine.getAudioSettings());
+  }, []);
+  const handleMusicVolumeChange = useCallback(
+    (volume: number) => {
+      audioEngine.setMusicVolume(volume);
+      syncAudioSettingsState();
+    },
+    [syncAudioSettingsState]
+  );
+  const handleSfxVolumeChange = useCallback(
+    (volume: number) => {
+      audioEngine.setSfxVolume(volume);
+      syncAudioSettingsState();
+    },
+    [syncAudioSettingsState]
+  );
+  const handleToggleMute = useCallback(() => {
+    audioEngine.toggleMute();
+    syncAudioSettingsState();
+  }, [syncAudioSettingsState]);
+  const handleToggleMusicMute = useCallback(() => {
+    if (audioEngine.isMuted()) {
+      audioEngine.setMuted(false);
+      if (audioEngine.isMusicMuted()) {
+        audioEngine.setMusicMuted(false);
+      }
+    } else {
+      audioEngine.toggleMusic();
+    }
+    syncAudioSettingsState();
+  }, [syncAudioSettingsState]);
   const [introducedEquipmentIds, setIntroducedEquipmentIds] = useState<LabEquipmentId[]>(() =>
     loadIntroducedEquipmentIds()
   );
@@ -243,7 +289,7 @@ export default function App() {
     title: 'Alex Chen: Ace Engineer',
     subtitle: 'Forensic Chemistry & Courtroom Drama',
     percent: 0,
-    statusText: 'Preparing typography and courtroom stage...',
+    statusText: 'Verifying typography and title screen integrity...',
     stage: 'preparing',
     exiting: false,
   });
@@ -257,11 +303,19 @@ export default function App() {
 
   useEffect(() => {
     const unlockAudio = () => audioEngine.unlock();
+    const handleDevShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        setAudioDebugOpen((prev) => !prev);
+      }
+    };
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     window.addEventListener('keydown', unlockAudio);
+    window.addEventListener('keydown', handleDevShortcut);
     return () => {
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
+      window.removeEventListener('keydown', handleDevShortcut);
       clearLoadingTimers();
       audioEngine.setTrack('none');
     };
@@ -547,18 +601,40 @@ export default function App() {
     screen === 'MENU_CASE_SELECT' ||
     screen === 'MENU_START_MODE';
 
+  const isReadyForHearing =
+    screen === 'INVESTIGATION' && caseDef.getReadiness(progress).isReadyForHearing;
+  const nextFollowUpStep: FollowUpStep | null =
+    dialogueCtx?.kind === 'objection_success'
+      ? activeHearing.followUpSteps?.[0] ?? null
+      : dialogueCtx?.kind === 'followup_success'
+        ? activeHearing.followUpSteps?.[followUpStepIdx + 1] ?? null
+        : null;
+  const hasNextFollowUpStep = Boolean(nextFollowUpStep);
+  const isFinalShowdownContext = Boolean(
+    activeFollowUpStep?.isFinalShowdown || nextFollowUpStep?.isFinalShowdown
+  );
+
   useAdaptiveBgm({
-    isMenuScreen: !bootReady || isMenuScreen,
+    bootReady,
+    isMenuScreen,
     screen,
+    activeCaseId,
+    investigationPhase: currentPhase,
+    isReadyForHearing,
+    activeZone: progress.activeZone,
+    forensicOpen,
     verdictStamp,
     dialogueCtx,
     dialogueQueue,
     dialogueIdx,
     showEpilogueSummary,
     activeFollowUpStep,
+    hasNextFollowUpStep,
+    isFinalShowdownContext,
     pendingFollowUp,
-    credibility: progress.credibility,
     currentHearingIndex: progress.currentHearingIndex,
+    hearingPhase,
+    hearingCount: caseDef.crossExaminations.length,
     transitionPhase: sceneTransition.phase,
   });
 
@@ -872,23 +948,26 @@ export default function App() {
 
   const launchCaseWithLoading = useCallback(
     (targetCaseId: CaseId, mode: 'new' | 'continue') => {
-      const targetDef = getCaseDefinition(targetCaseId);
+      const targetSummary = getCaseSummary(targetCaseId);
+      const savedForCase = mode === 'continue' ? loadSavedProgress(targetCaseId) : null;
       clearLoadingTimers();
       const sessionId = ++loadingSessionRef.current;
 
       setLoadingOverlay({
         mode: 'case',
-        kicker: `${targetDef.episodeNumber} · ${targetDef.incidentDate}`,
-        title: targetDef.title,
-        subtitle: targetDef.facility,
+        kicker: `${targetSummary.episodeNumber} · ${targetSummary.incidentDate}`,
+        title: targetSummary.title,
+        subtitle: targetSummary.facility,
         percent: 0,
-        statusText: 'Loading plant zones and courtroom...',
-        stage: 'scenes',
+        statusText: 'Downloading selected case package...',
+        stage: 'bundle',
         exiting: false,
       });
 
       void preloadCaseAssets(
         targetCaseId,
+        mode,
+        savedForCase,
         (p) => {
           if (loadingSessionRef.current !== sessionId) return;
           setLoadingOverlay((prev) =>
@@ -905,6 +984,7 @@ export default function App() {
         () => loadingSessionRef.current !== sessionId
       ).then(({ alreadyCached }) => {
         if (loadingSessionRef.current !== sessionId) return;
+        setCaseBundleVersion((v) => v + 1);
         if (mode === 'continue') {
           commitContinueCase(targetCaseId);
         } else {
@@ -924,6 +1004,93 @@ export default function App() {
       });
     },
     [clearLoadingTimers, commitContinueCase, commitStartNewCase]
+  );
+
+  const returnHomeWithLoading = useCallback(
+    (options?: { persistCurrent?: boolean }) => {
+      if (options?.persistCurrent) {
+        persistState(progress);
+      }
+      clearLoadingTimers();
+      const sessionId = ++loadingSessionRef.current;
+
+      setConfirmHomeOpen(false);
+      setForensicOpen(false);
+      setCaseFileOpen(false);
+      setCaseFilePresentMode(false);
+      setCaseFilePresentContext('courtroom');
+      setCaseFilePresentTarget('evidence');
+      setCaseFileLaunchTarget(null);
+      setEvidenceMatchModal(null);
+      setMayaHintOpen(false);
+      setActiveSpotlight(null);
+      setPendingEvidenceBanner(null);
+      setPendingCharacterBanner(null);
+      setPendingEquipmentBanner(null);
+      setDeferredBannerResume(null);
+      setPendingMsdsSpotlightAfterLabDialogue(false);
+      setFocusedEvidenceId(null);
+      setFocusedReturnToPresent(false);
+      setVerdictStamp(null);
+      setConfettiActive(false);
+      setShowEpilogueSummary(false);
+      setDialogueQueue(null);
+      setDialogueIdx(0);
+      setDialogueCtx(null);
+      resetLabDialogueState();
+
+      setLoadingOverlay({
+        mode: 'home',
+        kicker: 'Chemical Safety Board · Case Archive',
+        title: 'Returning to Case Archive',
+        subtitle: 'Alex Chen: Ace Engineer',
+        percent: 0,
+        statusText: 'Releasing case cache and verifying menu assets...',
+        stage: 'preparing',
+        exiting: false,
+      });
+
+      evictCaseImageCache();
+      setScreen('MENU_CASE_SELECT');
+
+      void preloadBootAssets(
+        (p) => {
+          if (loadingSessionRef.current !== sessionId) return;
+          setLoadingOverlay((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  percent: p.percent,
+                  statusText: p.statusText,
+                  stage: p.stage,
+                }
+              : prev
+          );
+        },
+        () => loadingSessionRef.current !== sessionId
+      ).then(({ alreadyCached }) => {
+        if (loadingSessionRef.current !== sessionId) return;
+        const settleDelayMs = alreadyCached ? 160 : 200;
+        const t1 = window.setTimeout(() => {
+          if (loadingSessionRef.current !== sessionId) return;
+          setLoadingOverlay((prev) => (prev ? { ...prev, exiting: true } : null));
+          const t2 = window.setTimeout(() => {
+            if (loadingSessionRef.current !== sessionId) return;
+            setLoadingOverlay(null);
+          }, 320);
+          loadingTimersRef.current.push(t2);
+        }, settleDelayMs);
+        loadingTimersRef.current.push(t1);
+      });
+    },
+    [
+      clearLoadingTimers,
+      persistState,
+      progress,
+      resetLabDialogueState,
+      setConfettiActive,
+      setVerdictStamp,
+    ]
   );
 
   const handleStartNewCase = useCallback(
@@ -955,6 +1122,15 @@ export default function App() {
       runSceneTransition({
         tag: session.curtainTag,
         title: session.curtainTitle,
+        verifyAssets: () =>
+          verifySceneAssets({
+            imageUrls: [
+              ASSETS.courthouseCorridorBg,
+              ASSETS.courtroomBg,
+              ...getSpeakerImageUrls(['alex', 'maya', 'sterling', 'judge']),
+            ],
+            bgmIds: ['lobby', 'court_opening'],
+          }),
         onSwap: () => {
           const next: SavedProgress = {
             ...baseProgress,
@@ -1017,6 +1193,14 @@ export default function App() {
       runSceneTransition({
         tag: hearing.transitionTag ?? `TESTIMONY ${hearingIndex + 1}`,
         title: hearing.transitionTitle ?? hearing.title,
+        verifyAssets: () =>
+          verifySceneAssets({
+            imageUrls: [
+              ASSETS.courtroomBg,
+              ...getSpeakerImageUrls([hearing.witnessId, 'alex', 'maya', 'sterling', 'judge']),
+            ],
+            bgmIds: ['court_opening'],
+          }),
         onSwap: doStart,
       });
     },
@@ -1079,6 +1263,74 @@ export default function App() {
     }
   }, []);
 
+  const openForensicLabWithTransition = useCallback(
+    (configure?: () => void) => {
+      if (sceneTransition.phase !== 'hidden') return;
+      if (screen === 'INVESTIGATION' && !forensicOpen) {
+        runSceneTransition({
+          tag: 'FORENSIC LAB',
+          title: 'Analytical Bench & Instruments',
+          verifyAssets: () =>
+            verifySceneAssets({
+              bgmIds: ['deduction'],
+            }),
+          onSwap: () => {
+            configure?.();
+            setForensicOpen(true);
+          },
+        });
+        return;
+      }
+      configure?.();
+      setForensicOpen(true);
+    },
+    [forensicOpen, runSceneTransition, sceneTransition.phase, screen]
+  );
+
+  const closeForensicLabWithTransition = useCallback(
+    (opts?: { onSwapExtra?: () => void; onReveal?: () => void }) => {
+      if (sceneTransition.phase !== 'hidden') return;
+      const doClose = () => {
+        setForensicOpen(false);
+        setFocusedEvidenceId(null);
+        setFocusedReturnToPresent(false);
+        opts?.onSwapExtra?.();
+      };
+      if (screen === 'INVESTIGATION' && forensicOpen) {
+        const activeZoneObj = caseDef.zones.find((z) => z.id === progress.activeZone);
+        const zoneTitle = activeZoneObj?.name ?? caseDef.unitLabel;
+        const zoneBgm = resolveInvestigationZoneBgm(progress.activeZone, currentPhase);
+        runSceneTransition({
+          tag: 'PLANT INVESTIGATION',
+          title: zoneTitle,
+          verifyAssets: () =>
+            verifySceneAssets({
+              imageUrls: [
+                activeZoneObj?.backdropImage,
+                ...getSpeakerImageUrls([activeZoneObj?.presentNpcId, 'alex', 'maya']),
+              ],
+              bgmIds: [zoneBgm],
+            }),
+          onSwap: doClose,
+          onReveal: opts?.onReveal,
+        });
+        return;
+      }
+      doClose();
+      opts?.onReveal?.();
+    },
+    [
+      caseDef.unitLabel,
+      caseDef.zones,
+      currentPhase,
+      forensicOpen,
+      progress.activeZone,
+      runSceneTransition,
+      sceneTransition.phase,
+      screen,
+    ]
+  );
+
   const handleFinishTestimonyPass = useCallback(() => {
     const hearing =
       caseDef.crossExaminations[progress.currentHearingIndex] ?? caseDef.crossExaminations[0];
@@ -1096,13 +1348,15 @@ export default function App() {
       });
     }
 
+    const courtroomTutorial = caseDef.tutorials?.courtroom ?? SHARED_COURTROOM_TUTORIAL;
     const lines = needsTutorial
-      ? [...hearing.postTestimonyChat, ...MAYA_COURTROOM_TUTORIAL]
+      ? [...hearing.postTestimonyChat, ...courtroomTutorial]
       : hearing.postTestimonyChat;
 
     startDialogue(lines, { kind: 'bench_chat' });
   }, [
     caseDef.crossExaminations,
+    caseDef.tutorials?.courtroom,
     isCase02,
     isCase03,
     isCase04,
@@ -1162,6 +1416,14 @@ export default function App() {
           runSceneTransition({
             tag: 'DECEMBER 18, 2023 · 09:45 AM',
             title: 'CSB Safety Hearing Room',
+            verifyAssets: () =>
+              verifySceneAssets({
+                imageUrls: [
+                  ASSETS.courtroomBg,
+                  ...getSpeakerImageUrls(['alex', 'maya', 'sterling', 'judge']),
+                ],
+                bgmIds: ['court_opening'],
+              }),
             onSwap: () => setDialogueIdx((i) => i + 1),
           });
           return;
@@ -1171,6 +1433,14 @@ export default function App() {
           runSceneTransition({
             tag: 'DECEMBER 18, 2023 · 11:24 AM',
             title: 'Courthouse Corridor',
+            verifyAssets: () =>
+              verifySceneAssets({
+                imageUrls: [
+                  ASSETS.courthouseCorridorBg,
+                  ...getSpeakerImageUrls(['alex', 'maya', 'sterling']),
+                ],
+                bgmIds: ['sterling'],
+              }),
             onSwap: () => setDialogueIdx((i) => i + 1),
           });
           return;
@@ -1192,9 +1462,18 @@ export default function App() {
       if (finishedCtx.kind === 'prologue') {
         const initialZoneObj =
           caseDef.zones.find((z) => z.id === caseDef.initialZone) ?? caseDef.zones[0];
+        const initialZoneBgm = resolveInvestigationZoneBgm(caseDef.initialZone, 1);
         runSceneTransition({
           tag: caseDef.prologueExitCurtain.tag,
           title: caseDef.prologueExitCurtain.title,
+          verifyAssets: () =>
+            verifySceneAssets({
+              imageUrls: [
+                initialZoneObj.backdropImage,
+                ...getSpeakerImageUrls([initialZoneObj.presentNpcId, 'alex', 'maya']),
+              ],
+              bgmIds: [initialZoneBgm],
+            }),
           onSwap: () => {
             const next: SavedProgress = {
               ...progress,
@@ -1205,10 +1484,11 @@ export default function App() {
             };
             persistState(next);
             setScreen('INVESTIGATION');
+            const invTutorial = caseDef.tutorials?.investigation ?? SHARED_INVESTIGATION_TUTORIAL;
             const introLines =
               isCase02 || isCase03 || isCase04
                 ? initialZoneObj.entryDialogue
-                : [...initialZoneObj.entryDialogue, ...MAYA_INVESTIGATION_TUTORIAL];
+                : [...initialZoneObj.entryDialogue, ...invTutorial];
             startDialogue(introLines, { kind: 'investigation_inline' });
           },
         });
@@ -1216,6 +1496,19 @@ export default function App() {
       }
 
       if (finishedCtx.kind === 'investigation_inline') {
+        if (finishedCtx.openLabAfter && !finishedCtx.acquiredEvidenceId) {
+          const openSpec = finishedCtx.openLabAfter;
+          openForensicLabWithTransition(() => {
+            clearDialogue();
+            setFocusedEvidenceId(null);
+            setFocusedReturnToPresent(false);
+            if (openSpec.workbenchSubMode) {
+              setWorkbenchSubMode(openSpec.workbenchSubMode);
+            }
+            setForensicTab(openSpec.tab);
+          });
+          return;
+        }
         clearDialogue();
         if (finishedCtx.acquiredEvidenceId) {
           audioEngine.playEvidenceChime();
@@ -1223,16 +1516,6 @@ export default function App() {
             evidenceId: finishedCtx.acquiredEvidenceId,
             afterAction: finishedCtx.afterAction,
           });
-          return;
-        }
-        if (finishedCtx.openLabAfter) {
-          setFocusedEvidenceId(null);
-          setFocusedReturnToPresent(false);
-          if (finishedCtx.openLabAfter.workbenchSubMode) {
-            setWorkbenchSubMode(finishedCtx.openLabAfter.workbenchSubMode);
-          }
-          setForensicTab(finishedCtx.openLabAfter.tab);
-          setForensicOpen(true);
           return;
         }
         if (finishedCtx.afterAction === 'ready_for_hearing') {
@@ -1244,15 +1527,21 @@ export default function App() {
           !isCase03 &&
           !isCase04 &&
           finishedCtx.afterAction === 'gcms_tutorial' &&
-          !progress.seenSpotlights?.gcms
+          !progress.seenSpotlights?.gcms &&
+          caseDef.tutorials?.gcmsIntro
         ) {
-          startDialogue(MAYA_GCMS_INTRO_DIALOGUE, {
+          startDialogue(caseDef.tutorials.gcmsIntro, {
             kind: 'investigation_inline',
             openLabAfter: { tab: 'gcms', evidenceId: 'ev_gcms_report' },
           });
           return;
         }
-        if (isCase02 && finishedCtx.afterAction === 'ftir_tutorial' && !progress.seenSpotlights?.ftir) {
+        if (
+          isCase02 &&
+          finishedCtx.afterAction === 'ftir_tutorial' &&
+          !progress.seenSpotlights?.ftir &&
+          caseDef.tutorials?.ftirIntro
+        ) {
           if (!introducedEquipmentIds.includes('ftir')) {
             audioEngine.playEvidenceChime();
             setPendingEquipmentBanner({
@@ -1261,7 +1550,7 @@ export default function App() {
             });
             return;
           }
-          startDialogue(MAYA_FTIR_INTRO_DIALOGUE, {
+          startDialogue(caseDef.tutorials.ftirIntro, {
             kind: 'investigation_inline',
             openLabAfter: { tab: 'ftir' },
           });
@@ -1270,12 +1559,13 @@ export default function App() {
         if (
           isCase04 &&
           finishedCtx.afterAction === 'workbench_physical_tutorial' &&
-          !progress.seenSpotlights?.workbenchPhysical
+          !progress.seenSpotlights?.workbenchPhysical &&
+          caseDef.tutorials?.workbenchPhysicalIntro
         ) {
           if (caseDef.getReadiness(progress).isReadyForHearing) {
             setPendingAutoHearingAfterLab(true);
           }
-          startDialogue(MAYA_WORKBENCH_PHYSICAL_INTRO_DIALOGUE, {
+          startDialogue(caseDef.tutorials.workbenchPhysicalIntro, {
             kind: 'investigation_inline',
             openLabAfter: { tab: 'workbench', workbenchSubMode: 'physical' },
           });
@@ -1284,12 +1574,13 @@ export default function App() {
         if (
           isCase04 &&
           finishedCtx.afterAction === 'workbench_chemical_tutorial' &&
-          !progress.seenSpotlights?.workbenchChemical
+          !progress.seenSpotlights?.workbenchChemical &&
+          caseDef.tutorials?.workbenchChemicalIntro
         ) {
           if (caseDef.getReadiness(progress).isReadyForHearing) {
             setPendingAutoHearingAfterLab(true);
           }
-          startDialogue(MAYA_WORKBENCH_CHEMICAL_INTRO_DIALOGUE, {
+          startDialogue(caseDef.tutorials.workbenchChemicalIntro, {
             kind: 'investigation_inline',
             openLabAfter: { tab: 'workbench', workbenchSubMode: 'chemical' },
           });
@@ -1307,7 +1598,7 @@ export default function App() {
             seenTutorials: { ...progress.seenTutorials, forensicLab: true },
           };
           persistState(next);
-          startDialogue(MAYA_FORENSIC_LAB_TUTORIAL, {
+          startDialogue(caseDef.tutorials?.forensicLab ?? SHARED_FORENSIC_LAB_TUTORIAL, {
             kind: 'investigation_inline',
             openLabAfter: { tab: 'samples' },
             afterAction: caseDef.getReadiness(next).isReadyForHearing
@@ -1340,10 +1631,30 @@ export default function App() {
       }
 
       if (finishedCtx.kind === 'bench_chat') {
-        clearDialogue();
-        setHearingPhase('cross_exam');
-        setStatementIdx(0);
-        triggerBumper('CROSS_EXAMINATION');
+        const steadyCeTrack = resolveSteadyCrossExamTrack(
+          progress.currentHearingIndex,
+          caseDef.crossExaminations.length
+        );
+        runSceneTransition({
+          tag: 'CROSS-EXAMINATION',
+          title: activeHearing.title,
+          verifyAssets: () =>
+            verifySceneAssets({
+              imageUrls: [
+                ASSETS.courtroomBg,
+                ...getSpeakerImageUrls([activeHearing.witnessId, 'alex', 'maya', 'sterling', 'judge']),
+              ],
+              bgmIds: [steadyCeTrack],
+            }),
+          onSwap: () => {
+            clearDialogue();
+            setHearingPhase('cross_exam');
+            setStatementIdx(0);
+          },
+          onReveal: () => {
+            triggerBumper('CROSS_EXAMINATION');
+          },
+        });
         return;
       }
 
@@ -1461,6 +1772,13 @@ export default function App() {
           tag: caseDef.verdictCurtainTag,
           title: 'Chemical Safety Board Verdict',
           holdMs: 1200,
+          verifyAssets: () =>
+            verifySceneAssets({
+              imageUrls: [
+                ASSETS.courtroomBg,
+                ...getSpeakerImageUrls(['alex', 'maya', 'sterling', 'judge']),
+              ],
+            }),
           onSwap: () => {
             setPendingFollowUp(false);
             setFollowUpStepIdx(0);
@@ -1505,6 +1823,14 @@ export default function App() {
           tag: curtain?.dismissalTag ?? 'HEARING RECESSED',
           title: curtain?.dismissalTitle ?? 'Courthouse Corridor',
           holdMs: 1200,
+          verifyAssets: () =>
+            verifySceneAssets({
+              imageUrls: [
+                caseDef.midDialogueBackdrop,
+                ...getSpeakerImageUrls(['alex', 'maya', 'sterling']),
+              ],
+              bgmIds: ['lobby'],
+            }),
           onSwap: () => {
             const next: SavedProgress = {
               ...progress,
@@ -1527,11 +1853,20 @@ export default function App() {
             : caseDef.phase2InitialZone ?? 'c2_reboiler_sump';
         const nextZoneObj =
           caseDef.zones.find((z) => z.id === nextZoneId) ?? caseDef.zones[0];
+        const nextZoneBgm = resolveInvestigationZoneBgm(nextZoneId, nextPhase);
         const curtain = caseDef.midDialogueCurtains?.[nextPhase];
         runSceneTransition({
           tag: curtain?.phaseStartTag ?? 'WARRANT GRANTED',
           title: nextZoneObj.name,
           holdMs: 1200,
+          verifyAssets: () =>
+            verifySceneAssets({
+              imageUrls: [
+                nextZoneObj.backdropImage,
+                ...getSpeakerImageUrls([nextZoneObj.presentNpcId, 'alex', 'maya']),
+              ],
+              bgmIds: [nextZoneBgm],
+            }),
           onSwap: () => {
             const next: SavedProgress = {
               ...progress,
@@ -1559,8 +1894,22 @@ export default function App() {
           setConfettiActive(true);
         }, finaleDelayMs);
         scheduleFx(() => {
-          setVerdictStamp(null);
-          startDialogue(caseDef.epilogueDialogue, { kind: 'epilogue' });
+          runSceneTransition({
+            tag: 'VERDICT RECORDED',
+            title: caseDef.id === 'case-01' ? 'CSB Safety Hearing Room' : 'Courthouse Corridor',
+            verifyAssets: () =>
+              verifySceneAssets({
+                imageUrls: [
+                  caseDef.id === 'case-01' ? ASSETS.courtroomBg : ASSETS.courthouseCorridorBg,
+                  ...getSpeakerImageUrls(['alex', 'maya', 'sterling']),
+                ],
+                bgmIds: ['victory'],
+              }),
+            onSwap: () => {
+              setVerdictStamp(null);
+              startDialogue(caseDef.epilogueDialogue, { kind: 'epilogue' });
+            },
+          });
         }, finaleDelayMs + 1600);
         scheduleFx(() => {
           setConfettiActive(false);
@@ -1575,8 +1924,19 @@ export default function App() {
         setLastDismissalStamp(stampType);
         setVerdictStamp({ type: stampType, outcome: 'defeat' });
         scheduleFx(() => {
-          setVerdictStamp(null);
-          setScreen('GAME_OVER');
+          runSceneTransition({
+            tag: 'HEARING ADJOURNED',
+            title: 'Motion Dismissed',
+            verifyAssets: () =>
+              verifySceneAssets({
+                imageUrls: [ASSETS.iconGameOverCrest],
+                bgmIds: ['suspense'],
+              }),
+            onSwap: () => {
+              setVerdictStamp(null);
+              setScreen('GAME_OVER');
+            },
+          });
         }, finaleDelayMs + 1650);
         return;
       }
@@ -1592,6 +1952,11 @@ export default function App() {
           tag: `${caseDef.episodeNumber.toUpperCase()} CLOSED`,
           title: 'Official Root Cause Summary',
           holdMs: 900,
+          verifyAssets: () =>
+            verifySceneAssets({
+              imageUrls: [ASSETS.iconVerdictMedal],
+              bgmIds: ['credits'],
+            }),
           onSwap: () => {
             clearDialogue();
             setShowEpilogueSummary(true);
@@ -1644,6 +2009,7 @@ export default function App() {
       isLoadingBlocking,
       metCharacterIds,
       openFollowUpTool,
+      openForensicLabWithTransition,
       pendingCharacterBanner,
       pendingEquipmentBanner,
       pendingEvidenceBanner,
@@ -1672,12 +2038,13 @@ export default function App() {
       if (
         isCase04 &&
         afterAction === 'workbench_physical_tutorial' &&
-        !progress.seenSpotlights?.workbenchPhysical
+        !progress.seenSpotlights?.workbenchPhysical &&
+        caseDef.tutorials?.workbenchPhysicalIntro
       ) {
         if (caseDef.getReadiness(progress).isReadyForHearing) {
           setPendingAutoHearingAfterLab(true);
         }
-        startDialogue(MAYA_WORKBENCH_PHYSICAL_INTRO_DIALOGUE, {
+        startDialogue(caseDef.tutorials.workbenchPhysicalIntro, {
           kind: 'investigation_inline',
           openLabAfter: { tab: 'workbench', workbenchSubMode: 'physical' },
         });
@@ -1686,12 +2053,13 @@ export default function App() {
       if (
         isCase04 &&
         afterAction === 'workbench_chemical_tutorial' &&
-        !progress.seenSpotlights?.workbenchChemical
+        !progress.seenSpotlights?.workbenchChemical &&
+        caseDef.tutorials?.workbenchChemicalIntro
       ) {
         if (caseDef.getReadiness(progress).isReadyForHearing) {
           setPendingAutoHearingAfterLab(true);
         }
-        startDialogue(MAYA_WORKBENCH_CHEMICAL_INTRO_DIALOGUE, {
+        startDialogue(caseDef.tutorials.workbenchChemicalIntro, {
           kind: 'investigation_inline',
           openLabAfter: { tab: 'workbench', workbenchSubMode: 'chemical' },
         });
@@ -1701,15 +2069,27 @@ export default function App() {
         startReadyForHearingDialogue(progress);
         return;
       }
-      if (!isCase02 && !isCase03 && !isCase04 && afterAction === 'gcms_tutorial' && !progress.seenSpotlights?.gcms) {
-        startDialogue(MAYA_GCMS_INTRO_DIALOGUE, {
+      if (
+        !isCase02 &&
+        !isCase03 &&
+        !isCase04 &&
+        afterAction === 'gcms_tutorial' &&
+        !progress.seenSpotlights?.gcms &&
+        caseDef.tutorials?.gcmsIntro
+      ) {
+        startDialogue(caseDef.tutorials.gcmsIntro, {
           kind: 'investigation_inline',
           openLabAfter: { tab: 'gcms', evidenceId: 'ev_gcms_report' },
         });
         return;
       }
-      if (isCase02 && afterAction === 'ftir_tutorial' && !progress.seenSpotlights?.ftir) {
-        startDialogue(MAYA_FTIR_INTRO_DIALOGUE, {
+      if (
+        isCase02 &&
+        afterAction === 'ftir_tutorial' &&
+        !progress.seenSpotlights?.ftir &&
+        caseDef.tutorials?.ftirIntro
+      ) {
+        startDialogue(caseDef.tutorials.ftirIntro, {
           kind: 'investigation_inline',
           openLabAfter: { tab: 'ftir' },
         });
@@ -1722,7 +2102,7 @@ export default function App() {
         };
         persistState(next);
         const targetTab: ForensicHubTab = evidenceId === 'ev_gcms_report' ? 'gcms' : 'samples';
-        startDialogue(MAYA_FORENSIC_LAB_TUTORIAL, {
+        startDialogue(caseDef.tutorials?.forensicLab ?? SHARED_FORENSIC_LAB_TUTORIAL, {
           kind: 'investigation_inline',
           openLabAfter: { tab: targetTab, evidenceId },
           afterAction: caseDef.getReadiness(next).isReadyForHearing
@@ -1830,15 +2210,16 @@ export default function App() {
         return;
       }
 
-      setDeferredBannerResume({
-        kind: 'evidence',
-        payload,
-        remainingEquipmentIds: unseenEquip,
+      openForensicLabWithTransition(() => {
+        setDeferredBannerResume({
+          kind: 'evidence',
+          payload,
+          remainingEquipmentIds: unseenEquip,
+        });
+        setFocusedReturnToPresent(false);
+        setFocusedEvidenceId(item.id);
+        setForensicTab(targetTab);
       });
-      setFocusedReturnToPresent(false);
-      setFocusedEvidenceId(item.id);
-      setForensicTab(targetTab);
-      setForensicOpen(true);
       return;
     }
 
@@ -1856,6 +2237,7 @@ export default function App() {
     caseDef.evidenceItems,
     currentPhase,
     introducedEquipmentIds,
+    openForensicLabWithTransition,
     pendingEvidenceBanner,
     runEvidencePostAction,
   ]);
@@ -1880,22 +2262,23 @@ export default function App() {
     setPendingEquipmentBanner(null);
 
     if (openDetailsAfter) {
-      if (resumeAfter) {
-        setDeferredBannerResume({
-          kind: 'evidence',
-          payload: resumeAfter,
-          remainingEquipmentIds: [],
-        });
-      }
-      setFocusedReturnToPresent(false);
-      setFocusedEvidenceId(openDetailsAfter.evidenceId);
-      setForensicTab(openDetailsAfter.tab);
-      setForensicOpen(true);
+      openForensicLabWithTransition(() => {
+        if (resumeAfter) {
+          setDeferredBannerResume({
+            kind: 'evidence',
+            payload: resumeAfter,
+            remainingEquipmentIds: [],
+          });
+        }
+        setFocusedReturnToPresent(false);
+        setFocusedEvidenceId(openDetailsAfter.evidenceId);
+        setForensicTab(openDetailsAfter.tab);
+      });
       return;
     }
 
-    if (openFtirTutorialAfter) {
-      startDialogue(MAYA_FTIR_INTRO_DIALOGUE, {
+    if (openFtirTutorialAfter && caseDef.tutorials?.ftirIntro) {
+      startDialogue(caseDef.tutorials.ftirIntro, {
         kind: 'investigation_inline',
         openLabAfter: { tab: 'ftir' },
       });
@@ -1905,7 +2288,13 @@ export default function App() {
     if (resumeAfter) {
       runEvidencePostAction(resumeAfter);
     }
-  }, [pendingEquipmentBanner, runEvidencePostAction, startDialogue]);
+  }, [
+    caseDef.tutorials?.ftirIntro,
+    openForensicLabWithTransition,
+    pendingEquipmentBanner,
+    runEvidencePostAction,
+    startDialogue,
+  ]);
 
   const flushDeferredBannerResume = useCallback(() => {
     if (!deferredBannerResume) return;
@@ -2246,8 +2635,8 @@ export default function App() {
               : 'physical';
           startDialogue(
             targetSubMode === 'chemical'
-              ? MAYA_WORKBENCH_CHEMICAL_INTRO_DIALOGUE
-              : MAYA_WORKBENCH_PHYSICAL_INTRO_DIALOGUE,
+              ? (caseDef.tutorials?.workbenchChemicalIntro ?? SHARED_FORENSIC_LAB_TUTORIAL)
+              : (caseDef.tutorials?.workbenchPhysicalIntro ?? SHARED_FORENSIC_LAB_TUTORIAL),
             {
               kind: 'investigation_inline',
               openLabAfter: { tab: 'workbench', workbenchSubMode: targetSubMode },
@@ -2262,7 +2651,7 @@ export default function App() {
             : hasGcmsUnlockedInLab
               ? 'gcms'
               : 'samples';
-        startDialogue(MAYA_FORENSIC_LAB_TUTORIAL, {
+        startDialogue(caseDef.tutorials?.forensicLab ?? SHARED_FORENSIC_LAB_TUTORIAL, {
           kind: 'investigation_inline',
           openLabAfter:
             hasInspectable3dItem || hasGcmsUnlockedInLab || hasAssaysUnlockedInLab
@@ -2280,13 +2669,18 @@ export default function App() {
             crossExam: false,
           },
         });
-        startDialogue(MAYA_COURTROOM_TUTORIAL, { kind: 'investigation_inline' });
+        startDialogue(caseDef.tutorials?.courtroom ?? SHARED_COURTROOM_TUTORIAL, {
+          kind: 'investigation_inline',
+        });
         return;
       }
 
-      startDialogue(MAYA_INVESTIGATION_TUTORIAL, { kind: 'investigation_inline' });
+      startDialogue(caseDef.tutorials?.investigation ?? SHARED_INVESTIGATION_TUTORIAL, {
+        kind: 'investigation_inline',
+      });
     },
     [
+      caseDef.tutorials,
       effectiveWorkbenchSubMode,
       hasAssaysUnlockedInLab,
       hasGcmsUnlockedInLab,
@@ -2392,6 +2786,7 @@ export default function App() {
           stage={loadingOverlay.stage}
         />
       )}
+      {audioDebugOpen && <DevLoopTunerOverlay onClose={() => setAudioDebugOpen(false)} />}
     </>
   );
 
@@ -2400,22 +2795,14 @@ export default function App() {
       <MainMenuFlow
         screen={screen}
         selectedCaseId={selectedCaseId}
-        musicMuted={musicMuted || muted}
-        onToggleMusic={() => {
-          if (muted) {
-            audioEngine.setMuted(false);
-            setMuted(false);
-            if (audioEngine.isMusicMuted()) {
-              const nowMusicMuted = audioEngine.toggleMusic();
-              setMusicMuted(nowMusicMuted);
-            } else {
-              audioEngine.unlock();
-            }
-            return;
-          }
-          const nowMusicMuted = audioEngine.toggleMusic();
-          setMusicMuted(nowMusicMuted);
-        }}
+        musicVolume={musicVolume}
+        sfxVolume={sfxVolume}
+        muted={muted}
+        musicMuted={musicMuted}
+        onMusicVolumeChange={handleMusicVolumeChange}
+        onSfxVolumeChange={handleSfxVolumeChange}
+        onToggleMute={handleToggleMute}
+        onToggleMusic={handleToggleMusicMute}
         onSelectCase={setSelectedCaseId}
         onNavigate={(next) => setScreen(next)}
         onContinueCase={handleContinueCase}
@@ -2428,10 +2815,7 @@ export default function App() {
     return renderWithLoadingOverlay(
       <VerdictSummaryView
         progress={progress}
-        onReturnToCampaign={() => {
-          setConfettiActive(false);
-          setScreen('MENU_CASE_SELECT');
-        }}
+        onReturnToCampaign={() => returnHomeWithLoading()}
         onPlayAgain={() => handleStartNewCase(activeCaseId)}
         onPlayNextEpisode={
           caseDef.nextCaseId
@@ -2463,11 +2847,7 @@ export default function App() {
           };
           beginCrossExamination(progress.currentHearingIndex, restored);
         }}
-        onReturnToCaseSelect={() => {
-          setVerdictStamp(null);
-          setConfettiActive(false);
-          setScreen('MENU_CASE_SELECT');
-        }}
+        onReturnToCaseSelect={() => returnHomeWithLoading()}
       />
     );
   }
@@ -2526,6 +2906,8 @@ export default function App() {
         phaseLabel={phaseLabel}
         credibility={progress.credibility}
         penaltyFx={penaltyFx}
+        musicVolume={musicVolume}
+        sfxVolume={sfxVolume}
         musicMuted={musicMuted}
         muted={muted}
         onOpenCaseFile={() => {
@@ -2538,31 +2920,28 @@ export default function App() {
         }}
         onOpenForensicLab={() => {
           audioEngine.playClick();
-          setFocusedEvidenceId(null);
-          setFocusedReturnToPresent(false);
-          if (screen === 'CROSS_EXAMINATION') {
-            if (activeHearing.acceptedAssayIds?.length && hasAssaysUnlockedInLab) {
-              setForensicTab('assays');
-            } else if (activeHearing.acceptedFtirBandIds?.length && hasFtirUnlockedInLab) {
-              setForensicTab('ftir');
-            } else if (activeHearing.acceptedPeakIds?.length) {
-              setForensicTab('gcms');
+          openForensicLabWithTransition(() => {
+            setFocusedEvidenceId(null);
+            setFocusedReturnToPresent(false);
+            if (screen === 'CROSS_EXAMINATION') {
+              if (activeHearing.acceptedAssayIds?.length && hasAssaysUnlockedInLab) {
+                setForensicTab('assays');
+              } else if (activeHearing.acceptedFtirBandIds?.length && hasFtirUnlockedInLab) {
+                setForensicTab('ftir');
+              } else if (activeHearing.acceptedPeakIds?.length) {
+                setForensicTab('gcms');
+              }
             }
-          }
-          setForensicOpen(true);
+          });
         }}
         onOpenMayaHints={() => {
           audioEngine.playClick();
           setMayaHintOpen(true);
         }}
-        onToggleMusic={() => {
-          const nowMusicMuted = audioEngine.toggleMusic();
-          setMusicMuted(nowMusicMuted);
-        }}
-        onToggleMute={() => {
-          const nowMuted = audioEngine.toggleMute();
-          setMuted(nowMuted);
-        }}
+        onMusicVolumeChange={handleMusicVolumeChange}
+        onSfxVolumeChange={handleSfxVolumeChange}
+        onToggleMusic={handleToggleMusicMute}
+        onToggleMute={handleToggleMute}
         onRequestHome={() => {
           audioEngine.playClick();
           setConfirmHomeOpen(true);
@@ -2703,15 +3082,17 @@ export default function App() {
         }}
         onPresentCharacter={handlePresentCharacterId}
         onOpenLabTool={(tab, evidenceId) => {
-          setCaseFileOpen(false);
-          setCaseFilePresentMode(false);
-          setCaseFilePresentContext('courtroom');
-          setCaseFilePresentTarget('evidence');
-          setCaseFileLaunchTarget(null);
-          setFocusedReturnToPresent(caseFilePresentMode);
-          setFocusedEvidenceId(evidenceId ?? null);
-          setForensicTab(tab);
-          setForensicOpen(true);
+          const returnToPresent = caseFilePresentMode;
+          openForensicLabWithTransition(() => {
+            setCaseFileOpen(false);
+            setCaseFilePresentMode(false);
+            setCaseFilePresentContext('courtroom');
+            setCaseFilePresentTarget('evidence');
+            setCaseFileLaunchTarget(null);
+            setFocusedReturnToPresent(returnToPresent);
+            setFocusedEvidenceId(evidenceId ?? null);
+            setForensicTab(tab);
+          });
         }}
         onOpenEvidenceMatch={(matchId, initialEvidenceId) => {
           setCaseFileOpen(false);
@@ -2751,16 +3132,23 @@ export default function App() {
         activeTab={forensicTab}
         onChangeTab={setForensicTab}
         onClose={() => {
-          setForensicOpen(false);
-          setFocusedEvidenceId(null);
-          setFocusedReturnToPresent(false);
           if (screen === 'INVESTIGATION' && pendingAutoHearingAfterLab) {
-            setPendingAutoHearingAfterLab(false);
-            setDeferredBannerResume(null);
-            startReadyForHearingDialogue(progress);
+            closeForensicLabWithTransition({
+              onSwapExtra: () => {
+                setPendingAutoHearingAfterLab(false);
+                setDeferredBannerResume(null);
+              },
+              onReveal: () => {
+                startReadyForHearingDialogue(progress);
+              },
+            });
             return;
           }
-          flushDeferredBannerResume();
+          closeForensicLabWithTransition({
+            onReveal: () => {
+              flushDeferredBannerResume();
+            },
+          });
         }}
         discoveredEvidenceIds={progress.discoveredEvidenceIds}
         foundClueIds={progress.foundInspectionClueIds}
@@ -2809,12 +3197,15 @@ export default function App() {
         onBackToExhibits={
           focusedEvidenceId
             ? () => {
-                setForensicOpen(false);
-                setFocusedEvidenceId(null);
-                setCaseFileLaunchTarget(null);
-                setCaseFilePresentTarget('evidence');
-                setCaseFilePresentMode(focusedReturnToPresent);
-                setCaseFileOpen(true);
+                const returnToPresent = focusedReturnToPresent;
+                closeForensicLabWithTransition({
+                  onSwapExtra: () => {
+                    setCaseFileLaunchTarget(null);
+                    setCaseFilePresentTarget('evidence');
+                    setCaseFilePresentMode(returnToPresent);
+                    setCaseFileOpen(true);
+                  },
+                });
               }
             : undefined
         }
@@ -3050,23 +3441,7 @@ export default function App() {
       <ConfirmHomeModal
         open={confirmHomeOpen}
         onCancel={() => setConfirmHomeOpen(false)}
-        onConfirm={() => {
-          persistState(progress);
-          setConfirmHomeOpen(false);
-          setForensicOpen(false);
-          setCaseFileOpen(false);
-          setCaseFilePresentMode(false);
-          setCaseFilePresentContext('courtroom');
-          setEvidenceMatchModal(null);
-          setMayaHintOpen(false);
-          setActiveSpotlight(null);
-          setPendingEvidenceBanner(null);
-          setPendingCharacterBanner(null);
-          setPendingEquipmentBanner(null);
-          setVerdictStamp(null);
-          setConfettiActive(false);
-          setScreen('MENU_CASE_SELECT');
-        }}
+        onConfirm={() => returnHomeWithLoading({ persistCurrent: true })}
       />
 
       <SceneTransitionOverlay transition={sceneTransition} />

@@ -1,4 +1,4 @@
-import type { CharacterMood, SpotlightTourId } from '../types/game';
+import type { CharacterMood, DialogueLine, SpotlightTourId } from '../types/game';
 
 export interface SpotlightStep {
   id: string;
@@ -390,3 +390,86 @@ export const SPOTLIGHT_TOURS: Record<SpotlightTourId, SpotlightTourConfig> = {
     ],
   },
 };
+
+export const SHARED_INVESTIGATION_TUTORIAL: DialogueLine[] = [
+  {
+    id: 'shared-tut-inv-1',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Use Examine to check key equipment and documents around each plant area.',
+    highlightTerms: ['Examine'],
+  },
+  {
+    id: 'shared-tut-inv-2',
+    speakerId: 'maya',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'Switch to Talk to question witnesses, or use Move to travel between unlocked rooms.',
+    highlightTerms: ['Talk', 'Move'],
+  },
+  {
+    id: 'shared-tut-inv-3',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Open the Case File anytime to review Evidence and Profiles, or click Ask Maya for a tip!',
+    highlightTerms: ['Case File', 'Ask Maya'],
+  },
+];
+
+export const SHARED_FORENSIC_LAB_TUTORIAL: DialogueLine[] = [
+  {
+    id: 'shared-tut-lab-1',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Open the Forensic Lab to inspect physical Evidence in 3D and run lab instruments.',
+    highlightTerms: ['Forensic Lab'],
+  },
+  {
+    id: 'shared-tut-lab-2',
+    speakerId: 'maya',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'Rotate objects front and back, flag unusual lab peaks, and link matching MSDS sheets.',
+    highlightTerms: ['MSDS'],
+  },
+  {
+    id: 'shared-tut-lab-3',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Every clue you verify here unlocks stronger facts for the CSB Safety Hearing!',
+    highlightTerms: ['CSB Safety Hearing'],
+  },
+];
+
+export const SHARED_COURTROOM_TUTORIAL: DialogueLine[] = [
+  {
+    id: 'shared-tut-ce-1',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Now it is our turn! Flip through the witness testimony with Prev and Next.',
+    highlightTerms: ['Prev', 'Next'],
+  },
+  {
+    id: 'shared-tut-ce-2',
+    speakerId: 'maya',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'Hit Press to shout HOLD IT! for extra details—it costs zero Credibility.',
+    highlightTerms: ['Press', 'HOLD IT!', 'zero Credibility'],
+  },
+  {
+    id: 'shared-tut-ce-3',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Spot a direct contradiction? Stay on that line, hit Present, and slam the Exhibit with OBJECTION!',
+    highlightTerms: ['Present', 'OBJECTION!'],
+  },
+];
+
+

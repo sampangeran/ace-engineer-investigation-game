@@ -1,6 +1,5 @@
 import { FlipHorizontal2, RefreshCcw, RotateCcw, RotateCw, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { CASE_01_FEATURES, CHEMICAL_ASSAYS } from '../data/caseData';
 import { getCaseDefinition } from '../data/caseRegistry';
 import type { CaseId, EvidenceItem, InspectionClueHotspot } from '../types/game';
 import { audioEngine } from '../utils/audio';
@@ -117,7 +116,7 @@ export function EvidenceInspector3D({
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
       {/* Sub-mode Toggle (Only shown if Bench Chemical Assays feature flag is enabled) */}
-      {CASE_01_FEATURES.enableBenchAssays && (
+      {Boolean(caseDef.enableInlineBenchAssays) && (
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-1.5 rounded-lg bg-slate-900 p-1">
             <button
@@ -155,7 +154,7 @@ export function EvidenceInspector3D({
         </div>
       )}
 
-      {subTab === 'inspect3d' || !CASE_01_FEATURES.enableBenchAssays ? (
+      {subTab === 'inspect3d' || !caseDef.enableInlineBenchAssays ? (
         inspectableItems.length === 0 ? (
           <div className="rounded-xl border border-slate-800 bg-slate-950 p-10 text-center">
             <p className="font-display text-base font-bold text-slate-300">
@@ -364,7 +363,7 @@ export function EvidenceInspector3D({
       ) : (
         /* Bench Chemical Assays (Feature-Flagged for Future Episodes) */
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
-          {CHEMICAL_ASSAYS.map((assay) => {
+          {caseDef.benchAssays.map((assay) => {
             const done = completedAssayIds.includes(assay.id);
             const running = runningAssayId === assay.id;
             return (

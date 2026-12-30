@@ -49,6 +49,7 @@ export function useCourtroomFx({ onBeforeSceneTransition }: UseCourtroomFxOption
 
   const fxTimersRef = useRef<number[]>([]);
   const transitionTimersRef = useRef<number[]>([]);
+  const transitionSessionRef = useRef(0);
   const onBeforeSceneTransitionRef = useRef(onBeforeSceneTransition);
   onBeforeSceneTransitionRef.current = onBeforeSceneTransition;
 
@@ -63,28 +64,57 @@ export function useCourtroomFx({ onBeforeSceneTransition }: UseCourtroomFxOption
   }, []);
 
   const runSceneTransition = useCallback(
-    (opts: { tag: string; title: string; holdMs?: number; onSwap: () => void }) => {
+    (opts: {
+      tag: string;
+      title: string;
+      holdMs?: number;
+      onSwap: () => void;
+      onReveal?: () => void;
+      verifyAssets?: () => Promise<void>;
+    }) => {
       clearTransitionTimers();
+      const sessionId = ++transitionSessionRef.current;
       onBeforeSceneTransitionRef.current?.();
-      const fadeInMs = 700;
-      const holdMs = opts.holdMs ?? 1100;
-      const fadeOutMs = 700;
+      const fadeInMs = 550;
+      const holdMs = opts.holdMs ?? 900;
+      const fadeOutMs = 550;
+      const verifyCapMs = Math.max(holdMs, 3500);
       setSceneTransition({ phase: 'fading_in', tag: opts.tag, title: opts.title });
 
       const t1 = window.setTimeout(() => {
+        if (transitionSessionRef.current !== sessionId) return;
         opts.onSwap();
         setSceneTransition({ phase: 'holding', tag: opts.tag, title: opts.title });
+
+        const holdPromise = new Promise<void>((resolve) => {
+          const tHold = window.setTimeout(resolve, holdMs);
+          transitionTimersRef.current.push(tHold);
+        });
+
+        const verifyPromise = opts.verifyAssets
+          ? Promise.race([
+              opts.verifyAssets().catch(() => undefined),
+              new Promise<void>((resolve) => {
+                const tCap = window.setTimeout(resolve, verifyCapMs);
+                transitionTimersRef.current.push(tCap);
+              }),
+            ])
+          : Promise.resolve();
+
+        void Promise.all([holdPromise, verifyPromise]).then(() => {
+          if (transitionSessionRef.current !== sessionId) return;
+          setSceneTransition({ phase: 'fading_out', tag: opts.tag, title: opts.title });
+          opts.onReveal?.();
+
+          const t3 = window.setTimeout(() => {
+            if (transitionSessionRef.current !== sessionId) return;
+            setSceneTransition({ phase: 'hidden', tag: '', title: '' });
+          }, fadeOutMs);
+          transitionTimersRef.current.push(t3);
+        });
       }, fadeInMs);
 
-      const t2 = window.setTimeout(() => {
-        setSceneTransition({ phase: 'fading_out', tag: opts.tag, title: opts.title });
-      }, fadeInMs + holdMs);
-
-      const t3 = window.setTimeout(() => {
-        setSceneTransition({ phase: 'hidden', tag: '', title: '' });
-      }, fadeInMs + holdMs + fadeOutMs);
-
-      transitionTimersRef.current = [t1, t2, t3];
+      transitionTimersRef.current = [t1];
     },
     [clearTransitionTimers]
   );

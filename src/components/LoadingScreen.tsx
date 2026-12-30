@@ -187,9 +187,20 @@ export function LoadingScreen({
 
   const clampedPercent = Math.min(100, Math.max(0, Math.round(percent)));
   const flaskActive =
-    stage === 'preparing' || stage === 'scenes' || stage === 'ready' || clampedPercent >= 15;
-  const gavelActive = stage === 'cast' || stage === 'exhibits' || stage === 'ready' || clampedPercent >= 45;
-  const badgeActive = stage === 'exhibits' || stage === 'ready' || clampedPercent >= 78;
+    stage === 'preparing' ||
+    stage === 'bundle' ||
+    stage === 'scenes' ||
+    stage === 'verifying' ||
+    stage === 'ready' ||
+    clampedPercent >= 15;
+  const gavelActive =
+    stage === 'cast' ||
+    stage === 'exhibits' ||
+    stage === 'verifying' ||
+    stage === 'ready' ||
+    clampedPercent >= 45;
+  const badgeActive =
+    stage === 'exhibits' || stage === 'verifying' || stage === 'ready' || clampedPercent >= 78;
 
   return (
     <div

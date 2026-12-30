@@ -1,10 +1,20 @@
+import {
+  audioManager,
+  type PlayBgmOptions,
+  type PlayStingerOptions,
+  type StopBgmOptions,
+} from '../audio/AudioManager';
+import type { BgmCueId, StingerCueId } from '../audio/audioManifest';
 import type { BgmTrackId, CharacterMood, SpeakerId } from '../types/game';
+import {
+  loadAudioSettings,
+  saveAudioSettings,
+  type AudioSettings,
+} from './storage';
 import alexHoldItConfidentWav from '../assets/audio/shouts/alex_HOLD_IT_confident.wav';
 import alexObjectionShockedWav from '../assets/audio/shouts/alex_OBJECTION_shocked.wav';
 import alexTakeThatShockedWav from '../assets/audio/shouts/alex_TAKE_THAT_shocked.wav';
 import sterlingObjectionConfidentWav from '../assets/audio/shouts/sterling_OBJECTION_confident.wav';
-
-import { BGM_TRACKS, type SynthTrackConfig } from './bgmTracks';
 
 type VoiceShoutKind = 'OBJECTION' | 'HOLD_IT' | 'TAKE_THAT';
 
@@ -127,70 +137,57 @@ function resolveClientVoiceProfile(
   };
 }
 
-function midiToFreq(midi: number): number {
-  return 440 * Math.pow(2, (midi - 69) / 12);
-}
-
 class CourtroomAudioEngine {
   private ctx: AudioContext | null = null;
   private muted: boolean = false;
   private musicMuted: boolean = false;
+  private musicVolume: number = 0.75;
+  private sfxVolume: number = 0.85;
   private lastBlipTime: number = 0;
 
-  // Dual-Layer BGM Sequencer State
-  private bgmBus: GainNode | null = null;
-  private bgmDuckBus: GainNode | null = null;
-  private bgmFilter: BiquadFilterNode | null = null;
-  private bgmLayer2Bus: GainNode | null = null;
-  private bgmLayer2Filter: BiquadFilterNode | null = null;
+  // Dedicated SFX bus & shared procedural noise buffer
+  private sfxBus: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
-  private desiredTrack: BgmTrackId = 'none';
-  private activeTrack: BgmTrackId = 'none';
-  private lastPlayedTrack: BgmTrackId = 'none';
-  private bgmIntensity: number = 1.0;
-  private transitionPaused: boolean = false;
-  private sequencerTimer: number | null = null;
-  private nextStepTime: number = 0;
-  private currentStep: number = 0;
 
-  // Gemini TTS Character Shout Voice Bank
+  // Character Shout Voice Bank
   private voiceBuffers = new Map<string, AudioBuffer>();
   private voiceFetchPromises = new Map<string, Promise<AudioBuffer | null>>();
   private activeVoiceSource: AudioBufferSourceNode | null = null;
   private voicePreloadStarted: boolean = false;
   private autoplayUnlockCleanup: (() => void) | null = null;
 
-  private ensureBgmNodes(ctx: AudioContext): void {
-    if (!this.bgmDuckBus) {
-      this.bgmDuckBus = ctx.createGain();
-      this.bgmDuckBus.gain.setValueAtTime(1.0, ctx.currentTime);
-      this.bgmDuckBus.connect(ctx.destination);
-    }
-    if (!this.bgmBus) {
-      this.bgmBus = ctx.createGain();
-      const initialGain =
-        this.muted || this.musicMuted || this.transitionPaused ? 0.0001 : 0.24;
-      this.bgmBus.gain.setValueAtTime(initialGain, ctx.currentTime);
-      this.bgmBus.connect(this.bgmDuckBus);
-    }
-    if (!this.bgmFilter) {
-      this.bgmFilter = ctx.createBiquadFilter();
-      this.bgmFilter.type = 'lowpass';
-      this.bgmFilter.frequency.setValueAtTime(2400, ctx.currentTime);
-      this.bgmFilter.Q.setValueAtTime(0.7, ctx.currentTime);
-      this.bgmFilter.connect(this.bgmBus);
-    }
-    if (!this.bgmLayer2Bus) {
-      this.bgmLayer2Bus = ctx.createGain();
-      this.bgmLayer2Bus.gain.setValueAtTime(this.bgmIntensity, ctx.currentTime);
-      this.bgmLayer2Bus.connect(this.bgmBus);
-    }
-    if (!this.bgmLayer2Filter) {
-      this.bgmLayer2Filter = ctx.createBiquadFilter();
-      this.bgmLayer2Filter.type = 'lowpass';
-      this.bgmLayer2Filter.frequency.setValueAtTime(2200, ctx.currentTime);
-      this.bgmLayer2Filter.Q.setValueAtTime(0.65, ctx.currentTime);
-      this.bgmLayer2Filter.connect(this.bgmLayer2Bus);
+  constructor() {
+    const saved = loadAudioSettings();
+    this.muted = saved.muted;
+    this.musicMuted = saved.musicMuted;
+    this.musicVolume = saved.musicVolume;
+    this.sfxVolume = saved.sfxVolume;
+    audioManager.setMusicVolume(this.musicVolume);
+    audioManager.setSfxVolume(this.sfxVolume);
+    audioManager.setMuted(this.muted);
+    audioManager.setMusicMuted(this.musicMuted);
+  }
+
+  private persistAudioSettings(): void {
+    saveAudioSettings({
+      musicVolume: this.musicVolume,
+      sfxVolume: this.sfxVolume,
+      muted: this.muted,
+      musicMuted: this.musicMuted,
+    });
+  }
+
+  private attachSharedContext(ctx: AudioContext): void {
+    audioManager.attachContext(ctx);
+    this.ensureSfxNodes(ctx);
+  }
+
+  private ensureSfxNodes(ctx: AudioContext): GainNode {
+    if (!this.sfxBus) {
+      this.sfxBus = ctx.createGain();
+      const initialGain = this.muted ? 0.0001 : Math.max(0.0001, this.sfxVolume);
+      this.sfxBus.gain.setValueAtTime(initialGain, ctx.currentTime);
+      this.sfxBus.connect(ctx.destination);
     }
     if (!this.noiseBuffer) {
       const length = Math.floor(ctx.sampleRate * 0.45);
@@ -201,398 +198,128 @@ class CourtroomAudioEngine {
       }
       this.noiseBuffer = buffer;
     }
+    return this.sfxBus;
   }
 
-  private syncBgmBusGain(rampSec = 0.14): void {
-    if (!this.ctx || !this.bgmBus) return;
+  private syncSfxBusGain(rampSec = 0.05): void {
+    if (!this.ctx || !this.sfxBus) return;
     const now = this.ctx.currentTime;
-    const target =
-      this.muted || this.musicMuted || this.transitionPaused || this.desiredTrack === 'none'
-        ? 0.0001
-        : 0.24;
-    this.bgmBus.gain.cancelScheduledValues(now);
-    this.bgmBus.gain.setValueAtTime(Math.max(0.0001, this.bgmBus.gain.value), now);
-    this.bgmBus.gain.linearRampToValueAtTime(target, now + rampSec);
-  }
-
-  public setBgmIntensity(intensity: number): void {
-    const clamped = Math.max(0.75, Math.min(1.25, intensity));
-    this.bgmIntensity = clamped;
-    if (this.ctx && this.bgmLayer2Bus) {
-      const now = this.ctx.currentTime;
-      this.bgmLayer2Bus.gain.cancelScheduledValues(now);
-      this.bgmLayer2Bus.gain.setTargetAtTime(clamped, now, 0.22);
-    }
+    const target = this.muted ? 0.0001 : Math.max(0.0001, Math.min(1, this.sfxVolume));
+    this.sfxBus.gain.cancelScheduledValues(now);
+    this.sfxBus.gain.setValueAtTime(Math.max(0.0001, this.sfxBus.gain.value), now);
+    this.sfxBus.gain.linearRampToValueAtTime(target, now + rampSec);
   }
 
   private duckBgmForShout(holdSec = 0.62): void {
-    if (!this.ctx || !this.bgmDuckBus) return;
-    const now = this.ctx.currentTime;
-    this.bgmDuckBus.gain.cancelScheduledValues(now);
-    this.bgmDuckBus.gain.setValueAtTime(Math.max(0.05, this.bgmDuckBus.gain.value), now);
-    this.bgmDuckBus.gain.linearRampToValueAtTime(0.24, now + 0.035);
-    this.bgmDuckBus.gain.setValueAtTime(0.24, now + holdSec);
-    this.bgmDuckBus.gain.linearRampToValueAtTime(1.0, now + holdSec + 0.42);
-  }
-
-  private stopSequencer(resetTrack = true): void {
-    if (this.sequencerTimer !== null) {
-      window.clearInterval(this.sequencerTimer);
-      this.sequencerTimer = null;
-    }
-    this.activeTrack = 'none';
-    if (resetTrack) {
-      this.lastPlayedTrack = 'none';
-      this.currentStep = 0;
-    }
-  }
-
-  private startSequencer(trackId: Exclude<BgmTrackId, 'none'>, preserveStep = false): void {
-    if (!this.ctx || this.ctx.state !== 'running' || this.transitionPaused) return;
-    this.ensureBgmNodes(this.ctx);
-    const config = BGM_TRACKS[trackId];
-
-    const savedStep = preserveStep && this.lastPlayedTrack === trackId ? this.currentStep : 0;
-    this.stopSequencer(false);
-    this.activeTrack = trackId;
-    this.lastPlayedTrack = trackId;
-    this.currentStep = savedStep % config.totalSteps;
-    this.nextStepTime = this.ctx.currentTime + 0.06;
-
-    if (this.bgmFilter) {
-      this.bgmFilter.frequency.setTargetAtTime(config.filterCutoffHz, this.ctx.currentTime, 0.08);
-    }
-    if (this.bgmLayer2Filter) {
-      this.bgmLayer2Filter.frequency.setTargetAtTime(
-        config.layer2FilterHz,
-        this.ctx.currentTime,
-        0.12
-      );
-    }
-    if (this.bgmLayer2Bus) {
-      this.bgmLayer2Bus.gain.setTargetAtTime(this.bgmIntensity, this.ctx.currentTime, 0.14);
-    }
-    this.syncBgmBusGain(preserveStep ? 0.24 : 0.16);
-
-    const stepDurationSec = 60 / config.bpm / 4; // 16th-note resolution
-    const scheduleAheadSec = 0.16;
-
-    const tick = () => {
-      if (
-        !this.ctx ||
-        this.ctx.state !== 'running' ||
-        this.activeTrack !== trackId ||
-        this.transitionPaused
-      ) {
-        return;
-      }
-      while (this.nextStepTime < this.ctx.currentTime + scheduleAheadSec) {
-        this.scheduleTrackStep(this.ctx, config, this.currentStep, this.nextStepTime, stepDurationSec);
-        this.currentStep = (this.currentStep + 1) % config.totalSteps;
-        this.nextStepTime += stepDurationSec;
-      }
-    };
-
-    tick();
-    this.sequencerTimer = window.setInterval(tick, 45);
-  }
-
-  private scheduleSynthNote(
-    ctx: AudioContext,
-    midi: number,
-    type: OscillatorType,
-    startTime: number,
-    durationSec: number,
-    peakGain: number,
-    detuneCents = 0,
-    destination: AudioNode | null = this.bgmFilter
-  ): void {
-    if (!destination) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(midiToFreq(midi), startTime);
-    if (detuneCents !== 0) {
-      osc.detune.setValueAtTime(detuneCents, startTime);
-    }
-
-    const attack = Math.min(0.018, durationSec * 0.25);
-    const releaseStart = Math.max(startTime + attack, startTime + durationSec - 0.035);
-
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(peakGain, startTime + attack);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, peakGain * 0.55), releaseStart);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 0.02);
-
-    osc.connect(gain);
-    gain.connect(destination);
-    osc.start(startTime);
-    osc.stop(startTime + durationSec + 0.03);
-  }
-
-  private scheduleExpressiveCounterNote(
-    ctx: AudioContext,
-    midi: number,
-    type: OscillatorType,
-    startTime: number,
-    durationSec: number,
-    peakGain: number,
-    detuneCents: number,
-    vibratoCents: number
-  ): void {
-    if (!this.bgmLayer2Filter) return;
-    const freq = midiToFreq(midi);
-    const attack = Math.min(0.028, durationSec * 0.22);
-    const releaseStart = Math.max(startTime + attack, startTime + durationSec - 0.05);
-
-    const noteGain = ctx.createGain();
-    noteGain.gain.setValueAtTime(0.0001, startTime);
-    noteGain.gain.linearRampToValueAtTime(peakGain, startTime + attack);
-    noteGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, peakGain * 0.62), releaseStart);
-    noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 0.06);
-    noteGain.connect(this.bgmLayer2Filter);
-
-    const oscA = ctx.createOscillator();
-    oscA.type = type;
-    oscA.frequency.setValueAtTime(freq, startTime);
-    oscA.detune.setValueAtTime(-detuneCents, startTime);
-    oscA.connect(noteGain);
-
-    const oscB = ctx.createOscillator();
-    oscB.type = type === 'sawtooth' ? 'triangle' : type;
-    oscB.frequency.setValueAtTime(freq, startTime);
-    oscB.detune.setValueAtTime(detuneCents, startTime);
-    oscB.connect(noteGain);
-
-    if (vibratoCents > 0 && durationSec >= 0.16) {
-      const lfo = ctx.createOscillator();
-      const lfoDepth = ctx.createGain();
-      lfo.type = 'sine';
-      lfo.frequency.setValueAtTime(5.4, startTime);
-      lfoDepth.gain.setValueAtTime(vibratoCents, startTime);
-      lfo.connect(lfoDepth);
-      lfoDepth.connect(oscA.detune);
-      lfoDepth.connect(oscB.detune);
-      lfo.start(startTime);
-      lfo.stop(startTime + durationSec + 0.08);
-    }
-
-    oscA.start(startTime);
-    oscB.start(startTime);
-    oscA.stop(startTime + durationSec + 0.08);
-    oscB.stop(startTime + durationSec + 0.08);
-  }
-
-  private schedulePadChord(
-    ctx: AudioContext,
-    midis: number[],
-    type: OscillatorType,
-    startTime: number,
-    durationSec: number,
-    totalGain: number,
-    attackSec: number,
-    detuneCents: number
-  ): void {
-    if (!this.bgmLayer2Filter || midis.length === 0) return;
-    const perOscGain = totalGain / (midis.length * 1.9);
-    const actualAttack = Math.min(attackSec, durationSec * 0.42);
-    const releaseTail = 0.24;
-
-    const chordGain = ctx.createGain();
-    chordGain.gain.setValueAtTime(0.0001, startTime);
-    chordGain.gain.linearRampToValueAtTime(1.0, startTime + actualAttack);
-    chordGain.gain.setValueAtTime(0.92, Math.max(startTime + actualAttack, startTime + durationSec - 0.08));
-    chordGain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + releaseTail);
-    chordGain.connect(this.bgmLayer2Filter);
-
-    midis.forEach((midi) => {
-      const freq = midiToFreq(midi);
-      [-detuneCents, detuneCents].forEach((det) => {
-        const osc = ctx.createOscillator();
-        const voiceGain = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, startTime);
-        osc.detune.setValueAtTime(det, startTime);
-        voiceGain.gain.setValueAtTime(perOscGain, startTime);
-        osc.connect(voiceGain);
-        voiceGain.connect(chordGain);
-        osc.start(startTime);
-        osc.stop(startTime + durationSec + releaseTail + 0.03);
-      });
-    });
-  }
-
-  private schedulePercussion(
-    ctx: AudioContext,
-    kind: 'kick' | 'snare' | 'hat',
-    startTime: number,
-    peakGain: number
-  ): void {
-    if (!this.bgmFilter) return;
-
-    if (kind === 'kick') {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(125, startTime);
-      osc.frequency.exponentialRampToValueAtTime(42, startTime + 0.09);
-      gain.gain.setValueAtTime(peakGain * 1.45, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.11);
-      osc.connect(gain);
-      gain.connect(this.bgmFilter);
-      osc.start(startTime);
-      osc.stop(startTime + 0.12);
-      return;
-    }
-
-    if (!this.noiseBuffer) return;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = kind === 'hat' ? 'highpass' : 'bandpass';
-    filter.frequency.setValueAtTime(kind === 'hat' ? 5800 : 1650, startTime);
-
-    const gain = ctx.createGain();
-    const dur = kind === 'hat' ? 0.035 : 0.085;
-    gain.gain.setValueAtTime(kind === 'hat' ? peakGain * 0.45 : peakGain * 0.9, startTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
-
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.bgmFilter);
-    src.start(startTime);
-    src.stop(startTime + dur + 0.01);
-  }
-
-  private scheduleTrackStep(
-    ctx: AudioContext,
-    config: SynthTrackConfig,
-    step: number,
-    time: number,
-    stepDur: number
-  ): void {
-    if (this.muted || this.musicMuted) return;
-
-    // --- LAYER 1: Core Lead, Bass, Chords, Percussion ---
-    const leadNote = config.lead[step];
-    if (leadNote) {
-      const notes = Array.isArray(leadNote.midi) ? leadNote.midi : [leadNote.midi];
-      const dur = Math.max(0.07, leadNote.durSteps * stepDur * 0.92);
-      const gain = config.leadGain * (leadNote.vel ?? 1);
-      notes.forEach((m) => {
-        this.scheduleSynthNote(ctx, m, config.leadType, time, dur, gain, 4);
-      });
-    }
-
-    const bassNote = config.bass[step];
-    if (bassNote) {
-      const notes = Array.isArray(bassNote.midi) ? bassNote.midi : [bassNote.midi];
-      const dur = Math.max(0.07, bassNote.durSteps * stepDur * 0.88);
-      const gain = config.bassGain * (bassNote.vel ?? 1);
-      notes.forEach((m) => {
-        this.scheduleSynthNote(ctx, m, config.bassType, time, dur, gain, 0);
-      });
-    }
-
-    const chordNote = config.chords[step];
-    if (chordNote) {
-      const notes = Array.isArray(chordNote.midi) ? chordNote.midi : [chordNote.midi];
-      const dur = Math.max(0.08, chordNote.durSteps * stepDur * 0.9);
-      const perVoiceGain =
-        (config.chordGain / Math.max(1, notes.length * 0.72)) * (chordNote.vel ?? 1);
-      notes.forEach((m, idx) => {
-        this.scheduleSynthNote(ctx, m, config.chordType, time, dur, perVoiceGain, idx * 3 - 3);
-      });
-    }
-
-    if (config.kickSteps?.includes(step)) {
-      this.schedulePercussion(ctx, 'kick', time, config.percGain);
-    }
-    if (config.snareSteps?.includes(step)) {
-      this.schedulePercussion(ctx, 'snare', time, config.percGain);
-    }
-    if (config.hatSteps?.includes(step)) {
-      this.schedulePercussion(ctx, 'hat', time, config.percGain);
-    }
-
-    // --- LAYER 2: Emotional Counter-Melody / Arpeggio & Detuned Pad Bed ---
-    const counterNote = config.counterMelody[step];
-    if (counterNote) {
-      const notes = Array.isArray(counterNote.midi) ? counterNote.midi : [counterNote.midi];
-      const dur = Math.max(0.075, counterNote.durSteps * stepDur * 0.94);
-      const gain = config.counterGain * (counterNote.vel ?? 1);
-      notes.forEach((m) => {
-        this.scheduleExpressiveCounterNote(
-          ctx,
-          m,
-          config.counterType,
-          time,
-          dur,
-          gain,
-          config.counterDetuneCents ?? 5,
-          config.counterVibratoCents ?? 0
-        );
-      });
-    }
-
-    const padNote = config.pad[step];
-    if (padNote) {
-      const notes = Array.isArray(padNote.midi) ? padNote.midi : [padNote.midi];
-      const dur = Math.max(0.24, padNote.durSteps * stepDur);
-      const gain = config.padGain * (padNote.vel ?? 1);
-      this.schedulePadChord(
-        ctx,
-        notes,
-        config.padType,
-        time,
-        dur,
-        gain,
-        config.padAttackSec,
-        config.padDetuneCents
-      );
-    }
+    audioManager.duckForShout(holdSec);
   }
 
   public setTransitionPaused(paused: boolean): void {
-    if (this.transitionPaused === paused) return;
-    this.transitionPaused = paused;
+    audioManager.setTransitionPaused(paused);
+  }
 
-    if (paused) {
-      this.syncBgmBusGain(0.24);
-      this.stopSequencer(false);
+  public playBgm(track: BgmCueId, options?: PlayBgmOptions): void {
+    if (this.ctx) {
+      this.attachSharedContext(this.ctx);
+    }
+    void audioManager.playBgm(track, options);
+  }
+
+  public stopBgm(options?: StopBgmOptions): void {
+    audioManager.stopBgm(options);
+  }
+
+  public playStinger(id: StingerCueId, options?: PlayStingerOptions): Promise<boolean> {
+    if (this.ctx) {
+      this.attachSharedContext(this.ctx);
+    }
+    return audioManager.playStinger(id, options);
+  }
+
+  public stopStinger(fadeSec?: number): void {
+    audioManager.stopStinger(fadeSec);
+  }
+
+  public preloadBgm(ids: BgmCueId[]): void {
+    if (this.ctx) {
+      this.attachSharedContext(this.ctx);
+    }
+    audioManager.preloadBgm(ids);
+  }
+
+  public verifyBgmTrack(id: BgmCueId, timeoutMs = 4000): Promise<boolean> {
+    if (this.ctx) {
+      this.attachSharedContext(this.ctx);
+    }
+    return audioManager.verifyBgmTrack(id, timeoutMs);
+  }
+
+  public preloadStingers(): void {
+    if (this.ctx) {
+      this.attachSharedContext(this.ctx);
+    }
+    audioManager.preloadStingers();
+  }
+
+  public setTrack(track: BgmTrackId, options?: PlayBgmOptions): void {
+    if (track === 'none') {
+      audioManager.stopBgm({
+        hardCut: options?.hardCut,
+        fadeMs: options?.fadeMs,
+      });
       return;
     }
+    this.playBgm(track, options);
+  }
 
-    if (this.desiredTrack !== 'none' && this.ctx?.state === 'running') {
-      const sameTrack = this.lastPlayedTrack === this.desiredTrack;
-      this.startSequencer(this.desiredTrack, sameTrack);
-    } else {
-      this.syncBgmBusGain(0.24);
+  public getAudioSettings(): AudioSettings {
+    return {
+      musicVolume: this.musicVolume,
+      sfxVolume: this.sfxVolume,
+      muted: this.muted,
+      musicMuted: this.musicMuted,
+    };
+  }
+
+  public getMusicVolume(): number {
+    return this.musicVolume;
+  }
+
+  public setMusicVolume(volume: number): void {
+    const clamped = Math.max(0, Math.min(1, volume));
+    this.musicVolume = clamped;
+    if (clamped > 0 && this.musicMuted) {
+      this.musicMuted = false;
+      audioManager.setMusicMuted(false);
+    }
+    if (clamped > 0 && this.muted) {
+      this.muted = false;
+      audioManager.setMuted(false);
+      this.syncSfxBusGain();
+    }
+    audioManager.setMusicVolume(clamped);
+    this.persistAudioSettings();
+    if (clamped > 0) {
+      this.unlock();
     }
   }
 
-  public setTrack(track: BgmTrackId): void {
-    this.desiredTrack = track;
-    if (track === 'none') {
-      this.syncBgmBusGain();
-      this.stopSequencer(true);
-      return;
-    }
+  public getSfxVolume(): number {
+    return this.sfxVolume;
+  }
 
-    if (this.transitionPaused) {
-      return;
+  public setSfxVolume(volume: number): void {
+    const clamped = Math.max(0, Math.min(1, volume));
+    this.sfxVolume = clamped;
+    if (clamped > 0 && this.muted) {
+      this.muted = false;
+      audioManager.setMuted(false);
     }
-
-    if (this.activeTrack === track && this.ctx?.state === 'running') {
-      this.syncBgmBusGain();
-      return;
-    }
-
-    if (this.ctx && this.ctx.state === 'running') {
-      this.startSequencer(track, false);
-    } else if (!this.muted && !this.musicMuted) {
-      this.attemptAutoplay();
+    audioManager.setSfxVolume(clamped);
+    this.syncSfxBusGain();
+    this.persistAudioSettings();
+    if (clamped > 0) {
+      this.unlock();
     }
   }
 
@@ -600,17 +327,17 @@ class CourtroomAudioEngine {
     return this.musicMuted;
   }
 
-  public toggleMusic(): boolean {
-    this.musicMuted = !this.musicMuted;
-    if (!this.musicMuted) {
+  public setMusicMuted(mute: boolean): void {
+    this.musicMuted = mute;
+    audioManager.setMusicMuted(mute);
+    if (!mute) {
       this.unlock();
-      if (!this.transitionPaused && this.desiredTrack !== 'none' && this.ctx?.state === 'running') {
-        if (this.activeTrack !== this.desiredTrack) {
-          this.startSequencer(this.desiredTrack, this.lastPlayedTrack === this.desiredTrack);
-        }
-      }
     }
-    this.syncBgmBusGain();
+    this.persistAudioSettings();
+  }
+
+  public toggleMusic(): boolean {
+    this.setMusicMuted(!this.musicMuted);
     return this.musicMuted;
   }
 
@@ -695,15 +422,16 @@ class CourtroomAudioEngine {
     const echoGain = ctx.createGain();
     echoGain.gain.setValueAtTime(0.22, now);
 
+    const sfxDest = this.ensureSfxNodes(ctx);
     src.connect(lowShelf);
     lowShelf.connect(presenceEq);
     presenceEq.connect(dryGain);
-    dryGain.connect(ctx.destination);
+    dryGain.connect(sfxDest);
 
     presenceEq.connect(echoDelay);
     echoDelay.connect(echoFilter);
     echoFilter.connect(echoGain);
-    echoGain.connect(ctx.destination);
+    echoGain.connect(sfxDest);
 
     src.onended = () => {
       if (this.activeVoiceSource === src) {
@@ -760,31 +488,33 @@ class CourtroomAudioEngine {
   public attemptAutoplay(): void {
     if (typeof window === 'undefined' || this.muted || this.musicMuted) return;
     if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        try {
-          this.ctx = new AudioCtx();
-        } catch {
-          this.bindAutoplayGestureFallback();
-          return;
+      const existingCtx = audioManager.getContext();
+      if (existingCtx) {
+        this.ctx = existingCtx;
+        this.attachSharedContext(this.ctx);
+      } else {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          try {
+            this.ctx = new AudioCtx();
+            this.attachSharedContext(this.ctx);
+          } catch {
+            this.bindAutoplayGestureFallback();
+            return;
+          }
         }
       }
     }
     if (!this.ctx) return;
 
+    this.attachSharedContext(this.ctx);
     this.preloadShoutVoices();
 
     if (this.ctx.state === 'running') {
       this.clearAutoplayGestureFallback();
-      if (
-        !this.transitionPaused &&
-        this.desiredTrack !== 'none' &&
-        this.activeTrack !== this.desiredTrack
-      ) {
-        this.startSequencer(this.desiredTrack, this.lastPlayedTrack === this.desiredTrack);
-      }
+      audioManager.unlock();
       return;
     }
 
@@ -794,15 +524,7 @@ class CourtroomAudioEngine {
       .then(() => {
         if (this.ctx?.state === 'running') {
           this.clearAutoplayGestureFallback();
-          if (
-            !this.transitionPaused &&
-            this.desiredTrack !== 'none' &&
-            this.activeTrack !== this.desiredTrack
-          ) {
-            this.startSequencer(this.desiredTrack, this.lastPlayedTrack === this.desiredTrack);
-          } else {
-            this.syncBgmBusGain();
-          }
+          audioManager.unlock();
         }
       })
       .catch(() => {
@@ -813,14 +535,22 @@ class CourtroomAudioEngine {
   public unlock(): void {
     if (typeof window === 'undefined') return;
     if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        this.ctx = new AudioCtx();
+      const existingCtx = audioManager.getContext();
+      if (existingCtx) {
+        this.ctx = existingCtx;
+        this.attachSharedContext(this.ctx);
+      } else {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          this.ctx = new AudioCtx();
+          this.attachSharedContext(this.ctx);
+        }
       }
     }
     if (this.ctx) {
+      this.attachSharedContext(this.ctx);
       this.preloadShoutVoices();
       if (this.ctx.state === 'suspended') {
         this.ctx
@@ -828,27 +558,13 @@ class CourtroomAudioEngine {
           .then(() => {
             if (this.ctx?.state === 'running') {
               this.clearAutoplayGestureFallback();
-            }
-            if (
-              !this.transitionPaused &&
-              this.desiredTrack !== 'none' &&
-              this.activeTrack !== this.desiredTrack
-            ) {
-              this.startSequencer(this.desiredTrack, this.lastPlayedTrack === this.desiredTrack);
-            } else {
-              this.syncBgmBusGain();
+              audioManager.unlock();
             }
           })
           .catch(() => {});
       } else if (this.ctx.state === 'running') {
         this.clearAutoplayGestureFallback();
-        if (
-          !this.transitionPaused &&
-          this.desiredTrack !== 'none' &&
-          this.activeTrack !== this.desiredTrack
-        ) {
-          this.startSequencer(this.desiredTrack, this.lastPlayedTrack === this.desiredTrack);
-        }
+        audioManager.unlock();
       }
     }
   }
@@ -867,30 +583,31 @@ class CourtroomAudioEngine {
       }
       this.activeVoiceSource = null;
     }
-    this.syncBgmBusGain();
+    if (mute) {
+      audioManager.stopStinger(0.03);
+    }
+    audioManager.setMuted(mute);
+    this.syncSfxBusGain();
+    this.persistAudioSettings();
+    if (!mute) {
+      this.unlock();
+    }
   }
 
   public toggleMute(): boolean {
-    this.muted = !this.muted;
-    if (this.muted && this.activeVoiceSource) {
-      try {
-        this.activeVoiceSource.stop();
-      } catch {
-        // Ignore already-stopped source
-      }
-      this.activeVoiceSource = null;
-    } else if (!this.muted) {
-      this.unlock();
+    const nextMuted = !this.muted;
+    this.setMuted(nextMuted);
+    if (!nextMuted) {
       this.playClick();
     }
-    this.syncBgmBusGain();
     return this.muted;
   }
 
   private getContext(): AudioContext | null {
-    if (this.muted) return null;
+    if (this.muted || this.sfxVolume <= 0.001) return null;
     if (!this.ctx) this.unlock();
     if (!this.ctx || this.ctx.state === 'suspended') return null;
+    this.ensureSfxNodes(this.ctx);
     return this.ctx;
   }
 
@@ -902,7 +619,7 @@ class CourtroomAudioEngine {
     peakHz: number,
     peakGain: number
   ): void {
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     if (!this.noiseBuffer) return;
 
     const src = ctx.createBufferSource();
@@ -922,7 +639,7 @@ class CourtroomAudioEngine {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.ensureSfxNodes(ctx));
     src.start(startTime);
     src.stop(startTime + durationSec + 0.02);
   }
@@ -979,7 +696,7 @@ class CourtroomAudioEngine {
     gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.045);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.ensureSfxNodes(ctx));
     osc.start(now);
     osc.stop(now + 0.048);
   }
@@ -998,7 +715,7 @@ class CourtroomAudioEngine {
       gain.gain.setValueAtTime(0.09, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       osc.start(t);
       osc.stop(t + 0.26);
     });
@@ -1016,7 +733,7 @@ class CourtroomAudioEngine {
     gain.gain.setValueAtTime(0.06, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.ensureSfxNodes(ctx));
     osc.start(now);
     osc.stop(now + 0.05);
   }
@@ -1024,7 +741,7 @@ class CourtroomAudioEngine {
   public playDeskSlam(): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     // Deep mahogany desk thump
@@ -1037,7 +754,7 @@ class CourtroomAudioEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.ensureSfxNodes(ctx));
     osc.start(now);
     osc.stop(now + 0.24);
 
@@ -1054,7 +771,7 @@ class CourtroomAudioEngine {
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
       src.connect(filter);
       filter.connect(nGain);
-      nGain.connect(ctx.destination);
+      nGain.connect(this.ensureSfxNodes(ctx));
       src.start(now);
       src.stop(now + 0.075);
     }
@@ -1074,7 +791,7 @@ class CourtroomAudioEngine {
       gain.gain.setValueAtTime(0.14, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       osc.start(t);
       osc.stop(t + 0.1);
     });
@@ -1083,7 +800,7 @@ class CourtroomAudioEngine {
   public playObjection(speaker: SpeakerId = 'alex', _mood: CharacterMood = 'shocked'): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     this.duckBgmForShout(0.72);
@@ -1103,7 +820,7 @@ class CourtroomAudioEngine {
     brassFilter.type = 'lowpass';
     brassFilter.frequency.setValueAtTime(4600, now + 0.02);
     brassFilter.frequency.exponentialRampToValueAtTime(1600, now + 0.62);
-    brassFilter.connect(ctx.destination);
+    brassFilter.connect(this.ensureSfxNodes(ctx));
 
     chord.forEach((freq, idx) => {
       [-7, 7].forEach((detune) => {
@@ -1127,7 +844,7 @@ class CourtroomAudioEngine {
   public playHoldIt(speaker: SpeakerId = 'alex', _mood: CharacterMood = 'confident'): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     this.duckBgmForShout(0.68);
@@ -1141,7 +858,7 @@ class CourtroomAudioEngine {
     brassFilter.type = 'lowpass';
     brassFilter.frequency.setValueAtTime(4500, now);
     brassFilter.frequency.exponentialRampToValueAtTime(1750, now + 0.48);
-    brassFilter.connect(ctx.destination);
+    brassFilter.connect(this.ensureSfxNodes(ctx));
 
     const hitPairs = isRival
       ? [
@@ -1177,7 +894,7 @@ class CourtroomAudioEngine {
   public playTakeThat(speaker: SpeakerId = 'alex', _mood: CharacterMood = 'shocked'): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     this.duckBgmForShout(0.75);
@@ -1190,7 +907,7 @@ class CourtroomAudioEngine {
     brassFilter.type = 'lowpass';
     brassFilter.frequency.setValueAtTime(5200, now);
     brassFilter.frequency.exponentialRampToValueAtTime(2100, now + 0.65);
-    brassFilter.connect(ctx.destination);
+    brassFilter.connect(this.ensureSfxNodes(ctx));
 
     const notes = [349.23, 523.25, 698.46, 880.0, 1046.5];
     notes.forEach((freq, i) => {
@@ -1226,7 +943,7 @@ class CourtroomAudioEngine {
       gain.gain.setValueAtTime(0.065, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       osc.start(now);
       osc.stop(now + 0.4);
     });
@@ -1235,7 +952,7 @@ class CourtroomAudioEngine {
   public playPenalty(): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     // 1. Low-end impact thud (life bar hit)
@@ -1247,7 +964,7 @@ class CourtroomAudioEngine {
     thudGain.gain.setValueAtTime(0.28, now);
     thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
     thudOsc.connect(thudGain);
-    thudGain.connect(ctx.destination);
+    thudGain.connect(this.ensureSfxNodes(ctx));
     thudOsc.start(now);
     thudOsc.stop(now + 0.26);
 
@@ -1265,7 +982,7 @@ class CourtroomAudioEngine {
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
       noiseSrc.connect(noiseFilter);
       noiseFilter.connect(noiseGain);
-      noiseGain.connect(ctx.destination);
+      noiseGain.connect(this.ensureSfxNodes(ctx));
       noiseSrc.start(now);
       noiseSrc.stop(now + 0.16);
     }
@@ -1275,7 +992,7 @@ class CourtroomAudioEngine {
     stingFilter.type = 'lowpass';
     stingFilter.frequency.setValueAtTime(1600, now);
     stingFilter.frequency.exponentialRampToValueAtTime(480, now + 0.52);
-    stingFilter.connect(ctx.destination);
+    stingFilter.connect(this.ensureSfxNodes(ctx));
 
     const steps = [
       { start: 0.03, f0: 233.08, f1: 218, dur: 0.17, peak: 0.11 },
@@ -1315,7 +1032,7 @@ class CourtroomAudioEngine {
       gain.gain.setValueAtTime(0.085, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       osc.start(t);
       osc.stop(t + 0.26);
     });
@@ -1335,7 +1052,7 @@ class CourtroomAudioEngine {
       gain.gain.setValueAtTime(0.065, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       osc.start(t);
       osc.stop(t + 0.09);
     });
@@ -1353,12 +1070,12 @@ class CourtroomAudioEngine {
     gain.gain.setValueAtTime(0.045, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.ensureSfxNodes(ctx));
     osc.start(now);
     osc.stop(now + 0.75);
   }
 
-  public playVerdictFanfare(): void {
+  private playSynthVerdictFanfare(): void {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -1372,10 +1089,23 @@ class CourtroomAudioEngine {
       gain.gain.setValueAtTime(0.1, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       osc.start(t);
       osc.stop(t + 0.58);
     });
+  }
+
+  public playVerdictFanfare(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    this.attachSharedContext(ctx);
+    void audioManager
+      .playStinger('victory_fanfare', { duckBgm: true, duckLevel: 0.16 })
+      .then((played) => {
+        if (!played && !this.muted && this.sfxVolume > 0.001) {
+          this.playSynthVerdictFanfare();
+        }
+      });
   }
 
   public playBumperWhoosh(isCrossExam = false): void {
@@ -1393,7 +1123,7 @@ class CourtroomAudioEngine {
       gain.gain.setValueAtTime(0.07, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       osc.start(t);
       osc.stop(t + 0.36);
     });
@@ -1402,7 +1132,7 @@ class CourtroomAudioEngine {
   public playVerdictLetterSlam(letterIndex: number, heavy = false): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     // Heavy iron/wood Ace Attorney stamp thud (extra sub-bass punch for wide "NOT" slab)
@@ -1415,7 +1145,7 @@ class CourtroomAudioEngine {
     gain.gain.setValueAtTime(heavy ? 0.34 : 0.28, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.22 : 0.19));
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.ensureSfxNodes(ctx));
     osc.start(now);
     osc.stop(now + (heavy ? 0.23 : 0.2));
 
@@ -1435,7 +1165,7 @@ class CourtroomAudioEngine {
       nGain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.07 : 0.055));
       src.connect(filter);
       filter.connect(nGain);
-      nGain.connect(ctx.destination);
+      nGain.connect(this.ensureSfxNodes(ctx));
       src.start(now);
       src.stop(now + (heavy ? 0.08 : 0.065));
     }
@@ -1444,7 +1174,7 @@ class CourtroomAudioEngine {
   public playVerdictSlash(isDefeat = false): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     // Razor anime slash noise sweep
@@ -1462,7 +1192,7 @@ class CourtroomAudioEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       src.start(now);
       src.stop(now + 0.26);
     }
@@ -1476,15 +1206,15 @@ class CourtroomAudioEngine {
     oGain.gain.setValueAtTime(0.08, now);
     oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
     osc.connect(oGain);
-    oGain.connect(ctx.destination);
+    oGain.connect(this.ensureSfxNodes(ctx));
     osc.start(now);
     osc.stop(now + 0.22);
   }
 
-  public playVerdictDefeatChord(): void {
+  private playSynthVerdictDefeatChord(): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     // Deep solemn timpani thud
@@ -1496,7 +1226,7 @@ class CourtroomAudioEngine {
     subGain.gain.setValueAtTime(0.28, now);
     subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
     sub.connect(subGain);
-    subGain.connect(ctx.destination);
+    subGain.connect(this.ensureSfxNodes(ctx));
     sub.start(now);
     sub.stop(now + 0.58);
 
@@ -1506,7 +1236,7 @@ class CourtroomAudioEngine {
     lp.type = 'lowpass';
     lp.frequency.setValueAtTime(620, now);
     lp.frequency.exponentialRampToValueAtTime(180, now + 1.05);
-    lp.connect(ctx.destination);
+    lp.connect(this.ensureSfxNodes(ctx));
 
     freqs.forEach((freq, i) => {
       const osc = ctx.createOscillator();
@@ -1524,10 +1254,23 @@ class CourtroomAudioEngine {
     });
   }
 
+  public playVerdictDefeatChord(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    this.attachSharedContext(ctx);
+    void audioManager
+      .playStinger('defeat_stinger', { duckBgm: true, duckLevel: 0.16 })
+      .then((played) => {
+        if (!played && !this.muted && this.sfxVolume > 0.001) {
+          this.playSynthVerdictDefeatChord();
+        }
+      });
+  }
+
   public playUpdateSlash(isTestimony = false): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     // Quick angled light-slash sweep
@@ -1545,7 +1288,7 @@ class CourtroomAudioEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       src.start(now);
       src.stop(now + 0.18);
     }
@@ -1561,7 +1304,7 @@ class CourtroomAudioEngine {
       gain.gain.setValueAtTime(0.09, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       osc.start(t);
       osc.stop(t + 0.28);
     });
@@ -1570,7 +1313,7 @@ class CourtroomAudioEngine {
   public playTitleCrestBloom(): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     // Soft rising anime aura whoosh as the golden shield crest blooms in
@@ -1582,7 +1325,7 @@ class CourtroomAudioEngine {
     lp.frequency.setValueAtTime(1400, now);
     lp.frequency.exponentialRampToValueAtTime(4200, now + 0.24);
     lp.frequency.exponentialRampToValueAtTime(1800, now + 0.56);
-    lp.connect(ctx.destination);
+    lp.connect(this.ensureSfxNodes(ctx));
 
     [293.66, 440.0, 587.33, 739.99].forEach((freq, idx) => {
       const t = now + idx * 0.032;
@@ -1604,7 +1347,7 @@ class CourtroomAudioEngine {
   public playTitleRibbonUnfurl(): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     // Crisp horizontal crimson-banner whip & snap whoosh
@@ -1624,7 +1367,7 @@ class CourtroomAudioEngine {
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
       src.connect(bp);
       bp.connect(nGain);
-      nGain.connect(ctx.destination);
+      nGain.connect(this.ensureSfxNodes(ctx));
       src.start(now + 0.085);
       src.stop(now + 0.185);
     }
@@ -1640,7 +1383,7 @@ class CourtroomAudioEngine {
       gain.gain.linearRampToValueAtTime(0.075, t + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.28);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       osc.start(t);
       osc.stop(t + 0.3);
     });
@@ -1649,7 +1392,7 @@ class CourtroomAudioEngine {
   public playTitleLogoSlash(): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     // Crisp high-velocity anime diagonal slash whoosh
@@ -1665,7 +1408,7 @@ class CourtroomAudioEngine {
     bladeGain.gain.linearRampToValueAtTime(0.075, now + 0.025);
     bladeGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.21);
     blade.connect(bladeGain);
-    bladeGain.connect(ctx.destination);
+    bladeGain.connect(this.ensureSfxNodes(ctx));
     blade.start(now);
     blade.stop(now + 0.23);
 
@@ -1679,7 +1422,7 @@ class CourtroomAudioEngine {
     glintGain.gain.linearRampToValueAtTime(0.035, now + 0.045);
     glintGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
     glint.connect(glintGain);
-    glintGain.connect(ctx.destination);
+    glintGain.connect(this.ensureSfxNodes(ctx));
     glint.start(now + 0.02);
     glint.stop(now + 0.24);
   }
@@ -1687,7 +1430,7 @@ class CourtroomAudioEngine {
   public playTitleLogoSlam(): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     // Briefly duck menu BGM so the courtroom impact hits cleanly
@@ -1702,7 +1445,7 @@ class CourtroomAudioEngine {
     subGain.gain.setValueAtTime(0.34, now);
     subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
     sub.connect(subGain);
-    subGain.connect(ctx.destination);
+    subGain.connect(this.ensureSfxNodes(ctx));
     sub.start(now);
     sub.stop(now + 0.28);
 
@@ -1719,7 +1462,7 @@ class CourtroomAudioEngine {
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
       src.connect(filter);
       filter.connect(nGain);
-      nGain.connect(ctx.destination);
+      nGain.connect(this.ensureSfxNodes(ctx));
       src.start(now);
       src.stop(now + 0.095);
     }
@@ -1729,7 +1472,7 @@ class CourtroomAudioEngine {
     lp.type = 'lowpass';
     lp.frequency.setValueAtTime(3400, now);
     lp.frequency.exponentialRampToValueAtTime(1250, now + 0.42);
-    lp.connect(ctx.destination);
+    lp.connect(this.ensureSfxNodes(ctx));
 
     [146.83, 220.0, 293.66].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
@@ -1750,7 +1493,7 @@ class CourtroomAudioEngine {
   public playTitleLogoGleam(compact = false): void {
     const ctx = this.getContext();
     if (!ctx) return;
-    this.ensureBgmNodes(ctx);
+    this.ensureSfxNodes(ctx);
     const now = ctx.currentTime;
 
     // Shimmering metallic gleam chime synced to the diagonal sheen sweep
@@ -1776,9 +1519,9 @@ class CourtroomAudioEngine {
       hGain.gain.exponentialRampToValueAtTime(0.0006, t + (compact ? 0.16 : 0.3));
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.ensureSfxNodes(ctx));
       harmonic.connect(hGain);
-      hGain.connect(ctx.destination);
+      hGain.connect(this.ensureSfxNodes(ctx));
 
       osc.start(t);
       osc.stop(t + (compact ? 0.26 : 0.5));
@@ -1799,7 +1542,7 @@ class CourtroomAudioEngine {
       nGain.gain.exponentialRampToValueAtTime(0.0006, now + 0.34);
       src.connect(hp);
       hp.connect(nGain);
-      nGain.connect(ctx.destination);
+      nGain.connect(this.ensureSfxNodes(ctx));
       src.start(now);
       src.stop(now + 0.36);
     }

@@ -1,3 +1,4 @@
+import { registerCaseExhibitModelBuilder } from '../components/three/buildExhibitModels';
 import type {
   CaseId,
   ChemicalAssay,
@@ -18,107 +19,77 @@ import type {
   ZoneId,
 } from '../types/game';
 import { ASSETS } from './assets';
-import {
-  ACTIVE_CASE_EVIDENCE_ITEMS,
-  CHEMICAL_ASSAYS,
-  CROSS_EXAMINATIONS,
-  EPILOGUE_DIALOGUE,
-  GCMS_PEAKS,
-  HEARING_LOBBY_DIALOGUE,
-  INVESTIGATION_EVIDENCE_ITEMS,
-  INVESTIGATION_ZONES,
-  MAYA_READY_FOR_HEARING_DIALOGUE,
-  MSDS_RECORDS,
-  PID_COMPONENTS,
-  PROLOGUE_DIALOGUE,
-  VERDICT_RULING_DIALOGUE,
-  buildEvidenceUpdateDialogue,
-  getCase01DismissalVerdict,
-  getDynamicNextStepHint,
-  getInvestigationReadiness,
-} from './caseData';
-import {
-  CASE_02_BENCH_ASSAYS,
-  CASE_02_CROSS_EXAMINATIONS,
-  CASE_02_EPILOGUE,
-  CASE_02_EVIDENCE_ITEMS,
-  CASE_02_FTIR_BANDS,
-  CASE_02_GCMS_PEAKS,
-  CASE_02_HEARING1_LOBBY,
-  CASE_02_HEARING2_LOBBY,
-  CASE_02_MID_DIALOGUE,
-  CASE_02_MSDS_RECORDS,
-  CASE_02_PID_COMPONENTS,
-  CASE_02_PROLOGUE,
-  CASE_02_READY_H1_DIALOGUE,
-  CASE_02_READY_H2_DIALOGUE,
-  CASE_02_ROOT_CAUSE_CHAIN,
-  CASE_02_VERDICT_RULING,
-  CASE_02_ZONES,
-  buildCase02EvidenceUpdateDialogue,
-  getCase02DismissalVerdict,
-  getCase02DynamicNextStepHint,
-  getCase02InvestigationReadiness,
-  isCase02ZoneUnlocked,
-} from './case02Data';
-import {
-  CASE_03_BENCH_ASSAYS,
-  CASE_03_CROSS_EXAMINATIONS,
-  CASE_03_EPILOGUE,
-  CASE_03_EVIDENCE_ITEMS,
-  CASE_03_FTIR_BANDS,
-  CASE_03_GCMS_PEAKS,
-  CASE_03_HEARING1_LOBBY,
-  CASE_03_HEARING2_LOBBY,
-  CASE_03_HEARING3_LOBBY,
-  CASE_03_MID_DIALOGUE_1_TO_2,
-  CASE_03_MID_DIALOGUE_2_TO_3,
-  CASE_03_MSDS_RECORDS,
-  CASE_03_PID_COMPONENTS,
-  CASE_03_PROLOGUE,
-  CASE_03_READY_H1_DIALOGUE,
-  CASE_03_READY_H2_DIALOGUE,
-  CASE_03_READY_H3_DIALOGUE,
-  CASE_03_ROOT_CAUSE_CHAIN,
-  CASE_03_VERDICT_RULING,
-  CASE_03_ZONES,
-  buildCase03EvidenceUpdateDialogue,
-  getCase03DismissalVerdict,
-  getCase03DynamicNextStepHint,
-  getCase03InvestigationReadiness,
-  isCase03ZoneUnlocked,
-} from './case03Data';
-import {
-  CASE_04_BENCH_ASSAYS,
-  CASE_04_CHEMICAL_DISCREPANCIES,
-  CASE_04_CROSS_EXAMINATIONS,
-  CASE_04_EPILOGUE,
-  CASE_04_EVIDENCE_ITEMS,
-  CASE_04_FTIR_BANDS,
-  CASE_04_GCMS_PEAKS,
-  CASE_04_HARDWARE_SPECIMENS,
-  CASE_04_HEARING1_LOBBY,
-  CASE_04_HEARING2_LOBBY,
-  CASE_04_HEARING3_LOBBY,
-  CASE_04_MID_DIALOGUE_1_TO_2,
-  CASE_04_MID_DIALOGUE_2_TO_3,
-  CASE_04_MSDS_RECORDS,
-  CASE_04_PHYSICAL_EVIDENCE_MATCHES,
-  CASE_04_PID_COMPONENTS,
-  CASE_04_PROLOGUE,
-  CASE_04_READY_H1_DIALOGUE,
-  CASE_04_READY_H2_DIALOGUE,
-  CASE_04_READY_H3_DIALOGUE,
-  CASE_04_ROOT_CAUSE_CHAIN,
-  CASE_04_VERDICT_RULING,
-  CASE_04_ZONES,
-  buildCase04EvidenceUpdateDialogue,
-  getCase04DismissalVerdict,
-  getCase04DynamicNextStepHint,
-  getCase04InvestigationReadiness,
-  isCase04ZoneUnlocked,
-  type Case04EvidenceUpdateEvent,
-} from './case04Data';
+import type { Case04EvidenceUpdateEvent } from './case04Data';
+
+export interface CaseSummary {
+  id: CaseId;
+  nextCaseId?: CaseId;
+  episodeNumber: string;
+  title: string;
+  subtitle: string;
+  facility: string;
+  incidentDate: string;
+  unitLabel: string;
+  initialZone: ZoneId;
+  hasTwoHearings: boolean;
+  hasThreeHearings?: boolean;
+}
+
+export const CASE_SUMMARIES: Record<CaseId, CaseSummary> = {
+  'case-01': {
+    id: 'case-01',
+    nextCaseId: 'case-02',
+    episodeNumber: 'Case 01',
+    title: 'Turnabout Blowout',
+    subtitle: 'Unit 204 Benzyl Chloride Polymerization Incident',
+    facility: 'Halcyon Specialty Chemicals · Plant 4',
+    incidentDate: 'December 18, 2023 · 02:14 AM',
+    unitLabel: 'Unit 204',
+    initialZone: 'reactor_bay',
+    hasTwoHearings: false,
+  },
+  'case-02': {
+    id: 'case-02',
+    nextCaseId: 'case-03',
+    episodeNumber: 'Case 02',
+    title: 'Turnabout Boil-Over',
+    subtitle: 'Fractionation Column T-410 Reboiler Rupture Incident',
+    facility: 'Meridian Petrochem · Fractionation Block T-410',
+    incidentDate: 'March 14, 2024 · 03:46 AM',
+    unitLabel: 'Column T-410',
+    initialZone: 'c2_tower_deck',
+    hasTwoHearings: true,
+  },
+  'case-03': {
+    id: 'case-03',
+    nextCaseId: 'case-04',
+    episodeNumber: 'Case 03',
+    title: 'Turnabout in the Mist',
+    subtitle: 'Scrubber Block G-300 Gas Release',
+    facility: 'Caledon Gas Recovery · Scrubber Block G-300',
+    incidentDate: 'June 08, 2024 · 01:30 AM',
+    unitLabel: 'Block G-300',
+    initialZone: 'c3_scrubber_deck',
+    hasTwoHearings: false,
+    hasThreeHearings: true,
+  },
+  'case-04': {
+    id: 'case-04',
+    episodeNumber: 'Case 04',
+    title: 'Farewell, My Alibi',
+    subtitle: 'Continuous Reactor CSTR-9 Excursion',
+    facility: 'Apex Elastomers · Polymerization Wing Nine',
+    incidentDate: 'September 22, 2024 · 11:58 PM',
+    unitLabel: 'Reactor CSTR-9',
+    initialZone: 'c4_polymer_deck',
+    hasTwoHearings: false,
+    hasThreeHearings: true,
+  },
+};
+
+export function getCaseSummary(caseId: CaseId = 'case-01'): CaseSummary {
+  return CASE_SUMMARIES[caseId] ?? CASE_SUMMARIES['case-01'];
+}
 
 export interface CaseReadiness {
   collectedCount: number;
@@ -143,6 +114,16 @@ export interface MidDialogueCurtainConfig {
   dismissalTag: string;
   dismissalTitle: string;
   phaseStartTag: string;
+}
+
+export interface CaseTutorialScripts {
+  investigation?: DialogueLine[];
+  forensicLab?: DialogueLine[];
+  gcmsIntro?: DialogueLine[];
+  courtroom?: DialogueLine[];
+  ftirIntro?: DialogueLine[];
+  workbenchPhysicalIntro?: DialogueLine[];
+  workbenchChemicalIntro?: DialogueLine[];
 }
 
 export interface CaseDefinition {
@@ -179,6 +160,8 @@ export interface CaseDefinition {
   hasThreeHearings?: boolean;
   winningVerdictStamp?: 'GUILTY' | 'NOT_GUILTY';
   verdictSummaryHeadline?: string;
+  enableInlineBenchAssays?: boolean;
+  tutorials?: CaseTutorialScripts;
   profileOrder: SpeakerId[];
   evidenceItems: EvidenceItem[];
   zones: InvestigationZone[];
@@ -210,6 +193,11 @@ export interface CaseDefinition {
   buildEvidenceUpdateDialogue: (
     event: Case04EvidenceUpdateEvent,
     nextProgress: SavedProgress
+  ) => DialogueLine[];
+  resolveZoneEntryDialogue?: (zone: InvestigationZone, progress: SavedProgress) => DialogueLine[];
+  resolveTalkTopicDialogue?: (
+    topic: { id: string; dialogue: DialogueLine[] },
+    progress: SavedProgress
   ) => DialogueLine[];
 }
 
@@ -272,416 +260,558 @@ const CASE_04_PHASE3_EXHIBIT_IDS = [
   'c4_ev_coercion_note',
 ];
 
-const CASE_01_DEFINITION: CaseDefinition = {
-  id: 'case-01',
-  nextCaseId: 'case-02',
-  episodeNumber: 'Case 01',
-  title: 'Turnabout Blowout',
-  subtitle: 'Unit 204 Benzyl Chloride Polymerization Incident',
-  facility: 'Halcyon Specialty Chemicals · Plant 4',
-  incidentDate: 'December 18, 2023 · 02:14 AM',
-  unitLabel: 'Unit 204',
-  pidDrawingCode: 'P&ID DWG-204-REV4 · BATCH REACTOR R-204',
-  pidShiftLabel: 'DEC 18, 2023 · 02:14 AM',
-  gcmsSampleCode: 'Sample #204-B',
-  gcmsSpecLabel: 'Spec Lot #88',
-  gcmsTitle: 'GC-MS Analyzer · Sample #204-B vs. Spec Lot #88',
-  gcmsEvidenceId: 'ev_gcms_report',
-  pidEvidenceId: 'ev_pid_blueprint',
-  prologueBackdrop: ASSETS.reactorBg,
-  midDialogueBackdrop: ASSETS.courthouseCorridorBg,
-  prologueExitCurtain: {
-    tag: 'DECEMBER 18, 2023 · 06:20 AM',
-    title: 'Unit 204 — Reactor R-204 Bay',
-  },
-  verdictCurtainTag: 'DECEMBER 18, 2023 · 11:10 AM · FINAL RULING',
-  hearingSessions: {
-    1: {
-      startIndex: 0,
-      curtainTag: 'DECEMBER 18, 2023 · 09:40 AM',
-      curtainTitle: 'Chemical Safety Board — Courthouse Lobby',
-      guaranteedExhibitIds: INVESTIGATION_EVIDENCE_ITEMS.map((e) => e.id),
-      lobbyLabel: 'CSB Safety Hearing · Opening',
-    },
-  },
-  initialZone: 'reactor_bay',
-  hasTwoHearings: false,
-  profileOrder: ['alex', 'maya', 'sterling', 'vance', 'rostova'],
-  evidenceItems: ACTIVE_CASE_EVIDENCE_ITEMS,
-  zones: INVESTIGATION_ZONES,
-  gcmsPeaks: GCMS_PEAKS,
-  msdsRecords: MSDS_RECORDS,
-  pidComponents: PID_COMPONENTS,
-  benchAssays: CHEMICAL_ASSAYS,
-  ftirBands: [],
-  prologueDialogue: PROLOGUE_DIALOGUE,
-  readyForHearing1Dialogue: MAYA_READY_FOR_HEARING_DIALOGUE,
-  hearing1LobbyDialogue: HEARING_LOBBY_DIALOGUE,
-  crossExaminations: CROSS_EXAMINATIONS,
-  verdictRulingDialogue: VERDICT_RULING_DIALOGUE,
-  epilogueDialogue: EPILOGUE_DIALOGUE,
-  rootCauseChain: [
-    {
-      step: '01. Cooling Starvation (Control Room B & P&ID)',
-      detail:
-        'Shift Operator Marcus Vance engaged manual override OVR-V204B (throttling Valve V-204B to 12%) and cracked Bypass Valve V-207 to silence water hammer, starving Reactor R-204 during a 14-minute DCS logging gap.',
-    },
-    {
-      step: '02. Expired Feedstock & Unstabilized Runaway (Vial #204-B, GC-MS & MSDS)',
-      detail:
-        'Dr. Elena Rostova charged expired Lot #84 Benzyl Chloride (concealed under a sliced Lot #88 seal) with settled poly-benzyl polymer tar. GC-MS confirmed 2.88% wt Benzyl Alcohol from water contamination, a 14.80% wt chlorinated runaway polymer spike (RT 8.42 min · m/z 125/127), and depleted 0.02% wt BHT stabilizer (RT 11.65 min), violating Benzyl Chloride MSDS Section 10 (> 145 °C onset).',
-    },
-    {
-      step: '03. Sabotaged Emergency Relief & Compliance Forgery (Safety Report & RD-204)',
-      detail:
-        'Management installed an over-rated 320 psi Rupture Disc RD-204 behind a closed spectacle blind (above the 185 psi max safe pressure), scrubbed the BHT certification decimal, buried OSHA Citation #PSM-204-9, and backdated the EPA spill report by 3 hours.',
-    },
-  ],
-  isZoneUnlocked: () => true,
-  getReadiness: (progress) => {
-    const r = getInvestigationReadiness(progress);
-    return {
-      collectedCount: r.collectedCount,
-      totalExhibits: r.totalExhibits,
-      allCluesFound: r.allCluesFound,
-      gcmsChecked: r.gcmsChecked,
-      msdsChecked: r.msdsChecked,
-      assaysChecked: true,
-      ftirChecked: true,
-      isReadyForHearing: r.isReadyForHearing,
-    };
-  },
-  getDynamicHint: getDynamicNextStepHint,
-  getDismissalVerdict: getCase01DismissalVerdict,
-  buildEvidenceUpdateDialogue: (event, nextProgress) => {
-    if (
-      event.kind === 'clue' ||
-      event.kind === 'gcms_sweep' ||
-      event.kind === 'gcms_peak_flag' ||
-      event.kind === 'msds_link'
-    ) {
-      return buildEvidenceUpdateDialogue(event, nextProgress);
-    }
-    return [];
-  },
-};
+async function loadCase01Definition(): Promise<CaseDefinition> {
+  const [data, models] = await Promise.all([
+    import('./caseData'),
+    import('../components/three/case01Models'),
+  ]);
+  registerCaseExhibitModelBuilder('case-01', models.buildCase01ExhibitModel);
 
-const CASE_02_DEFINITION: CaseDefinition = {
-  id: 'case-02',
-  nextCaseId: 'case-03',
-  episodeNumber: 'Case 02',
-  title: 'Turnabout Boil-Over',
-  subtitle: 'Fractionation Column T-410 Reboiler Rupture Incident',
-  facility: 'Meridian Petrochem · Fractionation Block T-410',
-  incidentDate: 'March 14, 2024 · 03:46 AM',
-  unitLabel: 'Column T-410',
-  pidDrawingCode: 'P&ID DWG-T410-REV2 · FRACTIONATION COLUMN T-410 & E-410B',
-  pidShiftLabel: 'MAR 14, 2024 · 03:46 AM',
-  gcmsSampleCode: 'Catch Basin 05:45 AM',
-  gcmsSpecLabel: 'Clean Heavy Naphtha',
-  gcmsTitle: 'GC-MS Analyzer · Surface Catch-Basin Sample (05:45 AM)',
-  benchSampleLabel: 'Reboiler Sump Vial #E410-S',
-  benchSpecLabel: 'Dry Heavy Naphtha Control',
-  ftirSampleLabel: 'Sump Vial #E410-S & TI-410B Scrape',
-  ftirRefLabel: 'Clean Naphtha Ref',
-  gcmsEvidenceId: 'c2_ev_surface_gcms',
-  pidEvidenceId: 'c2_ev_pid',
-  vialEvidenceId: 'c2_ev_sump_vial',
-  prologueBackdrop: ASSETS.meridianTowerDeckBg,
-  midDialogueBackdrop: ASSETS.courthouseCorridorBg,
-  prologueExitCurtain: {
-    tag: 'MARCH 14, 2024 · 06:15 AM',
-    title: 'Column T-410 — Tower Deck',
-  },
-  verdictCurtainTag: 'MARCH 15, 2024 · 04:10 PM · FINAL RULING',
-  hearingSessions: {
-    1: {
-      startIndex: 0,
-      curtainTag: 'MARCH 14, 2024 · 11:00 AM',
-      curtainTitle: 'CSB Safety Hearing',
-      guaranteedExhibitIds: CASE_02_PHASE1_EXHIBIT_IDS,
-      lobbyLabel: 'CSB Safety Hearing · Opening',
+  return {
+    ...CASE_SUMMARIES['case-01'],
+    pidDrawingCode: 'P&ID DWG-204-REV4 · BATCH REACTOR R-204',
+    pidShiftLabel: 'DEC 18, 2023 · 02:14 AM',
+    gcmsSampleCode: 'Sample #204-B',
+    gcmsSpecLabel: 'Spec Lot #88',
+    gcmsTitle: 'GC-MS Analyzer · Sample #204-B vs. Spec Lot #88',
+    gcmsEvidenceId: 'ev_gcms_report',
+    pidEvidenceId: 'ev_pid_blueprint',
+    prologueBackdrop: ASSETS.reactorBg,
+    midDialogueBackdrop: ASSETS.courthouseCorridorBg,
+    prologueExitCurtain: {
+      tag: 'DECEMBER 18, 2023 · 06:20 AM',
+      title: 'Unit 204 — Reactor R-204 Bay',
     },
-    2: {
-      startIndex: 3,
-      curtainTag: 'MARCH 15, 2024 · 09:00 AM',
-      curtainTitle: 'CSB Safety Hearing — Reconvened',
-      guaranteedExhibitIds: CASE_02_PHASE2_EXHIBIT_IDS,
-      lobbyLabel: 'CSB Safety Hearing · Reconvened',
+    verdictCurtainTag: 'DECEMBER 18, 2023 · 11:10 AM · FINAL RULING',
+    hearingSessions: {
+      1: {
+        startIndex: 0,
+        curtainTag: 'DECEMBER 18, 2023 · 09:40 AM',
+        curtainTitle: 'Chemical Safety Board — Courthouse Lobby',
+        guaranteedExhibitIds: data.INVESTIGATION_EVIDENCE_ITEMS.map((e) => e.id),
+        lobbyLabel: 'CSB Safety Hearing · Opening',
+      },
     },
-  },
-  midDialogueCurtains: {
-    2: {
-      dismissalTag: 'MARCH 14, 2024 · 02:15 PM · HEARING RECESSED',
-      dismissalTitle: 'Courthouse Corridor — 24-Hour Recess Warrant',
-      phaseStartTag: 'MARCH 14, 2024 · 07:45 PM · THERMAL LOCKOUT LIFTED',
+    hasTwoHearings: false,
+    enableInlineBenchAssays: data.CASE_01_FEATURES.enableBenchAssays,
+    tutorials: {
+      investigation: data.MAYA_INVESTIGATION_TUTORIAL,
+      forensicLab: data.MAYA_FORENSIC_LAB_TUTORIAL,
+      gcmsIntro: data.MAYA_GCMS_INTRO_DIALOGUE,
+      courtroom: data.MAYA_COURTROOM_TUTORIAL,
     },
-  },
-  initialZone: 'c2_tower_deck',
-  phase2InitialZone: 'c2_reboiler_sump',
-  hasTwoHearings: true,
-  profileOrder: ['alex', 'maya', 'sterling', 'okafor', 'kovacs', 'hale', 'shaw'],
-  evidenceItems: CASE_02_EVIDENCE_ITEMS,
-  zones: CASE_02_ZONES,
-  gcmsPeaks: CASE_02_GCMS_PEAKS,
-  msdsRecords: CASE_02_MSDS_RECORDS,
-  pidComponents: CASE_02_PID_COMPONENTS,
-  benchAssays: CASE_02_BENCH_ASSAYS,
-  ftirBands: CASE_02_FTIR_BANDS,
-  prologueDialogue: CASE_02_PROLOGUE,
-  readyForHearing1Dialogue: CASE_02_READY_H1_DIALOGUE,
-  readyForHearing2Dialogue: CASE_02_READY_H2_DIALOGUE,
-  hearing1LobbyDialogue: CASE_02_HEARING1_LOBBY,
-  hearing2LobbyDialogue: CASE_02_HEARING2_LOBBY,
-  midDialogue: CASE_02_MID_DIALOGUE,
-  crossExaminations: CASE_02_CROSS_EXAMINATIONS,
-  verdictRulingDialogue: CASE_02_VERDICT_RULING,
-  epilogueDialogue: CASE_02_EPILOGUE,
-  rootCauseChain: CASE_02_ROOT_CAUSE_CHAIN,
-  isZoneUnlocked: isCase02ZoneUnlocked,
-  getReadiness: getCase02InvestigationReadiness,
-  getDynamicHint: getCase02DynamicNextStepHint,
-  getDismissalVerdict: getCase02DismissalVerdict,
-  buildEvidenceUpdateDialogue: (event, nextProgress) => {
-    if (
-      event.kind === 'workbench_hardware' ||
-      event.kind === 'workbench_overlay' ||
-      event.kind === 'workbench_discrepancy'
-    ) {
+    profileOrder: ['alex', 'maya', 'sterling', 'vance', 'rostova'],
+    evidenceItems: data.ACTIVE_CASE_EVIDENCE_ITEMS,
+    zones: data.INVESTIGATION_ZONES,
+    gcmsPeaks: data.GCMS_PEAKS,
+    msdsRecords: data.MSDS_RECORDS,
+    pidComponents: data.PID_COMPONENTS,
+    benchAssays: data.CHEMICAL_ASSAYS,
+    ftirBands: [],
+    prologueDialogue: data.PROLOGUE_DIALOGUE,
+    readyForHearing1Dialogue: data.MAYA_READY_FOR_HEARING_DIALOGUE,
+    hearing1LobbyDialogue: data.HEARING_LOBBY_DIALOGUE,
+    crossExaminations: data.CROSS_EXAMINATIONS,
+    verdictRulingDialogue: data.VERDICT_RULING_DIALOGUE,
+    epilogueDialogue: data.EPILOGUE_DIALOGUE,
+    rootCauseChain: [
+      {
+        step: '01. Cooling Starvation (Control Room B & P&ID)',
+        detail:
+          'Shift Operator Marcus Vance engaged manual override OVR-V204B (throttling Valve V-204B to 12%) and cracked Bypass Valve V-207 to silence water hammer, starving Reactor R-204 during a 14-minute DCS logging gap.',
+      },
+      {
+        step: '02. Expired Feedstock & Unstabilized Runaway (Vial #204-B, GC-MS & MSDS)',
+        detail:
+          'Dr. Elena Rostova charged expired Lot #84 Benzyl Chloride (concealed under a sliced Lot #88 seal) with settled poly-benzyl polymer tar. GC-MS confirmed 2.88% wt Benzyl Alcohol from water contamination, a 14.80% wt chlorinated runaway polymer spike (RT 8.42 min · m/z 125/127), and depleted 0.02% wt BHT stabilizer (RT 11.65 min), violating Benzyl Chloride MSDS Section 10 (> 145 °C onset).',
+      },
+      {
+        step: '03. Sabotaged Emergency Relief & Compliance Forgery (Safety Report & RD-204)',
+        detail:
+          'Management installed an over-rated 320 psi Rupture Disc RD-204 behind a closed spectacle blind (above the 185 psi max safe pressure), scrubbed the BHT certification decimal, buried OSHA Citation #PSM-204-9, and backdated the EPA spill report by 3 hours.',
+      },
+    ],
+    isZoneUnlocked: () => true,
+    getReadiness: (progress) => {
+      const r = data.getInvestigationReadiness(progress);
+      return {
+        collectedCount: r.collectedCount,
+        totalExhibits: r.totalExhibits,
+        allCluesFound: r.allCluesFound,
+        gcmsChecked: r.gcmsChecked,
+        msdsChecked: r.msdsChecked,
+        assaysChecked: true,
+        ftirChecked: true,
+        isReadyForHearing: r.isReadyForHearing,
+      };
+    },
+    getDynamicHint: data.getDynamicNextStepHint,
+    getDismissalVerdict: data.getCase01DismissalVerdict,
+    buildEvidenceUpdateDialogue: (event, nextProgress) => {
+      if (
+        event.kind === 'clue' ||
+        event.kind === 'gcms_sweep' ||
+        event.kind === 'gcms_peak_flag' ||
+        event.kind === 'msds_link'
+      ) {
+        return data.buildEvidenceUpdateDialogue(event, nextProgress);
+      }
       return [];
-    }
-    return buildCase02EvidenceUpdateDialogue(event, nextProgress);
-  },
-};
+    },
+    resolveZoneEntryDialogue: data.resolveZoneEntryDialogue,
+    resolveTalkTopicDialogue: data.resolveTalkTopicDialogue,
+  };
+}
 
-const CASE_03_DEFINITION: CaseDefinition = {
-  id: 'case-03',
-  nextCaseId: 'case-04',
-  episodeNumber: 'Case 03',
-  title: 'Turnabout in the Mist',
-  subtitle: 'Scrubber Block G-300 Gas Release',
-  facility: 'Caledon Gas Recovery · Scrubber Block G-300',
-  incidentDate: 'June 08, 2024 · 01:30 AM',
-  unitLabel: 'Block G-300',
-  pidDrawingCode: 'P&ID DWG-G300-REV1 · SCRUBBER BLOCK G-300 & TOWER T-305',
-  pidShiftLabel: 'JUN 08, 2024 · 01:30 AM',
-  gcmsSampleCode: 'Stack FL-300 Morning',
-  gcmsSpecLabel: 'Clean Scrubbed Gas',
-  gcmsTitle: 'GC-MS Analyzer · Stack FL-300 Discharge Sample',
-  benchSampleLabel: 'Caustic Sump Bottle #G3-02',
-  benchSpecLabel: 'Fresh Caustic Wash Control',
-  ftirSampleLabel: 'Caustic Sump Bottle #G3-02',
-  ftirRefLabel: 'Fresh Caustic Wash Ref',
-  gcmsEvidenceId: 'c3_ev_lab_dossier',
-  pidEvidenceId: 'c3_ev_pid',
-  vialEvidenceId: 'c3_ev_caustic_vial',
-  prologueBackdrop: ASSETS.caledonScrubberDeckBg,
-  midDialogueBackdrop: ASSETS.courthouseCorridorBg,
-  prologueExitCurtain: {
-    tag: 'JUNE 08, 2024 · 06:30 AM',
-    title: 'Scrubber Block G-300 — Deck & Gatehouse',
-  },
-  verdictCurtainTag: 'JUNE 08, 2024 · 07:45 PM · FINAL RULING',
-  hearingSessions: {
-    1: {
-      startIndex: 0,
-      curtainTag: 'JUNE 08, 2024 · 09:05 AM',
-      curtainTitle: 'CSB Safety Hearing — Session 1',
-      guaranteedExhibitIds: CASE_03_PHASE1_EXHIBIT_IDS,
-      lobbyLabel: 'CSB Safety Hearing · Session 1',
-    },
-    2: {
-      startIndex: 2,
-      curtainTag: 'JUNE 08, 2024 · 01:45 PM',
-      curtainTitle: 'CSB Safety Hearing — Session 2',
-      guaranteedExhibitIds: CASE_03_PHASE2_EXHIBIT_IDS,
-      lobbyLabel: 'CSB Safety Hearing · Session 2',
-    },
-    3: {
-      startIndex: 5,
-      curtainTag: 'JUNE 08, 2024 · 06:15 PM',
-      curtainTitle: 'CSB Safety Hearing — Session 3',
-      guaranteedExhibitIds: CASE_03_PHASE3_EXHIBIT_IDS,
-      lobbyLabel: 'CSB Safety Hearing · Session 3',
-    },
-  },
-  midDialogueCurtains: {
-    2: {
-      dismissalTag: 'JUNE 08, 2024 · 11:20 AM · SESSION 1 RECESSED',
-      dismissalTitle: 'Courthouse Corridor — Lower Deck Access',
-      phaseStartTag: 'JUNE 08, 2024 · 11:45 AM · LOWER DECK OPEN',
-    },
-    3: {
-      dismissalTag: 'JUNE 08, 2024 · 04:10 PM · SESSION 2 RECESSED',
-      dismissalTitle: 'Courthouse Corridor — Annex Warrant',
-      phaseStartTag: 'JUNE 08, 2024 · 04:30 PM · WARRANT GRANTED',
-    },
-  },
-  initialZone: 'c3_scrubber_deck',
-  phase2InitialZone: 'c3_caustic_sump',
-  phase3InitialZone: 'c3_director_annex',
-  hasTwoHearings: true,
-  hasThreeHearings: true,
-  profileOrder: [
-    'alex',
-    'maya',
-    'sterling',
-    'delgado',
-    'brooks',
-    'nair',
-    'sato',
-    'mercer',
-    'lindholm',
-  ],
-  evidenceItems: CASE_03_EVIDENCE_ITEMS,
-  zones: CASE_03_ZONES,
-  gcmsPeaks: CASE_03_GCMS_PEAKS,
-  msdsRecords: CASE_03_MSDS_RECORDS,
-  pidComponents: CASE_03_PID_COMPONENTS,
-  benchAssays: CASE_03_BENCH_ASSAYS,
-  ftirBands: CASE_03_FTIR_BANDS,
-  prologueDialogue: CASE_03_PROLOGUE,
-  readyForHearing1Dialogue: CASE_03_READY_H1_DIALOGUE,
-  readyForHearing2Dialogue: CASE_03_READY_H2_DIALOGUE,
-  readyForHearing3Dialogue: CASE_03_READY_H3_DIALOGUE,
-  hearing1LobbyDialogue: CASE_03_HEARING1_LOBBY,
-  hearing2LobbyDialogue: CASE_03_HEARING2_LOBBY,
-  hearing3LobbyDialogue: CASE_03_HEARING3_LOBBY,
-  midDialogue: CASE_03_MID_DIALOGUE_1_TO_2,
-  midDialogue2: CASE_03_MID_DIALOGUE_2_TO_3,
-  crossExaminations: CASE_03_CROSS_EXAMINATIONS,
-  verdictRulingDialogue: CASE_03_VERDICT_RULING,
-  epilogueDialogue: CASE_03_EPILOGUE,
-  rootCauseChain: CASE_03_ROOT_CAUSE_CHAIN,
-  isZoneUnlocked: isCase03ZoneUnlocked,
-  getReadiness: getCase03InvestigationReadiness,
-  getDynamicHint: getCase03DynamicNextStepHint,
-  getDismissalVerdict: getCase03DismissalVerdict,
-  buildEvidenceUpdateDialogue: (event, nextProgress) => {
-    if (
-      event.kind === 'workbench_hardware' ||
-      event.kind === 'workbench_overlay' ||
-      event.kind === 'workbench_discrepancy'
-    ) {
-      return [];
-    }
-    return buildCase03EvidenceUpdateDialogue(event, nextProgress);
-  },
-};
+async function loadCase02Definition(): Promise<CaseDefinition> {
+  const [data, models] = await Promise.all([
+    import('./case02Data'),
+    import('../components/three/case02Models'),
+  ]);
+  registerCaseExhibitModelBuilder('case-02', models.buildCase02ExhibitModel);
 
-const CASE_04_DEFINITION: CaseDefinition = {
-  id: 'case-04',
-  episodeNumber: 'Case 04',
-  title: 'Farewell, My Alibi',
-  subtitle: 'Continuous Reactor CSTR-9 Excursion',
-  facility: 'Apex Elastomers · Polymerization Wing Nine',
-  incidentDate: 'September 22, 2024 · 11:58 PM',
-  unitLabel: 'Reactor CSTR-9',
-  pidDrawingCode: 'P&ID DWG-CSTR9-REV3 · POLYMERIZATION TRAIN CSTR-9',
-  pidShiftLabel: 'SEP 22, 2024 · 11:58 PM',
-  gcmsSampleCode: 'Batch #P9-2209',
-  gcmsSpecLabel: 'Clean Styrene Spec',
-  gcmsTitle: 'GC-MS Analyzer · Batch #P9-2209 vs. Clean Styrene',
-  benchSampleLabel: 'Styrene Feed Vial #P9-2209',
-  benchSpecLabel: 'Clean Inhibited Styrene Spec',
-  ftirSampleLabel: 'Styrene Feed Vial #P9-2209',
-  ftirRefLabel: 'Clean Styrene Ref',
-  gcmsEvidenceId: 'c4_ev_qa_report',
-  pidEvidenceId: 'c4_ev_pid',
-  vialEvidenceId: 'c4_ev_styrene_vial',
-  prologueBackdrop: ASSETS.c4PolymerDeckBg,
-  midDialogueBackdrop: ASSETS.courthouseCorridorBg,
-  prologueExitCurtain: {
-    tag: 'SEPTEMBER 23, 2024 · 06:50 AM',
-    title: 'Reactor CSTR-9 — Polymerization Deck',
-  },
-  verdictCurtainTag: 'SEPTEMBER 23, 2024 · 05:55 PM · FINAL RULING',
-  hearingSessions: {
-    1: {
-      startIndex: 0,
-      curtainTag: 'SEPTEMBER 23, 2024 · 09:00 AM',
-      curtainTitle: 'CSB Safety Hearing — Session 1',
-      guaranteedExhibitIds: CASE_04_PHASE1_EXHIBIT_IDS,
-      lobbyLabel: 'CSB Safety Hearing · Session 1',
+  return {
+    ...CASE_SUMMARIES['case-02'],
+    pidDrawingCode: 'P&ID DWG-T410-REV2 · FRACTIONATION COLUMN T-410 & E-410B',
+    pidShiftLabel: 'MAR 14, 2024 · 03:46 AM',
+    gcmsSampleCode: 'Catch Basin 05:45 AM',
+    gcmsSpecLabel: 'Clean Heavy Naphtha',
+    gcmsTitle: 'GC-MS Analyzer · Surface Catch-Basin Sample (05:45 AM)',
+    benchSampleLabel: 'Reboiler Sump Vial #E410-S',
+    benchSpecLabel: 'Dry Heavy Naphtha Control',
+    ftirSampleLabel: 'Sump Vial #E410-S & TI-410B Scrape',
+    ftirRefLabel: 'Clean Naphtha Ref',
+    gcmsEvidenceId: 'c2_ev_surface_gcms',
+    pidEvidenceId: 'c2_ev_pid',
+    vialEvidenceId: 'c2_ev_sump_vial',
+    prologueBackdrop: ASSETS.meridianTowerDeckBg,
+    midDialogueBackdrop: ASSETS.courthouseCorridorBg,
+    prologueExitCurtain: {
+      tag: 'MARCH 14, 2024 · 06:15 AM',
+      title: 'Column T-410 — Tower Deck',
     },
-    2: {
-      startIndex: 3,
-      curtainTag: 'SEPTEMBER 23, 2024 · 01:30 PM',
-      curtainTitle: 'CSB Safety Hearing — Session 2',
-      guaranteedExhibitIds: CASE_04_PHASE2_EXHIBIT_IDS,
-      lobbyLabel: 'CSB Safety Hearing · Session 2',
+    verdictCurtainTag: 'MARCH 15, 2024 · 04:10 PM · FINAL RULING',
+    hearingSessions: {
+      1: {
+        startIndex: 0,
+        curtainTag: 'MARCH 14, 2024 · 11:00 AM',
+        curtainTitle: 'CSB Safety Hearing',
+        guaranteedExhibitIds: CASE_02_PHASE1_EXHIBIT_IDS,
+        lobbyLabel: 'CSB Safety Hearing · Opening',
+      },
+      2: {
+        startIndex: 3,
+        curtainTag: 'MARCH 15, 2024 · 09:00 AM',
+        curtainTitle: 'CSB Safety Hearing — Reconvened',
+        guaranteedExhibitIds: CASE_02_PHASE2_EXHIBIT_IDS,
+        lobbyLabel: 'CSB Safety Hearing · Reconvened',
+      },
     },
-    3: {
-      startIndex: 6,
-      curtainTag: 'SEPTEMBER 23, 2024 · 04:30 PM',
-      curtainTitle: 'CSB Safety Hearing — Session 3',
-      guaranteedExhibitIds: CASE_04_PHASE3_EXHIBIT_IDS,
-      lobbyLabel: 'CSB Safety Hearing · Session 3',
+    midDialogueCurtains: {
+      2: {
+        dismissalTag: 'MARCH 14, 2024 · 02:15 PM · HEARING RECESSED',
+        dismissalTitle: 'Courthouse Corridor — 24-Hour Recess Warrant',
+        phaseStartTag: 'MARCH 14, 2024 · 07:45 PM · THERMAL LOCKOUT LIFTED',
+      },
     },
-  },
-  midDialogueCurtains: {
-    2: {
-      dismissalTag: 'SEPTEMBER 23, 2024 · 11:45 AM · SESSION 1 RECESSED',
-      dismissalTitle: 'Courthouse Corridor — Polymer Lab & Vault Access',
-      phaseStartTag: 'SEPTEMBER 23, 2024 · 12:10 PM · LAB WARRANT GRANTED',
+    phase2InitialZone: 'c2_reboiler_sump',
+    hasTwoHearings: true,
+    tutorials: {
+      ftirIntro: data.MAYA_FTIR_INTRO_DIALOGUE,
     },
-    3: {
-      dismissalTag: 'SEPTEMBER 23, 2024 · 03:05 PM · SESSION 2 ADJOURNED',
-      dismissalTitle: 'Courthouse Corridor — Witness Subpoena & Quench Warrant',
-      phaseStartTag: 'SEPTEMBER 23, 2024 · 03:20 PM · QUENCH BAY UNSEALED',
+    profileOrder: ['alex', 'maya', 'sterling', 'okafor', 'kovacs', 'hale', 'shaw'],
+    evidenceItems: data.CASE_02_EVIDENCE_ITEMS,
+    zones: data.CASE_02_ZONES,
+    gcmsPeaks: data.CASE_02_GCMS_PEAKS,
+    msdsRecords: data.CASE_02_MSDS_RECORDS,
+    pidComponents: data.CASE_02_PID_COMPONENTS,
+    benchAssays: data.CASE_02_BENCH_ASSAYS,
+    ftirBands: data.CASE_02_FTIR_BANDS,
+    prologueDialogue: data.CASE_02_PROLOGUE,
+    readyForHearing1Dialogue: data.CASE_02_READY_H1_DIALOGUE,
+    readyForHearing2Dialogue: data.CASE_02_READY_H2_DIALOGUE,
+    hearing1LobbyDialogue: data.CASE_02_HEARING1_LOBBY,
+    hearing2LobbyDialogue: data.CASE_02_HEARING2_LOBBY,
+    midDialogue: data.CASE_02_MID_DIALOGUE,
+    crossExaminations: data.CASE_02_CROSS_EXAMINATIONS,
+    verdictRulingDialogue: data.CASE_02_VERDICT_RULING,
+    epilogueDialogue: data.CASE_02_EPILOGUE,
+    rootCauseChain: data.CASE_02_ROOT_CAUSE_CHAIN,
+    isZoneUnlocked: data.isCase02ZoneUnlocked,
+    getReadiness: data.getCase02InvestigationReadiness,
+    getDynamicHint: data.getCase02DynamicNextStepHint,
+    getDismissalVerdict: data.getCase02DismissalVerdict,
+    buildEvidenceUpdateDialogue: (event, nextProgress) => {
+      if (
+        event.kind === 'workbench_hardware' ||
+        event.kind === 'workbench_overlay' ||
+        event.kind === 'workbench_discrepancy'
+      ) {
+        return [];
+      }
+      return data.buildCase02EvidenceUpdateDialogue(event, nextProgress);
     },
-  },
-  initialZone: 'c4_polymer_deck',
-  phase2InitialZone: 'c4_polymer_lab',
-  phase3InitialZone: 'c4_quench_bay',
-  hasTwoHearings: true,
-  hasThreeHearings: true,
-  winningVerdictStamp: 'NOT_GUILTY',
-  verdictSummaryHeadline: 'Leo Alvarez Cleared — Not Guilty (True Coercer Still Unknown)',
-  profileOrder: [
-    'alex',
-    'maya',
-    'sterling',
-    'alvarez',
-    'takahashi',
-    'castellanos',
-    'lindqvist',
-    'gallagher',
-  ],
-  evidenceItems: CASE_04_EVIDENCE_ITEMS,
-  zones: CASE_04_ZONES,
-  gcmsPeaks: CASE_04_GCMS_PEAKS,
-  msdsRecords: CASE_04_MSDS_RECORDS,
-  pidComponents: CASE_04_PID_COMPONENTS,
-  benchAssays: CASE_04_BENCH_ASSAYS,
-  ftirBands: CASE_04_FTIR_BANDS,
-  hardwareSpecimens: CASE_04_HARDWARE_SPECIMENS,
-  chemicalDiscrepancies: CASE_04_CHEMICAL_DISCREPANCIES,
-  physicalEvidenceMatches: CASE_04_PHYSICAL_EVIDENCE_MATCHES,
-  prologueDialogue: CASE_04_PROLOGUE,
-  readyForHearing1Dialogue: CASE_04_READY_H1_DIALOGUE,
-  readyForHearing2Dialogue: CASE_04_READY_H2_DIALOGUE,
-  readyForHearing3Dialogue: CASE_04_READY_H3_DIALOGUE,
-  hearing1LobbyDialogue: CASE_04_HEARING1_LOBBY,
-  hearing2LobbyDialogue: CASE_04_HEARING2_LOBBY,
-  hearing3LobbyDialogue: CASE_04_HEARING3_LOBBY,
-  midDialogue: CASE_04_MID_DIALOGUE_1_TO_2,
-  midDialogue2: CASE_04_MID_DIALOGUE_2_TO_3,
-  crossExaminations: CASE_04_CROSS_EXAMINATIONS,
-  verdictRulingDialogue: CASE_04_VERDICT_RULING,
-  epilogueDialogue: CASE_04_EPILOGUE,
-  rootCauseChain: CASE_04_ROOT_CAUSE_CHAIN,
-  isZoneUnlocked: isCase04ZoneUnlocked,
-  getReadiness: getCase04InvestigationReadiness,
-  getDynamicHint: getCase04DynamicNextStepHint,
-  getDismissalVerdict: getCase04DismissalVerdict,
-  buildEvidenceUpdateDialogue: buildCase04EvidenceUpdateDialogue,
-};
+  };
+}
+
+async function loadCase03Definition(): Promise<CaseDefinition> {
+  const [data, models] = await Promise.all([
+    import('./case03Data'),
+    import('../components/three/case03Models'),
+  ]);
+  registerCaseExhibitModelBuilder('case-03', models.buildCase03ExhibitModel);
+
+  return {
+    ...CASE_SUMMARIES['case-03'],
+    pidDrawingCode: 'P&ID DWG-G300-REV1 · SCRUBBER BLOCK G-300 & TOWER T-305',
+    pidShiftLabel: 'JUN 08, 2024 · 01:30 AM',
+    gcmsSampleCode: 'Stack FL-300 Morning',
+    gcmsSpecLabel: 'Clean Scrubbed Gas',
+    gcmsTitle: 'GC-MS Analyzer · Stack FL-300 Discharge Sample',
+    benchSampleLabel: 'Caustic Sump Bottle #G3-02',
+    benchSpecLabel: 'Fresh Caustic Wash Control',
+    ftirSampleLabel: 'Caustic Sump Bottle #G3-02',
+    ftirRefLabel: 'Fresh Caustic Wash Ref',
+    gcmsEvidenceId: 'c3_ev_lab_dossier',
+    pidEvidenceId: 'c3_ev_pid',
+    vialEvidenceId: 'c3_ev_caustic_vial',
+    prologueBackdrop: ASSETS.caledonScrubberDeckBg,
+    midDialogueBackdrop: ASSETS.courthouseCorridorBg,
+    prologueExitCurtain: {
+      tag: 'JUNE 08, 2024 · 06:30 AM',
+      title: 'Scrubber Block G-300 — Deck & Gatehouse',
+    },
+    verdictCurtainTag: 'JUNE 08, 2024 · 07:45 PM · FINAL RULING',
+    hearingSessions: {
+      1: {
+        startIndex: 0,
+        curtainTag: 'JUNE 08, 2024 · 09:05 AM',
+        curtainTitle: 'CSB Safety Hearing — Session 1',
+        guaranteedExhibitIds: CASE_03_PHASE1_EXHIBIT_IDS,
+        lobbyLabel: 'CSB Safety Hearing · Session 1',
+      },
+      2: {
+        startIndex: 2,
+        curtainTag: 'JUNE 08, 2024 · 01:45 PM',
+        curtainTitle: 'CSB Safety Hearing — Session 2',
+        guaranteedExhibitIds: CASE_03_PHASE2_EXHIBIT_IDS,
+        lobbyLabel: 'CSB Safety Hearing · Session 2',
+      },
+      3: {
+        startIndex: 5,
+        curtainTag: 'JUNE 08, 2024 · 06:15 PM',
+        curtainTitle: 'CSB Safety Hearing — Session 3',
+        guaranteedExhibitIds: CASE_03_PHASE3_EXHIBIT_IDS,
+        lobbyLabel: 'CSB Safety Hearing · Session 3',
+      },
+    },
+    midDialogueCurtains: {
+      2: {
+        dismissalTag: 'JUNE 08, 2024 · 11:20 AM · SESSION 1 RECESSED',
+        dismissalTitle: 'Courthouse Corridor — Lower Deck Access',
+        phaseStartTag: 'JUNE 08, 2024 · 11:45 AM · LOWER DECK OPEN',
+      },
+      3: {
+        dismissalTag: 'JUNE 08, 2024 · 04:10 PM · SESSION 2 RECESSED',
+        dismissalTitle: 'Courthouse Corridor — Annex Warrant',
+        phaseStartTag: 'JUNE 08, 2024 · 04:30 PM · WARRANT GRANTED',
+      },
+    },
+    phase2InitialZone: 'c3_caustic_sump',
+    phase3InitialZone: 'c3_director_annex',
+    hasTwoHearings: true,
+    hasThreeHearings: true,
+    profileOrder: [
+      'alex',
+      'maya',
+      'sterling',
+      'delgado',
+      'brooks',
+      'nair',
+      'sato',
+      'mercer',
+      'lindholm',
+    ],
+    evidenceItems: data.CASE_03_EVIDENCE_ITEMS,
+    zones: data.CASE_03_ZONES,
+    gcmsPeaks: data.CASE_03_GCMS_PEAKS,
+    msdsRecords: data.CASE_03_MSDS_RECORDS,
+    pidComponents: data.CASE_03_PID_COMPONENTS,
+    benchAssays: data.CASE_03_BENCH_ASSAYS,
+    ftirBands: data.CASE_03_FTIR_BANDS,
+    prologueDialogue: data.CASE_03_PROLOGUE,
+    readyForHearing1Dialogue: data.CASE_03_READY_H1_DIALOGUE,
+    readyForHearing2Dialogue: data.CASE_03_READY_H2_DIALOGUE,
+    readyForHearing3Dialogue: data.CASE_03_READY_H3_DIALOGUE,
+    hearing1LobbyDialogue: data.CASE_03_HEARING1_LOBBY,
+    hearing2LobbyDialogue: data.CASE_03_HEARING2_LOBBY,
+    hearing3LobbyDialogue: data.CASE_03_HEARING3_LOBBY,
+    midDialogue: data.CASE_03_MID_DIALOGUE_1_TO_2,
+    midDialogue2: data.CASE_03_MID_DIALOGUE_2_TO_3,
+    crossExaminations: data.CASE_03_CROSS_EXAMINATIONS,
+    verdictRulingDialogue: data.CASE_03_VERDICT_RULING,
+    epilogueDialogue: data.CASE_03_EPILOGUE,
+    rootCauseChain: data.CASE_03_ROOT_CAUSE_CHAIN,
+    isZoneUnlocked: data.isCase03ZoneUnlocked,
+    getReadiness: data.getCase03InvestigationReadiness,
+    getDynamicHint: data.getCase03DynamicNextStepHint,
+    getDismissalVerdict: data.getCase03DismissalVerdict,
+    buildEvidenceUpdateDialogue: (event, nextProgress) => {
+      if (
+        event.kind === 'workbench_hardware' ||
+        event.kind === 'workbench_overlay' ||
+        event.kind === 'workbench_discrepancy'
+      ) {
+        return [];
+      }
+      return data.buildCase03EvidenceUpdateDialogue(event, nextProgress);
+    },
+  };
+}
+
+async function loadCase04Definition(): Promise<CaseDefinition> {
+  const [data, models] = await Promise.all([
+    import('./case04Data'),
+    import('../components/three/case04Models'),
+  ]);
+  registerCaseExhibitModelBuilder('case-04', models.buildCase04ExhibitModel);
+
+  return {
+    ...CASE_SUMMARIES['case-04'],
+    pidDrawingCode: 'P&ID DWG-CSTR9-REV3 · POLYMERIZATION TRAIN CSTR-9',
+    pidShiftLabel: 'SEP 22, 2024 · 11:58 PM',
+    gcmsSampleCode: 'Batch #P9-2209',
+    gcmsSpecLabel: 'Clean Styrene Spec',
+    gcmsTitle: 'GC-MS Analyzer · Batch #P9-2209 vs. Clean Styrene',
+    benchSampleLabel: 'Styrene Feed Vial #P9-2209',
+    benchSpecLabel: 'Clean Inhibited Styrene Spec',
+    ftirSampleLabel: 'Styrene Feed Vial #P9-2209',
+    ftirRefLabel: 'Clean Styrene Ref',
+    gcmsEvidenceId: 'c4_ev_qa_report',
+    pidEvidenceId: 'c4_ev_pid',
+    vialEvidenceId: 'c4_ev_styrene_vial',
+    prologueBackdrop: ASSETS.c4PolymerDeckBg,
+    midDialogueBackdrop: ASSETS.courthouseCorridorBg,
+    prologueExitCurtain: {
+      tag: 'SEPTEMBER 23, 2024 · 06:50 AM',
+      title: 'Reactor CSTR-9 — Polymerization Deck',
+    },
+    verdictCurtainTag: 'SEPTEMBER 23, 2024 · 05:55 PM · FINAL RULING',
+    hearingSessions: {
+      1: {
+        startIndex: 0,
+        curtainTag: 'SEPTEMBER 23, 2024 · 09:00 AM',
+        curtainTitle: 'CSB Safety Hearing — Session 1',
+        guaranteedExhibitIds: CASE_04_PHASE1_EXHIBIT_IDS,
+        lobbyLabel: 'CSB Safety Hearing · Session 1',
+      },
+      2: {
+        startIndex: 3,
+        curtainTag: 'SEPTEMBER 23, 2024 · 01:30 PM',
+        curtainTitle: 'CSB Safety Hearing — Session 2',
+        guaranteedExhibitIds: CASE_04_PHASE2_EXHIBIT_IDS,
+        lobbyLabel: 'CSB Safety Hearing · Session 2',
+      },
+      3: {
+        startIndex: 6,
+        curtainTag: 'SEPTEMBER 23, 2024 · 04:30 PM',
+        curtainTitle: 'CSB Safety Hearing — Session 3',
+        guaranteedExhibitIds: CASE_04_PHASE3_EXHIBIT_IDS,
+        lobbyLabel: 'CSB Safety Hearing · Session 3',
+      },
+    },
+    midDialogueCurtains: {
+      2: {
+        dismissalTag: 'SEPTEMBER 23, 2024 · 11:45 AM · SESSION 1 RECESSED',
+        dismissalTitle: 'Courthouse Corridor — Polymer Lab & Vault Access',
+        phaseStartTag: 'SEPTEMBER 23, 2024 · 12:10 PM · LAB WARRANT GRANTED',
+      },
+      3: {
+        dismissalTag: 'SEPTEMBER 23, 2024 · 03:05 PM · SESSION 2 ADJOURNED',
+        dismissalTitle: 'Courthouse Corridor — Witness Subpoena & Quench Warrant',
+        phaseStartTag: 'SEPTEMBER 23, 2024 · 03:20 PM · QUENCH BAY UNSEALED',
+      },
+    },
+    phase2InitialZone: 'c4_polymer_lab',
+    phase3InitialZone: 'c4_quench_bay',
+    hasTwoHearings: true,
+    hasThreeHearings: true,
+    winningVerdictStamp: 'NOT_GUILTY',
+    verdictSummaryHeadline: 'Leo Alvarez Cleared — Not Guilty (True Coercer Still Unknown)',
+    tutorials: {
+      workbenchPhysicalIntro: data.MAYA_WORKBENCH_PHYSICAL_INTRO_DIALOGUE,
+      workbenchChemicalIntro: data.MAYA_WORKBENCH_CHEMICAL_INTRO_DIALOGUE,
+    },
+    profileOrder: [
+      'alex',
+      'maya',
+      'sterling',
+      'alvarez',
+      'takahashi',
+      'castellanos',
+      'lindqvist',
+      'gallagher',
+    ],
+    evidenceItems: data.CASE_04_EVIDENCE_ITEMS,
+    zones: data.CASE_04_ZONES,
+    gcmsPeaks: data.CASE_04_GCMS_PEAKS,
+    msdsRecords: data.CASE_04_MSDS_RECORDS,
+    pidComponents: data.CASE_04_PID_COMPONENTS,
+    benchAssays: data.CASE_04_BENCH_ASSAYS,
+    ftirBands: data.CASE_04_FTIR_BANDS,
+    hardwareSpecimens: data.CASE_04_HARDWARE_SPECIMENS,
+    chemicalDiscrepancies: data.CASE_04_CHEMICAL_DISCREPANCIES,
+    physicalEvidenceMatches: data.CASE_04_PHYSICAL_EVIDENCE_MATCHES,
+    prologueDialogue: data.CASE_04_PROLOGUE,
+    readyForHearing1Dialogue: data.CASE_04_READY_H1_DIALOGUE,
+    readyForHearing2Dialogue: data.CASE_04_READY_H2_DIALOGUE,
+    readyForHearing3Dialogue: data.CASE_04_READY_H3_DIALOGUE,
+    hearing1LobbyDialogue: data.CASE_04_HEARING1_LOBBY,
+    hearing2LobbyDialogue: data.CASE_04_HEARING2_LOBBY,
+    hearing3LobbyDialogue: data.CASE_04_HEARING3_LOBBY,
+    midDialogue: data.CASE_04_MID_DIALOGUE_1_TO_2,
+    midDialogue2: data.CASE_04_MID_DIALOGUE_2_TO_3,
+    crossExaminations: data.CASE_04_CROSS_EXAMINATIONS,
+    verdictRulingDialogue: data.CASE_04_VERDICT_RULING,
+    epilogueDialogue: data.CASE_04_EPILOGUE,
+    rootCauseChain: data.CASE_04_ROOT_CAUSE_CHAIN,
+    isZoneUnlocked: data.isCase04ZoneUnlocked,
+    getReadiness: data.getCase04InvestigationReadiness,
+    getDynamicHint: data.getCase04DynamicNextStepHint,
+    getDismissalVerdict: data.getCase04DismissalVerdict,
+    buildEvidenceUpdateDialogue: data.buildCase04EvidenceUpdateDialogue,
+  };
+}
+
+const loadedCaseDefinitions = new Map<CaseId, CaseDefinition>();
+const inFlightCaseLoads = new Map<CaseId, Promise<CaseDefinition>>();
+const placeholderCache = new Map<CaseId, CaseDefinition>();
+
+/**
+ * Lightweight placeholder used strictly while browsing Title / Case Selection menus
+ * before any case bundle has been downloaded (Data Saver Mode).
+ */
+function getPlaceholderCaseDefinition(caseId: CaseId): CaseDefinition {
+  const cached = placeholderCache.get(caseId);
+  if (cached) return cached;
+
+  const summary = getCaseSummary(caseId);
+  const emptyZone: InvestigationZone = {
+    id: summary.initialZone,
+    name: summary.unitLabel,
+    shortName: summary.unitLabel,
+    subtitle: summary.facility,
+    backdropImage: ASSETS.courtroomBg,
+    objectPosition: 'center center',
+    presentNpcId: 'maya',
+    entryDialogue: [],
+    hotspots: [],
+    talkTopics: [],
+  };
+  const emptyHearing: CrossExaminationChallenge = {
+    id: `${caseId}-placeholder-ce`,
+    hearingIndex: 0,
+    title: summary.title,
+    witnessId: 'maya',
+    witnessRole: '',
+    introDialogue: [],
+    postTestimonyChat: [],
+    statements: [],
+    targetStatementId: '',
+    acceptedEvidenceIds: [],
+    objectionSuccessDialogue: [],
+    wrongStatementFeedback: [],
+    mayaHints: ['', '', ''],
+  };
+
+  const placeholder: CaseDefinition = {
+    ...summary,
+    pidDrawingCode: '',
+    pidShiftLabel: '',
+    gcmsSampleCode: '',
+    gcmsSpecLabel: '',
+    gcmsTitle: 'GC-MS Analyzer',
+    gcmsEvidenceId: '',
+    pidEvidenceId: '',
+    prologueBackdrop: ASSETS.courtroomBg,
+    midDialogueBackdrop: ASSETS.courthouseCorridorBg,
+    prologueExitCurtain: { tag: summary.incidentDate, title: summary.unitLabel },
+    verdictCurtainTag: summary.incidentDate,
+    hearingSessions: {},
+    hasTwoHearings: false,
+    profileOrder: ['alex', 'maya', 'sterling'],
+    evidenceItems: [],
+    zones: [emptyZone],
+    gcmsPeaks: [],
+    msdsRecords: [],
+    pidComponents: [],
+    benchAssays: [],
+    ftirBands: [],
+    prologueDialogue: [],
+    readyForHearing1Dialogue: [],
+    hearing1LobbyDialogue: [],
+    crossExaminations: [emptyHearing],
+    verdictRulingDialogue: [],
+    epilogueDialogue: [],
+    rootCauseChain: [],
+    isZoneUnlocked: () => true,
+    getReadiness: () => ({
+      collectedCount: 0,
+      totalExhibits: 0,
+      allCluesFound: false,
+      gcmsChecked: false,
+      msdsChecked: false,
+      assaysChecked: false,
+      ftirChecked: false,
+      isReadyForHearing: false,
+    }),
+    getDynamicHint: () => '',
+    getDismissalVerdict: () => ({ dialogue: [], verdictStamp: 'NOT_GUILTY' }),
+    buildEvidenceUpdateDialogue: () => [],
+  };
+
+  placeholderCache.set(caseId, placeholder);
+  return placeholder;
+}
+
+export function isCaseLoaded(caseId: CaseId): boolean {
+  return loadedCaseDefinitions.has(caseId);
+}
+
+/**
+ * Dynamically downloads and caches ONLY the requested case's script data
+ * and 3D exhibit geometry bundle (Data Saver Mode).
+ */
+export async function ensureCaseLoaded(caseId: CaseId): Promise<CaseDefinition> {
+  const cached = loadedCaseDefinitions.get(caseId);
+  if (cached) return cached;
+
+  const existing = inFlightCaseLoads.get(caseId);
+  if (existing) return existing;
+
+  const loader = (async () => {
+    const def =
+      caseId === 'case-04'
+        ? await loadCase04Definition()
+        : caseId === 'case-03'
+          ? await loadCase03Definition()
+          : caseId === 'case-02'
+            ? await loadCase02Definition()
+            : await loadCase01Definition();
+    loadedCaseDefinitions.set(caseId, def);
+    return def;
+  })();
+
+  inFlightCaseLoads.set(caseId, loader);
+  try {
+    return await loader;
+  } finally {
+    inFlightCaseLoads.delete(caseId);
+  }
+}
 
 export function getCaseDefinition(caseId: CaseId = 'case-01'): CaseDefinition {
-  if (caseId === 'case-04') return CASE_04_DEFINITION;
-  if (caseId === 'case-03') return CASE_03_DEFINITION;
-  return caseId === 'case-02' ? CASE_02_DEFINITION : CASE_01_DEFINITION;
+  return loadedCaseDefinitions.get(caseId) ?? getPlaceholderCaseDefinition(caseId);
 }
 
 const LEGACY_PROGRESSION_TAG_RE = /\s*\((?:Hearing|Exam|Examination)\s*\d+\)/gi;

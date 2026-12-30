@@ -1,17 +1,24 @@
-import { AlertTriangle, ArrowLeft, ChevronRight, Lock, Music, RotateCcw, VolumeX, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronRight, Lock, RotateCcw, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ASSETS } from '../data/assets';
 import { CAMPAIGN_CASES, CHARACTERS } from '../data/cast';
-import { getCaseDefinition } from '../data/caseRegistry';
+import { getCaseDefinition, getCaseSummary, isCaseLoaded } from '../data/caseRegistry';
 import type { CaseId, GameScreen, SavedProgress } from '../types/game';
 import { audioEngine } from '../utils/audio';
 import { isCaseUnlocked, loadCampaignRanks, loadSavedProgress } from '../utils/storage';
 import { AnimeTitleLogoStage } from './AnimeTitleLogoStage';
+import { AudioControlsPopover } from './AudioControlsPopover';
 
 interface MainMenuFlowProps {
   screen: 'MENU_PRESS_ANY_KEY' | 'MENU_CASE_SELECT' | 'MENU_START_MODE';
   selectedCaseId: CaseId;
+  musicVolume: number;
+  sfxVolume: number;
+  muted: boolean;
   musicMuted: boolean;
+  onMusicVolumeChange: (volume: number) => void;
+  onSfxVolumeChange: (volume: number) => void;
+  onToggleMute: () => void;
   onToggleMusic: () => void;
   onSelectCase: (caseId: CaseId) => void;
   onNavigate: (next: GameScreen) => void;
@@ -20,26 +27,31 @@ interface MainMenuFlowProps {
 }
 
 function formatSavedPhase(save: SavedProgress): string {
-  const caseDef = getCaseDefinition(save.caseId ?? 'case-01');
+  const caseId = save.caseId ?? 'case-01';
+  const summary = getCaseSummary(caseId);
   switch (save.screen) {
     case 'STORY_PROLOGUE':
       return 'Prologue';
     case 'INVESTIGATION': {
-      const zoneName =
-        caseDef.zones.find((z) => z.id === save.activeZone)?.shortName ??
-        save.activeZone.replace(/_/g, ' ');
-      return `Investigation · ${zoneName}`;
+      const loadedZoneName = isCaseLoaded(caseId)
+        ? getCaseDefinition(caseId).zones.find((z) => z.id === save.activeZone)?.shortName
+        : undefined;
+      const fallbackZoneName = save.activeZone
+        .replace(/^c\d+_/, '')
+        .replace(/_/g, ' ')
+        .replace(/\b\w/g, (ch) => ch.toUpperCase());
+      return `Investigation · ${loadedZoneName ?? fallbackZoneName}`;
     }
     case 'MID_DIALOGUE':
       return 'Courthouse Corridor';
     case 'HEARING_LOBBY':
-      return caseDef.hasThreeHearings
+      return summary.hasThreeHearings
         ? save.investigationPhase === 3
           ? 'Session 3'
           : save.investigationPhase === 2
             ? 'Session 2'
             : 'Session 1'
-        : caseDef.hasTwoHearings
+        : summary.hasTwoHearings
           ? save.investigationPhase === 2
             ? 'Reconvened Hearing'
             : 'CSB Safety Hearing'
@@ -82,7 +94,13 @@ function formatSavedCheckpoint(save: SavedProgress): string | null {
 export function MainMenuFlow({
   screen,
   selectedCaseId,
+  musicVolume,
+  sfxVolume,
+  muted,
   musicMuted,
+  onMusicVolumeChange,
+  onSfxVolumeChange,
+  onToggleMute,
   onToggleMusic,
   onSelectCase,
   onNavigate,
@@ -177,7 +195,7 @@ export function MainMenuFlow({
     const handleKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Tab') return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest('button[data-menu-audio-toggle="true"]')) return;
+      if (target?.closest('[data-audio-controls="true"]')) return;
       e.preventDefault();
       handleTitleAdvance();
     };
@@ -200,31 +218,18 @@ export function MainMenuFlow({
   }, [screen, confirmReset]);
 
   const renderMusicToggle = (stopParent = false, compact = false) => (
-    <button
-      type="button"
-      data-menu-audio-toggle="true"
-      aria-pressed={!musicMuted}
-      aria-label={musicMuted ? 'Turn menu music on' : 'Turn menu music off'}
-      onClick={(e) => {
-        if (stopParent) e.stopPropagation();
-        onToggleMusic();
-      }}
-      onKeyDown={(e) => {
-        if (stopParent && (e.key === 'Enter' || e.key === ' ')) {
-          e.stopPropagation();
-        }
-      }}
-      className={`inline-flex items-center gap-2 rounded-md border text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 whitespace-nowrap shrink-0 ${
-        compact ? 'min-h-[38px] px-3 py-1.5' : 'min-h-[42px] px-3.5 py-2'
-      } ${
-        musicMuted
-          ? 'border-slate-700/90 bg-slate-900/85 text-slate-400 hover:border-slate-500 hover:text-slate-200'
-          : 'border-amber-400/50 bg-slate-900/85 text-amber-300 hover:border-amber-300 hover:bg-slate-900'
-      }`}
-    >
-      {musicMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Music className="h-3.5 w-3.5" />}
-      <span>{musicMuted ? 'Music Off' : 'Music On'}</span>
-    </button>
+    <AudioControlsPopover
+      musicVolume={musicVolume}
+      sfxVolume={sfxVolume}
+      muted={muted}
+      musicMuted={musicMuted}
+      onMusicVolumeChange={onMusicVolumeChange}
+      onSfxVolumeChange={onSfxVolumeChange}
+      onToggleMute={onToggleMute}
+      onToggleMusicMute={onToggleMusic}
+      variant={compact ? 'menu-compact' : 'menu'}
+      stopParentPropagation={stopParent}
+    />
   );
 
   const campaignRanks = loadCampaignRanks();
@@ -478,11 +483,11 @@ export function MainMenuFlow({
   }
 
   // SCREEN 3: CONTINUE VS START FROM BEGINNING
-  const selectedCaseDef = getCaseDefinition(selectedCaseId);
+  const selectedCaseDef = getCaseSummary(selectedCaseId);
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#0A0F1D] px-4 py-8 sm:px-6 sm:py-10">
       <img
-        src={selectedCaseDef.prologueBackdrop}
+        src={ASSETS.courtroomBg}
         alt={selectedCaseDef.facility}
         referrerPolicy="no-referrer"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"

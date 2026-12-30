@@ -2,6 +2,59 @@ import type { CaseId, LabEquipmentId, SavedProgress, SpeakerId, ZoneId } from '.
 
 const LEGACY_STORAGE_KEY = 'turnabout_catalysis_save_v1';
 const CAMPAIGN_META_KEY = 'turnabout_catalysis_campaign_v1';
+const AUDIO_SETTINGS_KEY = 'turnabout_catalysis_audio_v1';
+
+export interface AudioSettings {
+  musicVolume: number;
+  sfxVolume: number;
+  muted: boolean;
+  musicMuted: boolean;
+}
+
+export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
+  musicVolume: 0.75,
+  sfxVolume: 0.85,
+  muted: false,
+  musicMuted: false,
+};
+
+function clampUnit(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.min(1, value));
+}
+
+export function loadAudioSettings(): AudioSettings {
+  try {
+    const raw = localStorage.getItem(AUDIO_SETTINGS_KEY);
+    if (!raw) return { ...DEFAULT_AUDIO_SETTINGS };
+    const parsed = JSON.parse(raw) as Partial<AudioSettings>;
+    return {
+      musicVolume: clampUnit(parsed.musicVolume, DEFAULT_AUDIO_SETTINGS.musicVolume),
+      sfxVolume: clampUnit(parsed.sfxVolume, DEFAULT_AUDIO_SETTINGS.sfxVolume),
+      muted: typeof parsed.muted === 'boolean' ? parsed.muted : DEFAULT_AUDIO_SETTINGS.muted,
+      musicMuted:
+        typeof parsed.musicMuted === 'boolean'
+          ? parsed.musicMuted
+          : DEFAULT_AUDIO_SETTINGS.musicMuted,
+    };
+  } catch {
+    return { ...DEFAULT_AUDIO_SETTINGS };
+  }
+}
+
+export function saveAudioSettings(settings: AudioSettings): void {
+  try {
+    const clean: AudioSettings = {
+      musicVolume: clampUnit(settings.musicVolume, DEFAULT_AUDIO_SETTINGS.musicVolume),
+      sfxVolume: clampUnit(settings.sfxVolume, DEFAULT_AUDIO_SETTINGS.sfxVolume),
+      muted: Boolean(settings.muted),
+      musicMuted: Boolean(settings.musicMuted),
+    };
+    localStorage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify(clean));
+  } catch {
+    // Ignore storage errors in restricted sandboxes
+  }
+}
 
 interface CampaignMeta {
   bestRanks: Partial<Record<CaseId, 'S' | 'A' | 'B'>>;

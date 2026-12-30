@@ -17,7 +17,7 @@ export function SceneTransitionOverlay({ transition }: SceneTransitionOverlayPro
     <div
       aria-live="polite"
       aria-hidden={isHidden}
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#04070E] px-6 transition-opacity duration-700 ease-in-out ${
+      className={`fixed inset-0 z-[80] flex items-center justify-center bg-[#04070E] px-6 transition-opacity duration-500 ease-in-out ${
         isOpaque ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
       }`}
     >

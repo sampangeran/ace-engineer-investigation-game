@@ -1,3 +1,5 @@
+import type { BgmCueId } from '../audio/audioManifest';
+
 export type CaseId = 'case-01' | 'case-02' | 'case-03' | 'case-04';
 
 export type GameScreen =
@@ -119,14 +121,7 @@ export type ZoneId =
   | 'c4_quench_bay'
   | 'c4_locker_corridor';
 
-export type BgmTrackId =
-  | 'none'
-  | 'menu_theme'
-  | 'investigation'
-  | 'cross_exam'
-  | 'cornered_taunt'
-  | 'pursuit'
-  | 'epilogue';
+export type BgmTrackId = 'none' | BgmCueId;
 
 export interface DialogueLine {
   id: string;

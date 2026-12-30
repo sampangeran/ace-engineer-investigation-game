@@ -1,5 +1,4 @@
 import { type Dispatch, type SetStateAction, useCallback, useState } from 'react';
-import { resolveTalkTopicDialogue, resolveZoneEntryDialogue } from '../data/caseData';
 import type { CaseDefinition } from '../data/caseRegistry';
 import type {
   CaseId,
@@ -22,6 +21,12 @@ import type {
   TalkTopic,
   ZoneId,
 } from '../types/game';
+import {
+  getSpeakerImageUrls,
+  resolveInvestigationZoneBgm,
+  verifySceneAssets,
+} from '../utils/assetLoader';
+import { audioEngine } from '../utils/audio';
 import { normalizeDialogueQueue } from '../utils/dialoguePacing';
 import type { DramaFxOptions } from './useCourtroomFx';
 
@@ -41,6 +46,8 @@ interface UseInvestigationHandlersOptions {
     title: string;
     holdMs?: number;
     onSwap: () => void;
+    onReveal?: () => void;
+    verifyAssets?: () => Promise<void>;
   }) => void;
   triggerDramaFx: (opts: DramaFxOptions) => void;
   setForensicOpen: Dispatch<SetStateAction<boolean>>;
@@ -187,23 +194,16 @@ export function useInvestigationHandlers({
       persistState(next);
 
       const shouldTriggerReadyForHearing = caseDef.getReadiness(next).isReadyForHearing;
-      const lines =
-        isCase02 || isCase03 || isCase04 ? topic.dialogue : resolveTalkTopicDialogue(topic, next);
+      const lines = caseDef.resolveTalkTopicDialogue
+        ? caseDef.resolveTalkTopicDialogue(topic, next)
+        : topic.dialogue;
       startDialogue(lines, {
         kind: 'investigation_inline',
         acquiredEvidenceId: newlyDiscoveredEvidence ?? undefined,
         afterAction: shouldTriggerReadyForHearing ? 'ready_for_hearing' : undefined,
       });
     },
-    [
-      caseDef,
-      isCase02,
-      isCase03,
-      isCase04,
-      persistState,
-      progress,
-      startDialogue,
-    ]
+    [caseDef, persistState, progress, startDialogue]
   );
 
   const handlePresentEvidenceToWitness = useCallback(
@@ -271,6 +271,7 @@ export function useInvestigationHandlers({
 
       if (!alreadyDone) {
         persistState(next);
+        audioEngine.playEvidenceChime();
         triggerDramaFx({
           shout: 'EVIDENCE_UPDATED',
           spotlightTitle: matchDef.findingLabel,
@@ -294,20 +295,25 @@ export function useInvestigationHandlers({
       if (!zone) return;
       if (!caseDef.isZoneUnlocked(zone, progress)) return;
 
+      const zoneBgm = resolveInvestigationZoneBgm(zoneId, currentPhase);
       runSceneTransition({
         tag: 'PLANT INVESTIGATION',
         title: zone.name,
         holdMs: 650,
+        verifyAssets: () =>
+          verifySceneAssets({
+            imageUrls: [zone.backdropImage, ...getSpeakerImageUrls([zone.presentNpcId, 'alex', 'maya'])],
+            bgmIds: [zoneBgm],
+          }),
         onSwap: () => {
           const next: SavedProgress = { ...progress, activeZone: zoneId };
           persistState(next);
 
           if (!visitedZones.includes(zoneId)) {
             setVisitedZones((prev) => [...prev, zoneId]);
-            const entryLines =
-              isCase02 || isCase03 || isCase04
-                ? zone.entryDialogue
-                : resolveZoneEntryDialogue(zone, next);
+            const entryLines = caseDef.resolveZoneEntryDialogue
+              ? caseDef.resolveZoneEntryDialogue(zone, next)
+              : zone.entryDialogue;
             startDialogue(entryLines, { kind: 'investigation_inline' });
           }
         },
@@ -315,9 +321,7 @@ export function useInvestigationHandlers({
     },
     [
       caseDef,
-      isCase02,
-      isCase03,
-      isCase04,
+      currentPhase,
       persistState,
       progress,
       runSceneTransition,
