@@ -56,7 +56,7 @@ export function ThreeExhibitStage({
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const markerElMapRef = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  const [anchorClueIds, setAnchorClueIds] = useState<string[]>([]);
+  const [anchorEntries, setAnchorEntries] = useState<{ key: string; clueId: string }[]>([]);
   const [hoveredClueId, setHoveredClueId] = useState<string | null>(null);
   const [contextLost, setContextLost] = useState(false);
 
@@ -146,7 +146,12 @@ export function ThreeExhibitStage({
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
     const exhibit: BuiltExhibit3D = buildExhibitModel(modelId, maxAniso, isSoftwareGl);
     scene.add(exhibit.group);
-    setAnchorClueIds(exhibit.clueAnchors.map((a) => a.clueId));
+    setAnchorEntries(
+      exhibit.clueAnchors.map((a, idx) => ({
+        key: `${a.clueId}::${idx}`,
+        clueId: a.clueId,
+      }))
+    );
 
     camera.position.copy(exhibit.defaultCameraPos);
 
@@ -192,9 +197,9 @@ export function ThreeExhibitStage({
       exhibit.group.updateMatrixWorld();
       normalMatrix.getNormalMatrix(exhibit.group.matrixWorld);
 
-      for (const anchor of exhibit.clueAnchors) {
-        const el = markerElMapRef.current[anchor.clueId];
-        if (!el) continue;
+      exhibit.clueAnchors.forEach((anchor, idx) => {
+        const el = markerElMapRef.current[`${anchor.clueId}::${idx}`];
+        if (!el) return;
 
         tempWorldPos.copy(anchor.position).applyMatrix4(exhibit.group.matrixWorld);
         tempWorldNormal.copy(anchor.normal).applyMatrix3(normalMatrix).normalize();
@@ -219,7 +224,7 @@ export function ThreeExhibitStage({
           el.style.pointerEvents = 'none';
           el.setAttribute('aria-hidden', 'true');
         }
-      }
+      });
 
       const facingBack = camera.position.z < -0.25;
       if (facingBack !== lastFacingBack) {
@@ -569,7 +574,7 @@ export function ThreeExhibitStage({
 
       {/* Subtle 3D-to-2D visibility-culled surface markers (positions updated via refs, zero per-frame React re-renders) */}
       <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-        {anchorClueIds.map((clueId, idx) => {
+        {anchorEntries.map(({ key: anchorKey, clueId }, idx) => {
           const clue = clues.find((c) => c.id === clueId);
           if (!clue) return null;
           const isFound = foundClueIds.includes(clue.id);
@@ -578,9 +583,9 @@ export function ThreeExhibitStage({
 
           return (
             <button
-              key={clue.id}
+              key={anchorKey}
               ref={(el) => {
-                markerElMapRef.current[clue.id] = el;
+                markerElMapRef.current[anchorKey] = el;
               }}
               type="button"
               data-clue-pin-id={clue.id}

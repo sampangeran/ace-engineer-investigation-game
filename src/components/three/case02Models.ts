@@ -558,7 +558,7 @@ export function buildCase02ExhibitModel(
             'OVERRIDE: DEFER TO Q2 — PRODUCTION HOLD',
             'Signed: Victor Hale (V.H.) — March 4, 2024',
             'Note: March shutdown triggers $2.4M Q1',
-            'supply penalty & cancels division bonus.',
+            'supply penalty & contract default.',
             'Action: Hold tubes until April turnaround.',
           ],
           backStamp: 'DEFER TO Q2 · SIGNED V.H.',

@@ -24,6 +24,23 @@ export interface LoadingScreenProps {
   percent: number;
   statusText: string;
   stage: LoadingStage;
+  failedImageCount?: number;
+  failedBgmCount?: number;
+  retryingFailed?: boolean;
+  onRetryFailed?: () => void;
+  onContinueAnyway?: () => void;
+}
+
+function formatFailedAssetSummary(failedImageCount: number, failedBgmCount: number): string {
+  const parts: string[] = [];
+  if (failedImageCount > 0) {
+    parts.push(`${failedImageCount} ${failedImageCount === 1 ? 'image' : 'images'}`);
+  }
+  if (failedBgmCount > 0) {
+    parts.push(`${failedBgmCount} ${failedBgmCount === 1 ? 'music track' : 'music tracks'}`);
+  }
+  if (parts.length === 0) return '';
+  return `${parts.join(' and ')} could not finish loading after 3 attempts.`;
 }
 
 function ForensicFlaskIcon({ active }: { active: boolean }) {
@@ -197,9 +214,16 @@ export function LoadingScreen({
   percent,
   statusText,
   stage,
+  failedImageCount = 0,
+  failedBgmCount = 0,
+  retryingFailed = false,
+  onRetryFailed,
+  onContinueAnyway,
 }: LoadingScreenProps) {
   const [tipIdx, setTipIdx] = useState<number>(() => pickNextTipIndex());
   const [tipFading, setTipFading] = useState(false);
+
+  const hasFailedAssets = (failedImageCount > 0 || failedBgmCount > 0) && !exiting;
 
   // Pick a fresh random tip each time the loading screen becomes visible
   useEffect(() => {
@@ -210,7 +234,7 @@ export function LoadingScreen({
 
   // Rotate automatically every 4 seconds while visible and active
   useEffect(() => {
-    if (!visible || exiting || LOADING_GAMEPLAY_TIPS.length <= 1) return;
+    if (!visible || exiting || hasFailedAssets || LOADING_GAMEPLAY_TIPS.length <= 1) return;
     let swapTimerId: number | undefined;
 
     const intervalId = window.setInterval(() => {
@@ -227,7 +251,7 @@ export function LoadingScreen({
         window.clearTimeout(swapTimerId);
       }
     };
-  }, [visible, exiting]);
+  }, [visible, exiting, hasFailedAssets]);
 
   if (!visible) return null;
 
@@ -248,6 +272,7 @@ export function LoadingScreen({
     clampedPercent >= 45;
   const badgeActive =
     stage === 'exhibits' || stage === 'verifying' || stage === 'ready' || clampedPercent >= 78;
+  const failedSummary = formatFailedAssetSummary(failedImageCount, failedBgmCount);
 
   return (
     <div
@@ -301,26 +326,63 @@ export function LoadingScreen({
           </div>
         </div>
 
-        {/* Clean Unboxed Hairline Gameplay Tip Footer (auto-rotates every 4s) */}
-        {activeTip && (
-          <div className="mt-7 w-full max-w-sm border-t border-slate-800/80 pt-5">
-            <div
-              className={`min-h-[4.25rem] transition-opacity duration-200 ease-out motion-reduce:transition-none ${
-                tipFading ? 'opacity-0' : 'opacity-100'
-              }`}
-            >
-              <div className="flex items-center justify-center gap-2 text-xs">
-                <span className="font-medium text-amber-400/90">Field Tip</span>
-                <span aria-hidden="true" className="text-slate-600">
-                  ·
-                </span>
-                <span className="text-slate-400">{activeTip.category}</span>
-              </div>
-              <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-300/90 [text-wrap:pretty]">
-                {activeTip.text}
-              </p>
+        {/* Unboxed Connection Recovery Prompt (only shown if any image/BGM failed after 3 attempts) */}
+        {hasFailedAssets ? (
+          <div
+            role="alert"
+            className="mt-6 w-full max-w-sm border-t border-slate-800/80 pt-5 text-center"
+          >
+            <p className="text-xs sm:text-[13px] leading-relaxed text-amber-200/95 [text-wrap:pretty]">
+              {failedSummary}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              Retry on a steady connection, or continue with fallback assets.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              {onRetryFailed && (
+                <button
+                  type="button"
+                  onClick={onRetryFailed}
+                  disabled={retryingFailed}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-amber-400 px-5 py-2 text-sm font-semibold text-slate-950 whitespace-nowrap transition-colors hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 disabled:cursor-wait disabled:opacity-60"
+                >
+                  {retryingFailed ? 'Retrying...' : 'Retry Loading'}
+                </button>
+              )}
+              {onContinueAnyway && (
+                <button
+                  type="button"
+                  onClick={onContinueAnyway}
+                  disabled={retryingFailed}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-700 bg-slate-900/70 px-5 py-2 text-sm font-medium text-slate-200 whitespace-nowrap transition-colors hover:border-slate-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Continue Anyway
+                </button>
+              )}
             </div>
           </div>
+        ) : (
+          /* Clean Unboxed Hairline Gameplay Tip Footer (auto-rotates every 4s) */
+          activeTip && (
+            <div className="mt-7 w-full max-w-sm border-t border-slate-800/80 pt-5">
+              <div
+                className={`min-h-[4.25rem] transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+                  tipFading ? 'opacity-0' : 'opacity-100'
+                }`}
+              >
+                <div className="flex items-center justify-center gap-2 text-xs">
+                  <span className="font-medium text-amber-400/90">Field Tip</span>
+                  <span aria-hidden="true" className="text-slate-600">
+                    ·
+                  </span>
+                  <span className="text-slate-400">{activeTip.category}</span>
+                </div>
+                <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-300/90 [text-wrap:pretty]">
+                  {activeTip.text}
+                </p>
+              </div>
+            </div>
+          )
         )}
       </div>
     </div>

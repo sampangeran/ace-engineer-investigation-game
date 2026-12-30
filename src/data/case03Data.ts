@@ -443,13 +443,13 @@ export const CASE_03_EVIDENCE_ITEMS: EvidenceItem[] = [
   },
   {
     id: 'c3_ev_incentive_memo',
-    shortTitle: 'Clean-Air Bonus Memo',
-    title: 'Q2 Clean-Air Bonus Directive',
-    category: 'Executive Memo',
+    shortTitle: 'EPA Liner Dossier',
+    title: 'EPA Liner Certification Dossier',
+    category: 'Integrity Report',
     summary:
       'Confidential envelope retrieved near the stack perimeter office drop-box. Inspect both sides carefully.',
     upgradedSummary:
-      'Front details a $210,000 Q2 2024 bonus tied to keeping Block G-300 online with zero shutdown days through June 30, 2024. Back shows a handwritten note in red ink confirming a four-day scrubber repair would wipe out the bonus and trigger a $1.8M contract penalty.',
+      'Front holds a March 18, 2024 EPA Title V liner certification signed by Grant Mercer under federal criminal penalty swearing Tower T-305 passed inspection. Back shows a handwritten red-ink note warning that an unscheduled June teardown triggers an EPA vessel audit that would expose the falsified filing.',
     linkedTool: 'samples',
     thumbnailUrl: ASSETS.propC3IncentiveMemo,
     inspectionModel: 'c3_incentive_memo',
@@ -457,24 +457,24 @@ export const CASE_03_EVIDENCE_ITEMS: EvidenceItem[] = [
       {
         id: 'c3_clue_memo_bonus',
         face: 'front',
-        label: '$210,000 Zero-Shutdown Bonus',
-        shortBadge: '$210K Bonus',
+        label: 'Falsified EPA Liner Filing',
+        shortBadge: 'EPA Forgery',
         xPercent: 50,
         yPercent: 46,
         findingText:
-          'Awards Grant Mercer\'s division $210,000 only if Block G-300 completes June 2024 with zero unscheduled shutdown days.',
+          'Signed by Grant Mercer, P.E. on March 18, 2024 under federal criminal penalty, falsely certifying Tower T-305\'s corroded liner passed ultrasonic thickness inspection.',
         contradictionNote:
-          'Establishes a direct financial incentive to keep Block G-300 running through June 30, 2024.',
+          'Proves Mercer submitted a criminally falsified federal liner certification two months before May 29\'s corrosion warning.',
       },
       {
         id: 'c3_clue_memo_date',
         face: 'back',
-        label: 'Penalty Warning Note',
-        shortBadge: '$1.8M Risk',
+        label: 'EPA Audit Cover-Up Note',
+        shortBadge: 'Audit Risk',
         xPercent: 50,
         yPercent: 54,
         findingText:
-          'Handwritten note: "A four-day T-305 liner outage in June triggers a $1.8M delivery penalty and zeroes the bonus. Keep it running past the June 30 audit."',
+          'Handwritten note: "An unscheduled four-day T-305 teardown triggers a mandatory EPA vessel audit before June 30 and exposes my March filing. Hold until August."',
         contradictionNote:
           'Proves the motive behind hiding the repair warning and bypassing Scrubber T-305.',
       },
@@ -2157,14 +2157,14 @@ export const CASE_03_ZONES: InvestigationZone[] = [
         id: 'c3_talk_mercer_schedule',
         label: 'Is there a clean-air review coming up?',
         npcId: 'mercer',
-        subtleClueSummary: 'Quarterly uptime review closes on June 30.',
+        subtleClueSummary: 'EPA Title V permit renewal closes on June 30.',
         dialogue: [
           {
             id: 'c3-t-mercer-s1',
             speakerId: 'mercer',
             mood: 'neutral',
             style: 'speech',
-            text: 'Quarterly clean-air review wraps on June 30. Every refinery watches its uptime numbers—that is hardly a crime.',
+            text: 'Our EPA Title V clean-air permit wraps on June 30. Keeping compliance paperwork tidy is hardly a crime.',
           },
         ],
       },
@@ -2179,7 +2179,7 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             speakerId: 'mercer',
             mood: 'confident',
             style: 'speech',
-            text: 'Budget scheduling is standard management work, Investigator. Nothing on that page violates a single rule.',
+            text: 'Compliance paperwork is routine management work, Investigator. Nothing on that page violates a single rule.',
           },
           {
             id: 'c3-pr-mercer-2',
@@ -2260,7 +2260,7 @@ export const CASE_03_ZONES: InvestigationZone[] = [
       {
         id: 'c3_hs_bonus_memo',
         label: 'Sealed Envelope in Drop-Box',
-        sublabel: 'Q2 Clean-Air Bonus Directive',
+        sublabel: 'EPA Liner Certification Dossier',
         kind: 'log',
         xPercent: 71,
         yPercent: 44,
@@ -2271,7 +2271,7 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             speakerId: 'maya',
             mood: 'shocked',
             style: 'speech',
-            text: 'Whoa—an inter-office envelope tucked right behind the drop-box latch! Marked "Q2 Clean-Air Bonus Directive."',
+            text: 'Whoa—a sealed envelope tucked right behind the drop-box latch! Marked "EPA Liner Certification Dossier."',
           },
           {
             id: 'c3-hs-mem-2',
@@ -2694,7 +2694,7 @@ export const CASE_03_READY_H3_DIALOGUE: DialogueLine[] = [
     speakerId: 'maya',
     mood: 'confident',
     style: 'speech',
-    text: 'We have the liner repair report, the pump power sheet, and that sealed bonus memo! Ready to head into Hearing 3?',
+    text: 'We have the liner repair report, the pump power sheet, and that sealed EPA dossier! Ready for Hearing 3?',
   },
   {
     id: 'c3-r3-2',
@@ -5144,7 +5144,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     mayaHints: [
       'Target the line saying no paper record links his keycard or signature.',
       'Present Tessa\'s Signed Backup Override Printout.',
-      'When Sterling demands motive, present the Q2 Clean-Air Bonus Memo!',
+      'When Sterling demands motive, present the EPA Liner Certification Dossier!',
     ],
     statements: [
       {
@@ -5285,7 +5285,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         buttonLabel: 'Present Motive',
         acceptedIds: ['c3_ev_incentive_memo'],
         wrongFeedback:
-          'Overruled, Investigator Chen. That exhibit does not establish Mr. Mercer\'s financial motive. Penalty to the investigative team!',
+          'Overruled, Investigator Chen. That exhibit does not establish Mr. Mercer\'s motive for hiding the repair. Penalty to the investigative team!',
         successDialogue: [
           {
             id: 'c3-ce9-mot-1',
@@ -5297,21 +5297,21 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             cutInSpeaker: 'alex',
             flash: true,
             shake: 'heavy',
-            text: 'Here is your motive, Sterling—the Q2 Clean-Air Bonus Directive!',
+            text: 'Here is your motive, Sterling—Grant Mercer\'s falsified EPA Liner Certification!',
           },
           {
             id: 'c3-ce9-mot-2',
             speakerId: 'alex',
             mood: 'confident',
             style: 'speech',
-            text: 'A four-day repair on Tower T-305 in June would trigger a $1.8 million contract penalty and wipe out your $210,000 bonus!',
+            text: 'You swore under federal penalty in March that Tower T-305\'s liner passed inspection—without ever opening it!',
           },
           {
             id: 'c3-ce9-mot-2-b',
             speakerId: 'alex',
             mood: 'confident',
             style: 'speech',
-            text: 'So you delayed the liner fix, skipped the caustic refill, and bypassed the scrubber overnight!',
+            text: 'An unscheduled four-day teardown in June triggers a mandatory EPA vessel audit—exposing your forgery!',
           },
           {
             id: 'c3-ce9-mot-3',
@@ -5327,7 +5327,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             speakerId: 'mercer',
             mood: 'breakdown',
             style: 'speech',
-            text: 'JUST TWENTY-TWO DAYS FROM CLOSING THE QUARTER!!',
+            text: 'JUST TWENTY-TWO DAYS FROM CLOSING THE EPA PERMIT WINDOW!!',
           },
           {
             id: 'c3-ce9-mot-4',
@@ -5335,7 +5335,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             mood: 'breakdown',
             style: 'speech',
             shake: 'light',
-            text: 'Four days of downtime would have torn up the whole delivery contract!',
+            text: 'One unscheduled teardown would have brought federal inspectors straight inside Tower T-305—and put me in prison!',
           },
           {
             id: 'c3-ce9-mot-4-b',
@@ -5550,7 +5550,7 @@ export const CASE_03_EPILOGUE: DialogueLine[] = [
     style: 'speech',
     sfx: 'slam',
     shake: 'light',
-    text: 'A jammed printer roller, Mr. Chen. Truly, corporate executives are becoming lazier by the quarter.',
+    text: 'A jammed printer roller, Mr. Chen. Truly, corporate executives are getting sloppier by the month.',
   },
   {
     id: 'c3-epi-6',
@@ -5578,7 +5578,7 @@ export const CASE_03_EPILOGUE: DialogueLine[] = [
     speakerId: 'sterling',
     mood: 'thinking',
     style: 'speech',
-    text: 'What offended me was not the theatrical timing—it was learning a third straight client buried a repair warning and poisoned two contractors for a two-hundred-ten-thousand-dollar bonus.',
+    text: 'What offended me was learning a client forged a federal safety filing and poisoned two contractors to hide his own fraud.',
   },
   {
     id: 'c3-epi-8',
@@ -5606,7 +5606,7 @@ export const CASE_03_EPILOGUE: DialogueLine[] = [
     speakerId: 'alex',
     mood: 'neutral',
     style: 'thought',
-    text: '(Three cases down, and one lesson holds every time: when people hide numbers to save money, the plant—and the people who care about it—always leave the truth behind.)',
+    text: '(Three cases down, and one lesson holds every time: when people bury the truth to protect themselves, the plant always leaves it behind.)',
   },
 ];
 
@@ -5622,9 +5622,9 @@ export const CASE_03_ROOT_CAUSE_CHAIN: { step: string; detail: string }[] = [
       'Bypass Valve V-312\'s lockout wire was snipped open, Caustic Pump P-305 was manually turned off at 12:35 AM, and the overdue caustic wash had dropped to pH 7.4—letting 485 ppm hydrogen sulfide escape straight out Stack FL-300.',
   },
   {
-    step: '03. Hidden Override & Bonus Motive (Tessa\'s Printout & Memo)',
+    step: '03. Hidden Override & EPA Forgery Cover-Up (Tessa\'s Printout & Dossier)',
     detail:
-      'Tessa Lindholm recovered a jammed backup override printout bearing Grant Mercer\'s keycard ID (GM-104) and signature. Faced with a $1.8M contract penalty and loss of a $210,000 bonus if Tower T-305 shut down in June, Mercer hid the repair warning and forced the plant to keep running.',
+      'Tessa Lindholm recovered a jammed backup override printout bearing Grant Mercer\'s keycard ID (GM-104) and signature. To hide his falsified March 18 EPA Title V liner certification from a mandatory unscheduled-teardown audit before June 30, Mercer buried the repair warning and forced the plant to keep running.',
   },
 ];
 
@@ -5777,7 +5777,7 @@ export function getCase03DynamicNextStepHint(
   if (!(progress.presentedWitnessReactionIds ?? []).includes('c3_pres_tessa_resolve'))
     return 'Use Present at the Stack Perimeter to show Tessa proof from the Director Annex.';
   if (!r.allCluesFound)
-    return 'Inspect the liner report, pump sheet, and bonus memo closely.';
+    return 'Inspect the liner report, pump sheet, and EPA dossier closely.';
   return 'Everything is ready—enter Hearing 3!';
 }
 

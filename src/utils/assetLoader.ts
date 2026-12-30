@@ -40,6 +40,8 @@ export interface IntegrityCheckResult {
   verifiedCount: number;
   retriedCount: number;
   fallbackCount: number;
+  failedImageUrls: string[];
+  failedBgmIds: BgmCueId[];
 }
 
 const DETENTION_LIKE_ZONES: ReadonlySet<ZoneId> = new Set<ZoneId>([
@@ -218,17 +220,84 @@ export function markImageDecoded(url: string): void {
   decodedImageUrls.add(url);
 }
 
-function appendCacheBust(url: string): string {
-  if (!url || url.startsWith('data:') || url.startsWith('blob:')) return url;
-  const sep = url.includes('?') ? '&' : '?';
-  return `${url}${sep}retry=${Date.now()}`;
+const IMAGE_CONCURRENCY = 6;
+const DEFAULT_IMAGE_TIMEOUT_MS = 12_000;
+const DEFAULT_IMAGE_MAX_ATTEMPTS = 3;
+const DEFAULT_BGM_TIMEOUT_MS = 12_000;
+const DEFAULT_BGM_MAX_ATTEMPTS = 3;
+
+function sleepMs(ms: number): Promise<void> {
+  if (ms <= 0 || typeof window === 'undefined') return Promise.resolve();
+  return new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 }
 
-function attemptSingleImageLoad(
-  canonicalUrl: string,
-  fetchUrl: string,
-  timeoutMs: number
-): Promise<boolean> {
+function waitAnimationFrames(count = 2): Promise<void> {
+  if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve) => {
+    let remaining = Math.max(1, count);
+    const step = () => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        resolve();
+      } else {
+        window.requestAnimationFrame(step);
+      }
+    };
+    window.requestAnimationFrame(step);
+  });
+}
+
+async function runWithConcurrency<T>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<void>
+): Promise<void> {
+  if (items.length === 0) return;
+  let nextIdx = 0;
+  const workerCount = Math.min(Math.max(1, concurrency), items.length);
+  const runners = Array.from({ length: workerCount }, async () => {
+    while (nextIdx < items.length) {
+      const current = nextIdx;
+      nextIdx += 1;
+      await worker(items[current]);
+    }
+  });
+  await Promise.all(runners);
+}
+
+/**
+ * Forces the browser to refresh its canonical HTTP cache entry for `url` so that
+ * subsequent `<img src={url}>` elements rendered by React receive the repaired image.
+ */
+async function refreshCanonicalCache(url: string, timeoutMs: number): Promise<void> {
+  if (!url || typeof fetch !== 'function' || url.startsWith('data:') || url.startsWith('blob:')) {
+    return;
+  }
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timerId =
+    controller && typeof window !== 'undefined'
+      ? window.setTimeout(() => controller.abort(), timeoutMs)
+      : undefined;
+  try {
+    const res = await fetch(url, {
+      cache: 'reload',
+      signal: controller?.signal,
+    });
+    if (res.ok) {
+      await res.arrayBuffer();
+    }
+  } catch {
+    // Best-effort cache refresh; Image element load below performs the authoritative check
+  } finally {
+    if (timerId !== undefined && typeof window !== 'undefined') {
+      window.clearTimeout(timerId);
+    }
+  }
+}
+
+function attemptSingleImageLoad(canonicalUrl: string, timeoutMs: number): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     let settled = false;
     const finish = (ok: boolean) => {
@@ -266,7 +335,7 @@ function attemptSingleImageLoad(
 
     img.onload = validateAndFinish;
     img.onerror = () => finish(false);
-    img.src = fetchUrl;
+    img.src = canonicalUrl;
 
     if (img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
       validateAndFinish();
@@ -275,14 +344,19 @@ function attemptSingleImageLoad(
 }
 
 /**
- * Loads, decodes, and verifies pixel integrity (naturalWidth > 0 && naturalHeight > 0)
- * for a single image. Automatically retries once silently on failure before falling back.
+ * Loads, decodes, and verifies pixel integrity (`naturalWidth > 0 && naturalHeight > 0`)
+ * for a single image using up to 3 attempts (canonical load -> canonical `cache: 'reload'`
+ * refresh retries with progressive backoff) so the browser cache matches React's `<img>` URLs.
  */
 export function verifyImageAsset(
   url: string,
-  options: { timeoutMs?: number; retryOnFailure?: boolean } = {}
+  options: { timeoutMs?: number; retryOnFailure?: boolean; maxAttempts?: number } = {}
 ): Promise<{ ok: boolean; retried: boolean }> {
-  const { timeoutMs = 5500, retryOnFailure = true } = options;
+  const {
+    timeoutMs = DEFAULT_IMAGE_TIMEOUT_MS,
+    retryOnFailure = true,
+    maxAttempts = retryOnFailure ? DEFAULT_IMAGE_MAX_ATTEMPTS : 1,
+  } = options;
 
   if (!url || typeof window === 'undefined') {
     return Promise.resolve({ ok: true, retried: false });
@@ -305,12 +379,20 @@ export function verifyImageAsset(
   }
 
   let didRetry = false;
+  const attempts = Math.max(1, maxAttempts);
+  const backoffMs = [0, 250, 600];
+
   const task = (async (): Promise<boolean> => {
-    const firstOk = await attemptSingleImageLoad(url, url, timeoutMs);
-    if (firstOk) return true;
-    if (!retryOnFailure) return false;
-    didRetry = true;
-    return attemptSingleImageLoad(url, appendCacheBust(url), timeoutMs);
+    for (let attemptIdx = 0; attemptIdx < attempts; attemptIdx++) {
+      if (attemptIdx > 0) {
+        didRetry = true;
+        await sleepMs(backoffMs[Math.min(attemptIdx, backoffMs.length - 1)]);
+        await refreshCanonicalCache(url, Math.min(timeoutMs, 8000));
+      }
+      const ok = await attemptSingleImageLoad(url, timeoutMs);
+      if (ok) return true;
+    }
+    return false;
   })().finally(() => {
     inFlightImageLoads.delete(url);
   });
@@ -320,11 +402,142 @@ export function verifyImageAsset(
 }
 
 /**
- * Loads and decodes a single image into browser memory with silent auto-retry
+ * Loads and decodes a single image into browser memory with automatic retries
  * and a safe timeout guard so a single slow or missing asset never stalls the UI.
  */
-export function preloadImage(url: string, timeoutMs = 5500): Promise<void> {
-  return verifyImageAsset(url, { timeoutMs, retryOnFailure: true }).then(() => undefined);
+export function preloadImage(url: string, timeoutMs = DEFAULT_IMAGE_TIMEOUT_MS): Promise<void> {
+  return verifyImageAsset(url, { timeoutMs, maxAttempts: DEFAULT_IMAGE_MAX_ATTEMPTS }).then(
+    () => undefined
+  );
+}
+
+/**
+ * Audits every `<img>` currently mounted in the live browser DOM underneath an opaque
+ * Loading Screen or black-fade curtain, ensuring each image has finished loading,
+ * has valid decoded pixel dimensions (`naturalWidth > 0`), resolves `img.decode()`,
+ * and commits two animation frames before the curtain lifts.
+ */
+export async function waitForRenderedDomImages(options: { timeoutMs?: number } = {}): Promise<void> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return;
+  }
+  const { timeoutMs = 3500 } = options;
+
+  // Allow React to flush the newly mounted destination screen into the live DOM
+  await waitAnimationFrames(2);
+
+  const domImages = Array.from(document.images).filter((img) =>
+    Boolean(img.currentSrc || img.getAttribute('src'))
+  );
+
+  if (domImages.length === 0) {
+    await waitAnimationFrames(1);
+    return;
+  }
+
+  const verifySingleDomImg = async (img: HTMLImageElement): Promise<void> => {
+    const src = img.currentSrc || img.getAttribute('src') || '';
+    if (!src) return;
+
+    const waitPending = (): Promise<boolean> =>
+      new Promise<boolean>((resolve) => {
+        if (img.complete) {
+          resolve(img.naturalWidth > 0 && img.naturalHeight > 0);
+          return;
+        }
+        let settled = false;
+        const finish = (ok: boolean) => {
+          if (settled) return;
+          settled = true;
+          img.removeEventListener('load', onLoad);
+          img.removeEventListener('error', onError);
+          window.clearTimeout(timerId);
+          resolve(ok);
+        };
+        const onLoad = () => finish(img.naturalWidth > 0 && img.naturalHeight > 0);
+        const onError = () => finish(false);
+        const timerId = window.setTimeout(
+          () => finish(img.complete && img.naturalWidth > 0 && img.naturalHeight > 0),
+          timeoutMs
+        );
+        img.addEventListener('load', onLoad, { once: true });
+        img.addEventListener('error', onError, { once: true });
+      });
+
+    let ok = await waitPending();
+
+    // If a live DOM image failed to paint, force a canonical cache reload and rebind src once
+    if (!ok && !src.startsWith('data:') && !src.startsWith('blob:')) {
+      await refreshCanonicalCache(src, Math.min(timeoutMs, 2400));
+      const attrSrc = img.getAttribute('src');
+      if (attrSrc && img.isConnected) {
+        img.src = '';
+        img.src = attrSrc;
+        ok = await waitPending();
+      }
+    }
+
+    if (ok && typeof img.decode === 'function') {
+      try {
+        await img.decode();
+      } catch {
+        // Ignore decode rejection if naturalWidth/naturalHeight are already valid
+      }
+    }
+  };
+
+  await Promise.race([
+    Promise.all(domImages.map((img) => verifySingleDomImg(img))),
+    sleepMs(timeoutMs),
+  ]);
+
+  // Wait two paint ticks so GPU compositor layers commit before the curtain fades out
+  await waitAnimationFrames(2);
+}
+
+/**
+ * Re-verifies a targeted set of previously failed image URLs and/or BGM cue IDs
+ * with 3 fresh cache-safe attempts (used by the Loading Screen Retry button).
+ */
+export async function retryFailedAssets(options: {
+  imageUrls: string[];
+  bgmIds: BgmCueId[];
+  isCancelled?: () => boolean;
+}): Promise<{ failedImageUrls: string[]; failedBgmIds: BgmCueId[] }> {
+  const uniqueImages = Array.from(new Set(options.imageUrls.filter(Boolean)));
+  const uniqueBgms = Array.from(new Set(options.bgmIds.filter(Boolean)));
+
+  const failedImageUrls: string[] = [];
+  const failedBgmIds: BgmCueId[] = [];
+
+  // Evict any stale decoded marker for failed URLs before re-verifying
+  for (const url of uniqueImages) {
+    decodedImageUrls.delete(url);
+    retainedImages.delete(url);
+  }
+
+  const imageTask = runWithConcurrency(uniqueImages, IMAGE_CONCURRENCY, async (url) => {
+    if (options.isCancelled?.()) return;
+    const { ok } = await verifyImageAsset(url, {
+      timeoutMs: DEFAULT_IMAGE_TIMEOUT_MS,
+      maxAttempts: DEFAULT_IMAGE_MAX_ATTEMPTS,
+    });
+    if (!ok) failedImageUrls.push(url);
+  });
+
+  const bgmTask = Promise.all(
+    uniqueBgms.map(async (cueId) => {
+      if (options.isCancelled?.()) return;
+      const ok = await audioEngine.verifyBgmTrack(cueId, {
+        timeoutMs: DEFAULT_BGM_TIMEOUT_MS,
+        maxAttempts: DEFAULT_BGM_MAX_ATTEMPTS,
+      });
+      if (!ok) failedBgmIds.push(cueId);
+    })
+  );
+
+  await Promise.all([imageTask, bgmTask]);
+  return { failedImageUrls, failedBgmIds };
 }
 
 /** Waits for configured web fonts to finish loading, with a safe timeout guard. */
@@ -406,11 +619,48 @@ export function getCaseAssetGroups(caseId: CaseId): {
     'judge',
     ...caseDef.profileOrder,
   ]);
+  const collectLineSpeakers = (lines?: DialogueLine[]) => {
+    if (!lines) return;
+    for (const line of lines) {
+      if (line.speakerId && line.speakerId !== 'narrator') {
+        speakerIds.add(line.speakerId);
+      }
+    }
+  };
+  collectLineSpeakers(caseDef.prologueDialogue);
+  collectLineSpeakers(caseDef.hearing1LobbyDialogue);
+  collectLineSpeakers(caseDef.hearing2LobbyDialogue);
+  collectLineSpeakers(caseDef.hearing3LobbyDialogue);
+  collectLineSpeakers(caseDef.midDialogue);
+  collectLineSpeakers(caseDef.midDialogue2);
+  collectLineSpeakers(caseDef.verdictRulingDialogue);
+  collectLineSpeakers(caseDef.epilogueDialogue);
+
   for (const zone of caseDef.zones) {
     speakerIds.add(zone.presentNpcId);
+    collectLineSpeakers(zone.entryDialogue);
+    collectLineSpeakers(zone.unlockDialogue);
+    for (const hotspot of zone.hotspots) {
+      collectLineSpeakers(hotspot.dialogue);
+    }
+    for (const topic of zone.talkTopics) {
+      collectLineSpeakers(topic.dialogue);
+    }
   }
   for (const ce of caseDef.crossExaminations) {
     speakerIds.add(ce.witnessId);
+    collectLineSpeakers(ce.introDialogue);
+    collectLineSpeakers(ce.postTestimonyChat);
+    collectLineSpeakers(ce.objectionSuccessDialogue);
+    collectLineSpeakers(ce.intermissionAfter);
+    collectLineSpeakers(ce.dismissHearingAfter);
+    collectLineSpeakers(ce.afterPressAllDialogue);
+    for (const stmt of ce.statements) {
+      collectLineSpeakers(stmt.pressDialogue);
+    }
+    for (const step of ce.followUpSteps ?? []) {
+      collectLineSpeakers(step.successDialogue);
+    }
   }
 
   const castSet = new Set<string>();
@@ -497,7 +747,7 @@ export function resolveStartingBgmForCaseLaunch(
 
 /**
  * Reusable mid-game integrity gate shared by cinematic black-fade curtains:
- * silently verifies destination images and upcoming BGM cue with 1 auto-retry
+ * silently verifies destination images and upcoming BGM cue with automatic retries
  * and a strict safety timeout ceiling so transitions never hang.
  */
 export async function verifySceneAssets(options: {
@@ -505,7 +755,7 @@ export async function verifySceneAssets(options: {
   bgmIds?: (BgmTrackId | undefined)[];
   timeoutMs?: number;
 }): Promise<void> {
-  const { imageUrls = [], bgmIds = [], timeoutMs = 2600 } = options;
+  const { imageUrls = [], bgmIds = [], timeoutMs = 3400 } = options;
   const uniqueImages = Array.from(new Set(imageUrls.filter((u): u is string => Boolean(u))));
   const uniqueBgm = Array.from(
     new Set(bgmIds.filter((id): id is BgmCueId => Boolean(id) && id !== 'none'))
@@ -516,20 +766,15 @@ export async function verifySceneAssets(options: {
   }
 
   const tasks: Promise<unknown>[] = [
-    ...uniqueImages.map((url) => verifyImageAsset(url, { timeoutMs, retryOnFailure: true })),
-    ...uniqueBgm.map((id) => audioEngine.verifyBgmTrack(id, timeoutMs)),
+    ...uniqueImages.map((url) =>
+      verifyImageAsset(url, { timeoutMs, maxAttempts: 2 })
+    ),
+    ...uniqueBgm.map((id) =>
+      audioEngine.verifyBgmTrack(id, { timeoutMs, maxAttempts: 2 })
+    ),
   ];
 
-  await Promise.race([
-    Promise.all(tasks),
-    new Promise<void>((resolve) => {
-      if (typeof window === 'undefined') {
-        resolve();
-        return;
-      }
-      window.setTimeout(resolve, timeoutMs);
-    }),
-  ]);
+  await Promise.race([Promise.all(tasks), sleepMs(timeoutMs)]);
 }
 
 const BOOT_AUDIO_CUES: BgmCueId[] = ['main_menu', 'back_to_main_menu'];
@@ -545,6 +790,8 @@ export async function preloadBootAssets(
   let verifiedCount = 0;
   let retriedCount = 0;
   let fallbackCount = 0;
+  const failedImageUrls: string[] = [];
+  const failedBgmIds: BgmCueId[] = [];
 
   const copy = pickBootLoadingCopy();
 
@@ -562,46 +809,62 @@ export async function preloadBootAssets(
     emit(completed < total ? 'scenes' : 'ready', completed < total ? copy.scenes : copy.ready);
   });
 
-  const imageTasks = urls.map((url) =>
-    verifyImageAsset(url, { timeoutMs: 5500, retryOnFailure: true }).then(({ ok, retried }) => {
-      completed += 1;
-      if (ok) verifiedCount += 1;
-      else fallbackCount += 1;
-      if (retried) retriedCount += 1;
+  const imageTask = runWithConcurrency(urls, IMAGE_CONCURRENCY, async (url) => {
+    if (isCancelled?.()) return;
+    const { ok, retried } = await verifyImageAsset(url, {
+      timeoutMs: DEFAULT_IMAGE_TIMEOUT_MS,
+      maxAttempts: DEFAULT_IMAGE_MAX_ATTEMPTS,
+    });
+    completed += 1;
+    if (ok) {
+      verifiedCount += 1;
+    } else {
+      fallbackCount += 1;
+      failedImageUrls.push(url);
+    }
+    if (retried) retriedCount += 1;
 
-      const stage: LoadingStage =
-        completed >= total
-          ? 'ready'
-          : completed > total * 0.72
-            ? 'verifying'
-            : completed > total * 0.35
-              ? 'cast'
-              : 'scenes';
-      const statusText =
-        stage === 'ready'
-          ? copy.ready
-          : stage === 'verifying'
-            ? copy.verifying
-            : stage === 'cast'
-              ? copy.cast
-              : copy.scenes;
-      emit(stage, statusText);
-    })
-  );
+    const stage: LoadingStage =
+      completed >= total
+        ? 'ready'
+        : completed > total * 0.72
+          ? 'verifying'
+          : completed > total * 0.35
+            ? 'cast'
+            : 'scenes';
+    const statusText =
+      stage === 'ready'
+        ? copy.ready
+        : stage === 'verifying'
+          ? copy.verifying
+          : stage === 'cast'
+            ? copy.cast
+            : copy.scenes;
+    emit(stage, statusText);
+  });
 
   const audioTasks = BOOT_AUDIO_CUES.map((cueId) =>
-    audioEngine.verifyBgmTrack(cueId, 4000).then((ok) => {
-      completed += 1;
-      if (ok) verifiedCount += 1;
-      else fallbackCount += 1;
-      emit(
-        completed >= total ? 'ready' : 'verifying',
-        completed >= total ? copy.ready : copy.verifying
-      );
-    })
+    audioEngine
+      .verifyBgmTrack(cueId, {
+        timeoutMs: DEFAULT_BGM_TIMEOUT_MS,
+        maxAttempts: DEFAULT_BGM_MAX_ATTEMPTS,
+      })
+      .then((ok) => {
+        completed += 1;
+        if (ok) {
+          verifiedCount += 1;
+        } else {
+          fallbackCount += 1;
+          failedBgmIds.push(cueId);
+        }
+        emit(
+          completed >= total ? 'ready' : 'verifying',
+          completed >= total ? copy.ready : copy.verifying
+        );
+      })
   );
 
-  await Promise.all([fontTask, ...imageTasks, ...audioTasks]);
+  await Promise.all([fontTask, imageTask, ...audioTasks]);
 
   if (!isCancelled?.()) {
     onProgress({
@@ -609,11 +872,21 @@ export async function preloadBootAssets(
       total,
       percent: 100,
       stage: 'ready',
-      statusText: copy.ready,
+      statusText:
+        failedImageUrls.length > 0 || failedBgmIds.length > 0
+          ? 'Asset verification incomplete'
+          : copy.ready,
     });
   }
 
-  return { alreadyCached, verifiedCount, retriedCount, fallbackCount };
+  return {
+    alreadyCached,
+    verifiedCount,
+    retriedCount,
+    fallbackCount,
+    failedImageUrls,
+    failedBgmIds,
+  };
 }
 
 export async function preloadCaseAssets(
@@ -648,6 +921,8 @@ export async function preloadCaseAssets(
       verifiedCount: 0,
       retriedCount: 0,
       fallbackCount: 0,
+      failedImageUrls: [],
+      failedBgmIds: [],
       caseDef,
     };
   }
@@ -663,6 +938,8 @@ export async function preloadCaseAssets(
   let verifiedCount = 1;
   let retriedCount = 0;
   let fallbackCount = 0;
+  const failedImageUrls: string[] = [];
+  const failedBgmIds: BgmCueId[] = [];
 
   const sceneSet = new Set(scenes);
   const castSet = new Set(cast);
@@ -697,34 +974,50 @@ export async function preloadCaseAssets(
     });
   }
 
-  const imageTasks = allUnique.map((url) =>
-    verifyImageAsset(url, { timeoutMs: 5500, retryOnFailure: true }).then(({ ok, retried }) => {
-      completed += 1;
-      remainingImages = Math.max(0, remainingImages - 1);
-      if (ok) verifiedCount += 1;
-      else fallbackCount += 1;
-      if (retried) retriedCount += 1;
-      if (sceneSet.has(url)) remainingScenes = Math.max(0, remainingScenes - 1);
-      if (castSet.has(url)) remainingCast = Math.max(0, remainingCast - 1);
-      if (isCancelled?.()) return;
-      const { stage, statusText } = pickStatus();
-      const percent = Math.min(99, Math.round((completed / total) * 100));
-      onProgress({ completed, total, percent, stage, statusText });
-    })
-  );
-
-  // Data Saver Mode: Verify ONLY the single starting BGM cue for this case entry
-  const startingAudioTask = audioEngine.verifyBgmTrack(startingBgmId, 4500).then((ok) => {
+  const imageTask = runWithConcurrency(allUnique, IMAGE_CONCURRENCY, async (url) => {
+    if (isCancelled?.()) return;
+    const { ok, retried } = await verifyImageAsset(url, {
+      timeoutMs: DEFAULT_IMAGE_TIMEOUT_MS,
+      maxAttempts: DEFAULT_IMAGE_MAX_ATTEMPTS,
+    });
     completed += 1;
-    if (ok) verifiedCount += 1;
-    else fallbackCount += 1;
+    remainingImages = Math.max(0, remainingImages - 1);
+    if (ok) {
+      verifiedCount += 1;
+    } else {
+      fallbackCount += 1;
+      failedImageUrls.push(url);
+    }
+    if (retried) retriedCount += 1;
+    if (sceneSet.has(url)) remainingScenes = Math.max(0, remainingScenes - 1);
+    if (castSet.has(url)) remainingCast = Math.max(0, remainingCast - 1);
     if (isCancelled?.()) return;
     const { stage, statusText } = pickStatus();
-    const percent = Math.min(100, Math.round((completed / total) * 100));
+    const percent = Math.min(99, Math.round((completed / total) * 100));
     onProgress({ completed, total, percent, stage, statusText });
   });
 
-  await Promise.all([...imageTasks, startingAudioTask]);
+  // Data Saver Mode: Strictly verify ONLY the single starting BGM cue for this case entry (3 retries)
+  const startingAudioTask = audioEngine
+    .verifyBgmTrack(startingBgmId, {
+      timeoutMs: DEFAULT_BGM_TIMEOUT_MS,
+      maxAttempts: DEFAULT_BGM_MAX_ATTEMPTS,
+    })
+    .then((ok) => {
+      completed += 1;
+      if (ok) {
+        verifiedCount += 1;
+      } else {
+        fallbackCount += 1;
+        failedBgmIds.push(startingBgmId);
+      }
+      if (isCancelled?.()) return;
+      const { stage, statusText } = pickStatus();
+      const percent = Math.min(100, Math.round((completed / total) * 100));
+      onProgress({ completed, total, percent, stage, statusText });
+    });
+
+  await Promise.all([imageTask, startingAudioTask]);
 
   activeCachedCaseId = caseId;
 
@@ -734,9 +1027,20 @@ export async function preloadCaseAssets(
       total,
       percent: 100,
       stage: 'ready',
-      statusText: copy.ready,
+      statusText:
+        failedImageUrls.length > 0 || failedBgmIds.length > 0
+          ? 'Asset verification incomplete'
+          : copy.ready,
     });
   }
 
-  return { alreadyCached, verifiedCount, retriedCount, fallbackCount, caseDef };
+  return {
+    alreadyCached,
+    verifiedCount,
+    retriedCount,
+    fallbackCount,
+    failedImageUrls,
+    failedBgmIds,
+    caseDef,
+  };
 }

@@ -17,6 +17,7 @@
  *  12. Minimum scene examination points per investigation room (>= 3 calibrated hotspots per room across all episodes)
  *  13. Courtroom penalty stance integrity, zero dead wrongEvidenceFeedback blocks & penalty template pacing/spoiler safety
  *  14. Canonical terminology consistency across UI, registry, tutorials & case data (zero non-dramatic synonym drift)
+ *  15. Culprit motivation diversity — ban repetitive QX / executive / division bonus motives in Case 02+ and all future cases
  */
 
 import fs from 'node:fs';
@@ -1248,6 +1249,51 @@ for (const filePath of terminologyFiles) {
 
 summary.push(
   `Canonical terminology consistency verified: ${terminologyFiles.length} files (${terminologyViolations} violations)`
+);
+
+// ---------------------------------------------------------------------------
+// 15. Culprit motivation diversity — ban repetitive "QX bonus" motives in Case 02+ & future cases
+//     (Case 01 remains grandfathered as the sole original Q4 corporate bonus opener.)
+// ---------------------------------------------------------------------------
+const NON_CASE01_MOTIVE_FILES = [
+  ...walkFiles(DATA_DIR, (f) => /case(?:0[2-9]|[1-9]\d)Data\.ts$/.test(path.basename(f))),
+  ...walkFiles(path.join(SRC_DIR, 'components', 'three'), (f) =>
+    /case(?:0[2-9]|[1-9]\d)Models\.ts$/.test(path.basename(f))
+  ),
+];
+
+const BANNED_QX_BONUS_PATTERNS = [
+  {
+    name: 'Quarterly "QX ... bonus" motive',
+    re: /\bQ[1-4]\b[^.\n]{0,45}\bbonus\b|\bbonus\b[^.\n]{0,45}\bQ[1-4]\b/i,
+  },
+  {
+    name: 'Quarterly / executive / division / zero-shutdown bonus motive',
+    re: /\b(?:quarterly|executive|division|zero-shutdown|clean-air|production|delivery)\s+bonus\b/i,
+  },
+];
+
+let bonusMotiveViolations = 0;
+
+for (const filePath of NON_CASE01_MOTIVE_FILES) {
+  const relPath = rel(filePath);
+  const cleaned = stripComments(fs.readFileSync(filePath, 'utf8'));
+  const lines = cleaned.split('\n');
+  for (let idx = 0; idx < lines.length; idx += 1) {
+    const line = lines[idx];
+    for (const rule of BANNED_QX_BONUS_PATTERNS) {
+      if (rule.re.test(line)) {
+        bonusMotiveViolations += 1;
+        errors.push(
+          `[banned-qx-bonus-motive] ${relPath}:${idx + 1} matches "${rule.name}" (QX/executive bonus motives are retired after Case 01)`
+        );
+      }
+    }
+  }
+}
+
+summary.push(
+  `Culprit motivation diversity (zero QX/executive bonus in Case 02+): ${NON_CASE01_MOTIVE_FILES.length} files (${bonusMotiveViolations} violations)`
 );
 
 // ---------------------------------------------------------------------------

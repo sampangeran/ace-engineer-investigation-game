@@ -7,6 +7,7 @@ import type {
   SpeakerId,
   VerdictStampType,
 } from '../types/game';
+import { waitForRenderedDomImages } from '../utils/assetLoader';
 import { audioEngine } from '../utils/audio';
 
 export interface DramaFxOptions {
@@ -78,7 +79,7 @@ export function useCourtroomFx({ onBeforeSceneTransition }: UseCourtroomFxOption
       const fadeInMs = 550;
       const holdMs = opts.holdMs ?? 900;
       const fadeOutMs = 550;
-      const verifyCapMs = Math.max(holdMs, 3500);
+      const verifyCapMs = Math.max(holdMs, 4200);
       setSceneTransition({ phase: 'fading_in', tag: opts.tag, title: opts.title });
 
       const t1 = window.setTimeout(() => {
@@ -91,15 +92,18 @@ export function useCourtroomFx({ onBeforeSceneTransition }: UseCourtroomFxOption
           transitionTimersRef.current.push(tHold);
         });
 
-        const verifyPromise = opts.verifyAssets
-          ? Promise.race([
-              opts.verifyAssets().catch(() => undefined),
-              new Promise<void>((resolve) => {
-                const tCap = window.setTimeout(resolve, verifyCapMs);
-                transitionTimersRef.current.push(tCap);
-              }),
-            ])
-          : Promise.resolve();
+        const assetAndDomGate = Promise.all([
+          opts.verifyAssets ? opts.verifyAssets().catch(() => undefined) : Promise.resolve(),
+          waitForRenderedDomImages({ timeoutMs: 2600 }).catch(() => undefined),
+        ]).then(() => undefined);
+
+        const verifyPromise = Promise.race([
+          assetAndDomGate,
+          new Promise<void>((resolve) => {
+            const tCap = window.setTimeout(resolve, verifyCapMs);
+            transitionTimersRef.current.push(tCap);
+          }),
+        ]);
 
         void Promise.all([holdPromise, verifyPromise]).then(() => {
           if (transitionSessionRef.current !== sessionId) return;

@@ -606,7 +606,7 @@ export interface TwoSidedDocSpec {
   backTitle: string;
   backRows: string[];
   backStamp: string;
-  backClueId: string;
+  backClueId?: string;
 }
 
 function drawDocumentFrontCanvas(
@@ -1097,35 +1097,41 @@ export function buildTwoSidedDocumentModel(
       geometries,
       materials
     );
-    const backHit = createInvisibleHitZone(
-      spec.backClueId,
-      backMapped.size.width,
-      backMapped.size.height,
-      0.12,
-      [backMapped.position.x, backMapped.position.y, backMapped.position.z + 0.01],
-      geometries,
-      materials
-    );
-    group.add(frontHit, backHit);
-    hitTargets.push(frontHit, backHit);
+    group.add(frontHit);
+    hitTargets.push(frontHit);
+
+    const clueAnchors: ClueAnchor3D[] = [
+      {
+        clueId: spec.frontClueId,
+        position: frontMapped.position,
+        normal: frontMapped.normal,
+        visibilityDotThreshold: 0.22,
+      },
+    ];
+    if (spec.backClueId && spec.backClueId !== spec.frontClueId) {
+      const backHit = createInvisibleHitZone(
+        spec.backClueId,
+        backMapped.size.width,
+        backMapped.size.height,
+        0.12,
+        [backMapped.position.x, backMapped.position.y, backMapped.position.z + 0.01],
+        geometries,
+        materials
+      );
+      group.add(backHit);
+      hitTargets.push(backHit);
+      clueAnchors.push({
+        clueId: spec.backClueId,
+        position: backMapped.position,
+        normal: backMapped.normal,
+        visibilityDotThreshold: 0.22,
+      });
+    }
 
     return {
       group,
       hitTargets,
-      clueAnchors: [
-        {
-          clueId: spec.frontClueId,
-          position: frontMapped.position,
-          normal: frontMapped.normal,
-          visibilityDotThreshold: 0.22,
-        },
-        {
-          clueId: spec.backClueId,
-          position: backMapped.position,
-          normal: backMapped.normal,
-          visibilityDotThreshold: 0.22,
-        },
-      ],
+      clueAnchors,
       defaultCameraPos: new THREE.Vector3(0.42, 0.28, 5.15),
       backCameraPos: new THREE.Vector3(-0.35, 0.18, -5.15),
       minDistance: 2.9,
@@ -1287,35 +1293,41 @@ export function buildTwoSidedDocumentModel(
       geometries,
       materials
     );
-    const backHit = createInvisibleHitZone(
-      spec.backClueId,
-      backMapped.size.width,
-      backMapped.size.height,
-      0.12,
-      [backMapped.position.x, backMapped.position.y, backMapped.position.z + 0.01],
-      geometries,
-      materials
-    );
-    group.add(frontHit, backHit);
-    hitTargets.push(frontHit, backHit);
+    group.add(frontHit);
+    hitTargets.push(frontHit);
+
+    const clueAnchors: ClueAnchor3D[] = [
+      {
+        clueId: spec.frontClueId,
+        position: frontMapped.position,
+        normal: frontMapped.normal,
+        visibilityDotThreshold: 0.25,
+      },
+    ];
+    if (spec.backClueId && spec.backClueId !== spec.frontClueId) {
+      const backHit = createInvisibleHitZone(
+        spec.backClueId,
+        backMapped.size.width,
+        backMapped.size.height,
+        0.12,
+        [backMapped.position.x, backMapped.position.y, backMapped.position.z + 0.01],
+        geometries,
+        materials
+      );
+      group.add(backHit);
+      hitTargets.push(backHit);
+      clueAnchors.push({
+        clueId: spec.backClueId,
+        position: backMapped.position,
+        normal: backMapped.normal,
+        visibilityDotThreshold: 0.25,
+      });
+    }
 
     return {
       group,
       hitTargets,
-      clueAnchors: [
-        {
-          clueId: spec.frontClueId,
-          position: frontMapped.position,
-          normal: frontMapped.normal,
-          visibilityDotThreshold: 0.25,
-        },
-        {
-          clueId: spec.backClueId,
-          position: backMapped.position,
-          normal: backMapped.normal,
-          visibilityDotThreshold: 0.25,
-        },
-      ],
+      clueAnchors,
       defaultCameraPos: new THREE.Vector3(0.28, 0.14, 4.85),
       backCameraPos: new THREE.Vector3(-0.24, 0.1, -4.85),
       minDistance: 2.8,
@@ -1518,35 +1530,41 @@ export function buildTwoSidedDocumentModel(
       geometries,
       materials
     );
-    const backHit = createInvisibleHitZone(
-      spec.backClueId,
-      backMapped.size.width,
-      backMapped.size.height,
-      0.08,
-      [backMapped.position.x, backMapped.position.y, -zFront - 0.03],
-      geometries,
-      materials
-    );
-    group.add(frontHit, backHit);
-    hitTargets.push(frontHit, backHit);
+    group.add(frontHit);
+    hitTargets.push(frontHit);
+
+    const clueAnchors: ClueAnchor3D[] = [
+      {
+        clueId: spec.frontClueId,
+        position: frontMapped.position,
+        normal: frontMapped.normal,
+        visibilityDotThreshold: 0.24,
+      },
+    ];
+    if (spec.backClueId && spec.backClueId !== spec.frontClueId) {
+      const backHit = createInvisibleHitZone(
+        spec.backClueId,
+        backMapped.size.width,
+        backMapped.size.height,
+        0.08,
+        [backMapped.position.x, backMapped.position.y, -zFront - 0.03],
+        geometries,
+        materials
+      );
+      group.add(backHit);
+      hitTargets.push(backHit);
+      clueAnchors.push({
+        clueId: spec.backClueId,
+        position: backMapped.position,
+        normal: backMapped.normal,
+        visibilityDotThreshold: 0.24,
+      });
+    }
 
     return {
       group,
       hitTargets,
-      clueAnchors: [
-        {
-          clueId: spec.frontClueId,
-          position: frontMapped.position,
-          normal: frontMapped.normal,
-          visibilityDotThreshold: 0.24,
-        },
-        {
-          clueId: spec.backClueId,
-          position: backMapped.position,
-          normal: backMapped.normal,
-          visibilityDotThreshold: 0.24,
-        },
-      ],
+      clueAnchors,
       defaultCameraPos: new THREE.Vector3(0.28, 0.14, 5.0),
       backCameraPos: new THREE.Vector3(-0.24, 0.1, -5.0),
       minDistance: 2.85,
@@ -1820,35 +1838,41 @@ export function buildTwoSidedDocumentModel(
       geometries,
       materials
     );
-    const backHit = createInvisibleHitZone(
-      spec.backClueId,
-      backMapped.size.width,
-      backMapped.size.height,
-      0.10,
-      [backMapped.position.x, backMapped.position.y, -zFace - 0.03],
-      geometries,
-      materials
-    );
-    group.add(frontHit, backHit);
-    hitTargets.push(frontHit, backHit);
+    group.add(frontHit);
+    hitTargets.push(frontHit);
+
+    const clueAnchors: ClueAnchor3D[] = [
+      {
+        clueId: spec.frontClueId,
+        position: frontAnchorMapped.position,
+        normal: frontAnchorMapped.normal,
+        visibilityDotThreshold: 0.25,
+      },
+    ];
+    if (spec.backClueId && spec.backClueId !== spec.frontClueId) {
+      const backHit = createInvisibleHitZone(
+        spec.backClueId,
+        backMapped.size.width,
+        backMapped.size.height,
+        0.10,
+        [backMapped.position.x, backMapped.position.y, -zFace - 0.03],
+        geometries,
+        materials
+      );
+      group.add(backHit);
+      hitTargets.push(backHit);
+      clueAnchors.push({
+        clueId: spec.backClueId,
+        position: backMapped.position,
+        normal: backMapped.normal,
+        visibilityDotThreshold: 0.25,
+      });
+    }
 
     return {
       group,
       hitTargets,
-      clueAnchors: [
-        {
-          clueId: spec.frontClueId,
-          position: frontAnchorMapped.position,
-          normal: frontAnchorMapped.normal,
-          visibilityDotThreshold: 0.25,
-        },
-        {
-          clueId: spec.backClueId,
-          position: backMapped.position,
-          normal: backMapped.normal,
-          visibilityDotThreshold: 0.25,
-        },
-      ],
+      clueAnchors,
       defaultCameraPos: new THREE.Vector3(0.44, 0.18, 5.05),
       backCameraPos: new THREE.Vector3(-0.38, 0.12, -5.05),
       minDistance: 2.9,
@@ -2008,35 +2032,41 @@ export function buildTwoSidedDocumentModel(
       geometries,
       materials
     );
-    const backHit = createInvisibleHitZone(
-      spec.backClueId,
-      backMapped.size.width,
-      backMapped.size.height,
-      0.12,
-      [backMapped.position.x, backMapped.position.y, backMapped.position.z + 0.01],
-      geometries,
-      materials
-    );
-    group.add(frontHit, backHit);
-    hitTargets.push(frontHit, backHit);
+    group.add(frontHit);
+    hitTargets.push(frontHit);
+
+    const clueAnchors: ClueAnchor3D[] = [
+      {
+        clueId: spec.frontClueId,
+        position: frontMapped.position,
+        normal: frontMapped.normal,
+        visibilityDotThreshold: 0.25,
+      },
+    ];
+    if (spec.backClueId && spec.backClueId !== spec.frontClueId) {
+      const backHit = createInvisibleHitZone(
+        spec.backClueId,
+        backMapped.size.width,
+        backMapped.size.height,
+        0.12,
+        [backMapped.position.x, backMapped.position.y, backMapped.position.z + 0.01],
+        geometries,
+        materials
+      );
+      group.add(backHit);
+      hitTargets.push(backHit);
+      clueAnchors.push({
+        clueId: spec.backClueId,
+        position: backMapped.position,
+        normal: backMapped.normal,
+        visibilityDotThreshold: 0.25,
+      });
+    }
 
     return {
       group,
       hitTargets,
-      clueAnchors: [
-        {
-          clueId: spec.frontClueId,
-          position: frontMapped.position,
-          normal: frontMapped.normal,
-          visibilityDotThreshold: 0.25,
-        },
-        {
-          clueId: spec.backClueId,
-          position: backMapped.position,
-          normal: backMapped.normal,
-          visibilityDotThreshold: 0.25,
-        },
-      ],
+      clueAnchors,
       defaultCameraPos: new THREE.Vector3(0.32, 0.14, 5.1),
       backCameraPos: new THREE.Vector3(-0.26, 0.1, -5.1),
       minDistance: 2.9,
@@ -2204,35 +2234,41 @@ export function buildTwoSidedDocumentModel(
     geometries,
     materials
   );
-  const backHit = createInvisibleHitZone(
-    spec.backClueId,
-    backMapped.size.width,
-    backMapped.size.height,
-    0.08,
-    [backMapped.position.x, backMapped.position.y, -zFront - 0.03],
-    geometries,
-    materials
-  );
-  group.add(frontHit, backHit);
-  hitTargets.push(frontHit, backHit);
+  group.add(frontHit);
+  hitTargets.push(frontHit);
+
+  const clueAnchors: ClueAnchor3D[] = [
+    {
+      clueId: spec.frontClueId,
+      position: frontMapped.position,
+      normal: frontMapped.normal,
+      visibilityDotThreshold: 0.25,
+    },
+  ];
+  if (spec.backClueId && spec.backClueId !== spec.frontClueId) {
+    const backHit = createInvisibleHitZone(
+      spec.backClueId,
+      backMapped.size.width,
+      backMapped.size.height,
+      0.08,
+      [backMapped.position.x, backMapped.position.y, -zFront - 0.03],
+      geometries,
+      materials
+    );
+    group.add(backHit);
+    hitTargets.push(backHit);
+    clueAnchors.push({
+      clueId: spec.backClueId,
+      position: backMapped.position,
+      normal: backMapped.normal,
+      visibilityDotThreshold: 0.25,
+    });
+  }
 
   return {
     group,
     hitTargets,
-    clueAnchors: [
-      {
-        clueId: spec.frontClueId,
-        position: frontMapped.position,
-        normal: frontMapped.normal,
-        visibilityDotThreshold: 0.25,
-      },
-      {
-        clueId: spec.backClueId,
-        position: backMapped.position,
-        normal: backMapped.normal,
-        visibilityDotThreshold: 0.25,
-      },
-    ],
+    clueAnchors,
     defaultCameraPos: new THREE.Vector3(0.28, 0.14, 4.95),
     backCameraPos: new THREE.Vector3(-0.22, 0.08, -4.95),
     minDistance: 2.85,

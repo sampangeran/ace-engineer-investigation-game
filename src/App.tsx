@@ -58,6 +58,7 @@ import type {
   VerdictStampKind,
   ZoneId,
 } from './types/game';
+import type { BgmCueId } from './audio/audioManifest';
 import {
   evictCaseImageCache,
   getSpeakerImageUrls,
@@ -65,7 +66,9 @@ import {
   preloadCaseAssets,
   resolveInvestigationZoneBgm,
   resolveSteadyCrossExamTrack,
+  retryFailedAssets,
   verifySceneAssets,
+  waitForRenderedDomImages,
   type LoadingStage,
 } from './utils/assetLoader';
 import { audioEngine } from './utils/audio';
@@ -106,6 +109,9 @@ interface LoadingOverlayState {
   statusText: string;
   stage: LoadingStage;
   exiting: boolean;
+  failedImageUrls?: string[];
+  failedBgmIds?: BgmCueId[];
+  retryingFailed?: boolean;
 }
 
 function getUnseenEquipmentForEvidence(
@@ -305,11 +311,109 @@ export default function App() {
   });
   const loadingSessionRef = useRef(0);
   const loadingTimersRef = useRef<number[]>([]);
+  const pendingLoadingFinalizeRef = useRef<(() => void) | null>(null);
 
   const clearLoadingTimers = useCallback(() => {
     loadingTimersRef.current.forEach((id) => window.clearTimeout(id));
     loadingTimersRef.current = [];
+    pendingLoadingFinalizeRef.current = null;
   }, []);
+
+  /**
+   * Commits the destination view underneath the opaque Loading Screen, waits for
+   * every mounted browser `<img>` to decode and paint, and only then fades the
+   * Loading Screen out so zero image pop-in can occur on reveal.
+   */
+  const finishLoadingReveal = useCallback(
+    (
+      sessionId: number,
+      commitView: () => void,
+      options: { settleDelayMs?: number; isCancelled?: () => boolean } = {}
+    ) => {
+      const { settleDelayMs = 80, isCancelled } = options;
+      const isStale = () => Boolean(isCancelled?.()) || loadingSessionRef.current !== sessionId;
+      if (isStale()) return;
+
+      pendingLoadingFinalizeRef.current = null;
+      commitView();
+
+      void waitForRenderedDomImages({ timeoutMs: 3500 }).then(() => {
+        if (isStale()) return;
+        const t1 = window.setTimeout(() => {
+          if (isStale()) return;
+          setLoadingOverlay((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  percent: 100,
+                  stage: 'ready',
+                  failedImageUrls: undefined,
+                  failedBgmIds: undefined,
+                  retryingFailed: false,
+                  exiting: true,
+                }
+              : null
+          );
+          const t2 = window.setTimeout(() => {
+            if (isStale()) return;
+            setLoadingOverlay(null);
+          }, 320);
+          loadingTimersRef.current.push(t2);
+        }, settleDelayMs);
+        loadingTimersRef.current.push(t1);
+      });
+    },
+    []
+  );
+
+  const handleRetryFailedLoading = useCallback(() => {
+    if (!loadingOverlay || loadingOverlay.retryingFailed) return;
+    const imageUrls = loadingOverlay.failedImageUrls ?? [];
+    const bgmIds = loadingOverlay.failedBgmIds ?? [];
+    if (imageUrls.length === 0 && bgmIds.length === 0) {
+      pendingLoadingFinalizeRef.current?.();
+      return;
+    }
+
+    const sessionId = loadingSessionRef.current;
+    setLoadingOverlay((prev) =>
+      prev
+        ? {
+            ...prev,
+            retryingFailed: true,
+            statusText: 'Re-verifying interrupted images and audio...',
+          }
+        : prev
+    );
+
+    void retryFailedAssets({
+      imageUrls,
+      bgmIds,
+      isCancelled: () => loadingSessionRef.current !== sessionId,
+    }).then(({ failedImageUrls, failedBgmIds }) => {
+      if (loadingSessionRef.current !== sessionId) return;
+      if (failedImageUrls.length === 0 && failedBgmIds.length === 0) {
+        pendingLoadingFinalizeRef.current?.();
+        return;
+      }
+      setLoadingOverlay((prev) =>
+        prev
+          ? {
+              ...prev,
+              retryingFailed: false,
+              failedImageUrls,
+              failedBgmIds,
+              statusText: 'Some images or audio tracks still could not load.',
+            }
+          : prev
+      );
+    });
+  }, [loadingOverlay]);
+
+  const handleContinueAnywayLoading = useCallback(() => {
+    if (!loadingOverlay || loadingOverlay.retryingFailed) return;
+    pendingLoadingFinalizeRef.current?.();
+  }, [loadingOverlay]);
 
   useEffect(() => {
     const unlockAudio = () => audioEngine.unlock();
@@ -331,7 +435,7 @@ export default function App() {
     };
   }, [clearLoadingTimers]);
 
-  // App Boot Preloader: hold the Title Screen until fonts and core title/menu assets are decoded
+  // App Boot Preloader: hold the Title Screen until fonts, title/Case Select images, and menu BGM are verified and painted
   useEffect(() => {
     let cancelled = false;
     const sessionId = ++loadingSessionRef.current;
@@ -351,26 +455,39 @@ export default function App() {
         );
       },
       () => cancelled || loadingSessionRef.current !== sessionId
-    ).then(({ alreadyCached }) => {
+    ).then(({ alreadyCached, failedImageUrls, failedBgmIds }) => {
       if (cancelled || loadingSessionRef.current !== sessionId) return;
-      const settleDelayMs = alreadyCached ? 80 : 140;
-      const t1 = window.setTimeout(() => {
-        if (cancelled || loadingSessionRef.current !== sessionId) return;
-        setBootReady(true);
-        setLoadingOverlay((prev) => (prev ? { ...prev, exiting: true } : null));
-        const t2 = window.setTimeout(() => {
-          if (cancelled || loadingSessionRef.current !== sessionId) return;
-          setLoadingOverlay(null);
-        }, 320);
-        loadingTimersRef.current.push(t2);
-      }, settleDelayMs);
-      loadingTimersRef.current.push(t1);
+      const finalize = () =>
+        finishLoadingReveal(sessionId, () => setBootReady(true), {
+          settleDelayMs: alreadyCached ? 60 : 100,
+          isCancelled: () => cancelled,
+        });
+
+      if (failedImageUrls.length > 0 || failedBgmIds.length > 0) {
+        pendingLoadingFinalizeRef.current = finalize;
+        setLoadingOverlay((prev) =>
+          prev
+            ? {
+                ...prev,
+                percent: 100,
+                stage: 'verifying',
+                statusText: 'Connection interrupted during asset verification.',
+                failedImageUrls,
+                failedBgmIds,
+                retryingFailed: false,
+              }
+            : prev
+        );
+        return;
+      }
+
+      finalize();
     });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [finishLoadingReveal]);
 
   // Update core progression state; the live checkpoint effect below persists the complete snapshot with exact dialogue position
   const persistState = useCallback((next: SavedProgress) => {
@@ -992,28 +1109,44 @@ export default function App() {
           );
         },
         () => loadingSessionRef.current !== sessionId
-      ).then(({ alreadyCached }) => {
+      ).then(({ alreadyCached, failedImageUrls, failedBgmIds }) => {
         if (loadingSessionRef.current !== sessionId) return;
-        setCaseBundleVersion((v) => v + 1);
-        if (mode === 'continue') {
-          commitContinueCase(targetCaseId);
-        } else {
-          commitStartNewCase(targetCaseId);
+        const finalize = () =>
+          finishLoadingReveal(
+            sessionId,
+            () => {
+              setCaseBundleVersion((v) => v + 1);
+              if (mode === 'continue') {
+                commitContinueCase(targetCaseId);
+              } else {
+                commitStartNewCase(targetCaseId);
+              }
+            },
+            { settleDelayMs: alreadyCached ? 60 : 100 }
+          );
+
+        if (failedImageUrls.length > 0 || failedBgmIds.length > 0) {
+          pendingLoadingFinalizeRef.current = finalize;
+          setLoadingOverlay((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  percent: 100,
+                  stage: 'verifying',
+                  statusText: 'Connection interrupted during asset verification.',
+                  failedImageUrls,
+                  failedBgmIds,
+                  retryingFailed: false,
+                }
+              : prev
+          );
+          return;
         }
-        const settleDelayMs = alreadyCached ? 90 : 140;
-        const t1 = window.setTimeout(() => {
-          if (loadingSessionRef.current !== sessionId) return;
-          setLoadingOverlay((prev) => (prev ? { ...prev, exiting: true } : null));
-          const t2 = window.setTimeout(() => {
-            if (loadingSessionRef.current !== sessionId) return;
-            setLoadingOverlay(null);
-          }, 320);
-          loadingTimersRef.current.push(t2);
-        }, settleDelayMs);
-        loadingTimersRef.current.push(t1);
+
+        finalize();
       });
     },
-    [clearLoadingTimers, commitContinueCase, commitStartNewCase]
+    [clearLoadingTimers, commitContinueCase, commitStartNewCase, finishLoadingReveal]
   );
 
   const returnHomeWithLoading = useCallback(
@@ -1061,7 +1194,6 @@ export default function App() {
       });
 
       evictCaseImageCache();
-      setScreen('MENU_CASE_SELECT');
 
       void preloadBootAssets(
         (p) => {
@@ -1078,23 +1210,37 @@ export default function App() {
           );
         },
         () => loadingSessionRef.current !== sessionId
-      ).then(({ alreadyCached }) => {
+      ).then(({ alreadyCached, failedImageUrls, failedBgmIds }) => {
         if (loadingSessionRef.current !== sessionId) return;
-        const settleDelayMs = alreadyCached ? 160 : 200;
-        const t1 = window.setTimeout(() => {
-          if (loadingSessionRef.current !== sessionId) return;
-          setLoadingOverlay((prev) => (prev ? { ...prev, exiting: true } : null));
-          const t2 = window.setTimeout(() => {
-            if (loadingSessionRef.current !== sessionId) return;
-            setLoadingOverlay(null);
-          }, 320);
-          loadingTimersRef.current.push(t2);
-        }, settleDelayMs);
-        loadingTimersRef.current.push(t1);
+        const finalize = () =>
+          finishLoadingReveal(sessionId, () => setScreen('MENU_CASE_SELECT'), {
+            settleDelayMs: alreadyCached ? 100 : 140,
+          });
+
+        if (failedImageUrls.length > 0 || failedBgmIds.length > 0) {
+          pendingLoadingFinalizeRef.current = finalize;
+          setLoadingOverlay((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  percent: 100,
+                  stage: 'verifying',
+                  statusText: 'Connection interrupted during asset verification.',
+                  failedImageUrls,
+                  failedBgmIds,
+                  retryingFailed: false,
+                }
+              : prev
+          );
+          return;
+        }
+
+        finalize();
       });
     },
     [
       clearLoadingTimers,
+      finishLoadingReveal,
       persistState,
       progress,
       resetLabDialogueState,
@@ -2794,6 +2940,11 @@ export default function App() {
           percent={loadingOverlay.percent}
           statusText={loadingOverlay.statusText}
           stage={loadingOverlay.stage}
+          failedImageCount={loadingOverlay.failedImageUrls?.length ?? 0}
+          failedBgmCount={loadingOverlay.failedBgmIds?.length ?? 0}
+          retryingFailed={Boolean(loadingOverlay.retryingFailed)}
+          onRetryFailed={handleRetryFailedLoading}
+          onContinueAnyway={handleContinueAnywayLoading}
         />
       )}
       {audioDebugOpen && <DevLoopTunerOverlay onClose={() => setAudioDebugOpen(false)} />}

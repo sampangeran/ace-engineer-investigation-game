@@ -256,7 +256,7 @@ export const CHARACTERS: Record<
       },
       {
         requiresTalkTopicId: 'c3_talk_mercer_schedule',
-        text: 'Confirmed that Caledon faced a tight quarterly clean-air review right around the date of the release.',
+        text: 'Confirmed that Caledon faced a June 30 EPA Title V clean-air permit renewal right around the date of the release.',
       },
     ],
     expressionSheetUrl: ASSETS.mercerSheet,

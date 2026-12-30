@@ -530,6 +530,19 @@ export class AudioManager {
           return null;
         }
         const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+        if (
+          !decoded ||
+          !Number.isFinite(decoded.duration) ||
+          decoded.duration < 0.25 ||
+          decoded.numberOfChannels <= 0 ||
+          decoded.length <= 0
+        ) {
+          this.warnOnce(
+            src,
+            `[AudioManager] Decoded audio asset "${label}" (${src}) appears invalid or empty.`
+          );
+          return null;
+        }
         this.bufferCache.set(src, decoded);
         return decoded;
       } catch (err) {
@@ -549,40 +562,60 @@ export class AudioManager {
   }
 
   /**
-   * Fetches, decodes, and verifies a single BGM asset with 1 automatic silent retry
-   * on transient failure and a safe timeout ceiling so loading/transitions never stall.
+   * Fetches, decodes, and verifies a single BGM asset into a valid Web Audio buffer
+   * with up to 3 attempts (canonical fetch -> cache-reload retries with backoff).
    */
-  public async verifyBgmTrack(id: BgmCueId, timeoutMs = 4000): Promise<boolean> {
+  public async verifyBgmTrack(
+    id: BgmCueId,
+    options: number | { timeoutMs?: number; maxAttempts?: number } = {}
+  ): Promise<boolean> {
+    const timeoutMs = typeof options === 'number' ? options : (options.timeoutMs ?? 12000);
+    const maxAttempts = Math.max(
+      1,
+      typeof options === 'number' ? 3 : (options.maxAttempts ?? 3)
+    );
     const def = AUDIO_MANIFEST.bgm[id];
     if (!def) return false;
-    if (this.bufferCache.has(def.src)) return true;
 
-    const attempt = async (): Promise<boolean> => {
-      const first = await this.loadAndDecode(def.src, id, false);
-      if (first) return true;
-      // Silent auto-retry once with cache reload
-      this.warnedSources.delete(def.src);
-      const retried = await this.loadAndDecode(def.src, id, true);
-      return Boolean(retried);
-    };
-
-    if (typeof window === 'undefined') {
-      return attempt();
+    const existing = this.bufferCache.get(def.src);
+    if (existing && existing.duration >= 0.25 && existing.numberOfChannels > 0) {
+      return true;
     }
 
-    return new Promise<boolean>((resolve) => {
-      let settled = false;
-      const done = (ok: boolean) => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timerId);
-        resolve(ok);
-      };
-      const timerId = window.setTimeout(() => done(false), timeoutMs);
-      attempt()
-        .then((ok) => done(ok))
-        .catch(() => done(false));
-    });
+    const singleAttempt = (forceReload: boolean): Promise<boolean> => {
+      const task = this.loadAndDecode(def.src, id, forceReload).then((buf) =>
+        Boolean(buf && buf.duration >= 0.25 && buf.numberOfChannels > 0)
+      );
+      if (typeof window === 'undefined') {
+        return task;
+      }
+      return new Promise<boolean>((resolve) => {
+        let settled = false;
+        const done = (ok: boolean) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timerId);
+          resolve(ok);
+        };
+        const timerId = window.setTimeout(() => done(false), timeoutMs);
+        task.then((ok) => done(ok)).catch(() => done(false));
+      });
+    };
+
+    const backoffMs = [0, 250, 600];
+    for (let attemptIdx = 0; attemptIdx < maxAttempts; attemptIdx++) {
+      if (attemptIdx > 0 && typeof window !== 'undefined') {
+        const delay = backoffMs[Math.min(attemptIdx, backoffMs.length - 1)];
+        await new Promise<void>((resolve) => window.setTimeout(resolve, delay));
+      }
+      if (attemptIdx > 0) {
+        this.warnedSources.delete(def.src);
+      }
+      const ok = await singleAttempt(attemptIdx > 0);
+      if (ok) return true;
+    }
+
+    return false;
   }
 
   /** Lazy-preload specific BGM tracks without starting playback. */

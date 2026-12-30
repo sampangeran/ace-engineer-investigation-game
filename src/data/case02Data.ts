@@ -5630,7 +5630,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             speakerId: 'hale',
             mood: 'breakdown',
             style: 'speech',
-            text: 'I saved this refinery forty million dollars over five years—if we had shut Block T-410 down in March, corporate would have wiped out my division bonus and handed my chair to someone else!!',
+            text: 'I saved this refinery forty million dollars over five years—if we had shut Block T-410 down in March, corporate would have hit us with a $2.4 million shortfall penalty and handed my chair to someone else!!',
           },
           {
             id: 'c2-h7-fu-3-c',

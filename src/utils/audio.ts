@@ -247,11 +247,14 @@ class CourtroomAudioEngine {
     audioManager.preloadBgm(ids);
   }
 
-  public verifyBgmTrack(id: BgmCueId, timeoutMs = 4000): Promise<boolean> {
+  public verifyBgmTrack(
+    id: BgmCueId,
+    options?: number | { timeoutMs?: number; maxAttempts?: number }
+  ): Promise<boolean> {
     if (this.ctx) {
       this.attachSharedContext(this.ctx);
     }
-    return audioManager.verifyBgmTrack(id, timeoutMs);
+    return audioManager.verifyBgmTrack(id, options);
   }
 
   public preloadStingers(): void {
