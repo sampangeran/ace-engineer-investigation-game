@@ -27,6 +27,11 @@ import {
   reconcileSavedDialogueQueue,
 } from './data/caseRegistry';
 import {
+  INITIAL_BOOT_STATUS_TEXT,
+  INITIAL_CASE_LAUNCH_STATUS_TEXT,
+  INITIAL_RETURN_HOME_STATUS_TEXT,
+} from './data/loadingCopy';
+import {
   SHARED_COURTROOM_TUTORIAL,
   SHARED_FORENSIC_LAB_TUTORIAL,
   SHARED_INVESTIGATION_TUTORIAL,
@@ -289,7 +294,7 @@ export default function App() {
     title: 'Alex Chen: Ace Engineer',
     subtitle: 'Forensic Chemistry & Courtroom Drama',
     percent: 0,
-    statusText: 'Verifying typography and title screen integrity...',
+    statusText: INITIAL_BOOT_STATUS_TEXT,
     stage: 'preparing',
     exiting: false,
   });
@@ -959,7 +964,7 @@ export default function App() {
         title: targetSummary.title,
         subtitle: targetSummary.facility,
         percent: 0,
-        statusText: 'Downloading selected case package...',
+        statusText: INITIAL_CASE_LAUNCH_STATUS_TEXT,
         stage: 'bundle',
         exiting: false,
       });
@@ -1045,7 +1050,7 @@ export default function App() {
         title: 'Returning to Case Archive',
         subtitle: 'Alex Chen: Ace Engineer',
         percent: 0,
-        statusText: 'Releasing case cache and verifying menu assets...',
+        statusText: INITIAL_RETURN_HOME_STATUS_TEXT,
         stage: 'preparing',
         exiting: false,
       });

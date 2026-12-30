@@ -15,6 +15,7 @@ import type {
   SpeakerId,
   ZoneId,
 } from '../types/game';
+import { pickBootLoadingCopy, pickCaseLoadingCopy } from '../data/loadingCopy';
 import { audioEngine } from './audio';
 
 export type LoadingStage =
@@ -545,18 +546,20 @@ export async function preloadBootAssets(
   let retriedCount = 0;
   let fallbackCount = 0;
 
+  const copy = pickBootLoadingCopy();
+
   const emit = (stage: LoadingStage, statusText: string) => {
     if (isCancelled?.()) return;
     const percent = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 100;
     onProgress({ completed, total, percent, stage, statusText });
   };
 
-  emit('preparing', 'Verifying typography and title screen integrity...');
+  emit('preparing', copy.preparing);
 
   const fontTask = waitForFontsReady().then(() => {
     completed += 1;
     verifiedCount += 1;
-    emit(completed < total ? 'scenes' : 'ready', 'Verifying title artwork and emblems...');
+    emit(completed < total ? 'scenes' : 'ready', completed < total ? copy.scenes : copy.ready);
   });
 
   const imageTasks = urls.map((url) =>
@@ -576,10 +579,12 @@ export async function preloadBootAssets(
               : 'scenes';
       const statusText =
         stage === 'ready'
-          ? 'Archive verified'
+          ? copy.ready
           : stage === 'verifying'
-            ? 'Verifying menu audio and asset integrity...'
-            : 'Verifying title artwork and emblems...';
+            ? copy.verifying
+            : stage === 'cast'
+              ? copy.cast
+              : copy.scenes;
       emit(stage, statusText);
     })
   );
@@ -591,7 +596,7 @@ export async function preloadBootAssets(
       else fallbackCount += 1;
       emit(
         completed >= total ? 'ready' : 'verifying',
-        completed >= total ? 'Archive verified' : 'Verifying menu audio and asset integrity...'
+        completed >= total ? copy.ready : copy.verifying
       );
     })
   );
@@ -604,7 +609,7 @@ export async function preloadBootAssets(
       total,
       percent: 100,
       stage: 'ready',
-      statusText: 'Archive verified',
+      statusText: copy.ready,
     });
   }
 
@@ -624,15 +629,14 @@ export async function preloadCaseAssets(
   }
 
   const bundleAlreadyCached = isCaseLoaded(caseId);
+  const copy = pickCaseLoadingCopy(bundleAlreadyCached);
   if (!isCancelled?.()) {
     onProgress({
       completed: 0,
       total: 100,
       percent: bundleAlreadyCached ? 12 : 4,
       stage: 'bundle',
-      statusText: bundleAlreadyCached
-        ? 'Checking cached case bundle...'
-        : 'Downloading selected case package...',
+      statusText: copy.bundle,
     });
   }
 
@@ -668,18 +672,18 @@ export async function preloadCaseAssets(
 
   const pickStatus = (): { stage: LoadingStage; statusText: string } => {
     if (completed >= total) {
-      return { stage: 'ready', statusText: 'Case integrity verified' };
+      return { stage: 'ready', statusText: copy.ready };
     }
     if (remainingImages <= 0) {
-      return { stage: 'verifying', statusText: 'Verifying opening soundtrack integrity...' };
+      return { stage: 'verifying', statusText: copy.verifying };
     }
     if (remainingScenes > 0) {
-      return { stage: 'scenes', statusText: 'Downloading & verifying plant zones...' };
+      return { stage: 'scenes', statusText: copy.scenes };
     }
     if (remainingCast > 0) {
-      return { stage: 'cast', statusText: 'Verifying witness portraits and cast...' };
+      return { stage: 'cast', statusText: copy.cast };
     }
-    return { stage: 'exhibits', statusText: 'Verifying forensic exhibit artwork...' };
+    return { stage: 'exhibits', statusText: copy.exhibits };
   };
 
   if (!isCancelled?.()) {
@@ -730,7 +734,7 @@ export async function preloadCaseAssets(
       total,
       percent: 100,
       stage: 'ready',
-      statusText: 'Case integrity verified',
+      statusText: copy.ready,
     });
   }
 

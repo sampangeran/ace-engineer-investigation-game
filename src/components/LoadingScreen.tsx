@@ -1,4 +1,19 @@
+import { useEffect, useState } from 'react';
+import { LOADING_GAMEPLAY_TIPS } from '../data/loadingCopy';
 import type { LoadingStage } from '../utils/assetLoader';
+
+const TIP_ROTATE_INTERVAL_MS = 4000;
+const TIP_FADE_SWAP_MS = 180;
+
+function pickNextTipIndex(excludeIdx?: number): number {
+  const count = LOADING_GAMEPLAY_TIPS.length;
+  if (count <= 1) return 0;
+  let next = Math.floor(Math.random() * count);
+  if (excludeIdx !== undefined && next === excludeIdx) {
+    next = (next + 1 + Math.floor(Math.random() * (count - 1))) % count;
+  }
+  return next;
+}
 
 export interface LoadingScreenProps {
   visible: boolean;
@@ -183,8 +198,40 @@ export function LoadingScreen({
   statusText,
   stage,
 }: LoadingScreenProps) {
+  const [tipIdx, setTipIdx] = useState<number>(() => pickNextTipIndex());
+  const [tipFading, setTipFading] = useState(false);
+
+  // Pick a fresh random tip each time the loading screen becomes visible
+  useEffect(() => {
+    if (!visible) return;
+    setTipFading(false);
+    setTipIdx((prev) => pickNextTipIndex(prev));
+  }, [visible]);
+
+  // Rotate automatically every 4 seconds while visible and active
+  useEffect(() => {
+    if (!visible || exiting || LOADING_GAMEPLAY_TIPS.length <= 1) return;
+    let swapTimerId: number | undefined;
+
+    const intervalId = window.setInterval(() => {
+      setTipFading(true);
+      swapTimerId = window.setTimeout(() => {
+        setTipIdx((prev) => pickNextTipIndex(prev));
+        setTipFading(false);
+      }, TIP_FADE_SWAP_MS);
+    }, TIP_ROTATE_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+      if (swapTimerId !== undefined) {
+        window.clearTimeout(swapTimerId);
+      }
+    };
+  }, [visible, exiting]);
+
   if (!visible) return null;
 
+  const activeTip = LOADING_GAMEPLAY_TIPS[tipIdx] ?? LOADING_GAMEPLAY_TIPS[0];
   const clampedPercent = Math.min(100, Math.max(0, Math.round(percent)));
   const flaskActive =
     stage === 'preparing' ||
@@ -253,6 +300,28 @@ export function LoadingScreen({
             </span>
           </div>
         </div>
+
+        {/* Clean Unboxed Hairline Gameplay Tip Footer (auto-rotates every 4s) */}
+        {activeTip && (
+          <div className="mt-7 w-full max-w-sm border-t border-slate-800/80 pt-5">
+            <div
+              className={`min-h-[4.25rem] transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+                tipFading ? 'opacity-0' : 'opacity-100'
+              }`}
+            >
+              <div className="flex items-center justify-center gap-2 text-xs">
+                <span className="font-medium text-amber-400/90">Field Tip</span>
+                <span aria-hidden="true" className="text-slate-600">
+                  ·
+                </span>
+                <span className="text-slate-400">{activeTip.category}</span>
+              </div>
+              <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-300/90 [text-wrap:pretty]">
+                {activeTip.text}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
