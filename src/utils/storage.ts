@@ -281,7 +281,7 @@ export function createInitialProgress(
       inspect3d: skipIntros,
       gcms: skipIntros,
       msds: skipIntros,
-      assays: caseId === 'case-03' || caseId === 'case-04',
+      assays: caseId === 'case-04',
       ftir: caseId === 'case-03' || caseId === 'case-04',
       crossExam: skipIntros,
     },

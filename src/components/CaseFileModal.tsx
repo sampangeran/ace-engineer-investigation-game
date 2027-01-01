@@ -23,6 +23,9 @@ interface CaseFileModalProps {
   foundClueIds: string[];
   completedAssayIds: string[];
   flaggedFtirBandIds?: string[];
+  flaggedHardwareIds?: string[];
+  flaggedDiscrepancyIds?: string[];
+  workbenchOverlayRan?: boolean;
   flaggedPeakIds: string[];
   crossReferencedMsdsIds: string[];
   inspectedPidIds?: string[];
@@ -90,6 +93,9 @@ export function CaseFileModal({
   foundClueIds,
   completedAssayIds,
   flaggedFtirBandIds = [],
+  flaggedHardwareIds = [],
+  flaggedDiscrepancyIds = [],
+  workbenchOverlayRan = false,
   flaggedPeakIds,
   crossReferencedMsdsIds,
   inspectedPidIds = [],
@@ -205,7 +211,51 @@ export function CaseFileModal({
             ? anomalousPeaks.length > 0 &&
               flaggedAnomalous.length === anomalousPeaks.length &&
               linkedMsds.length > 0
-            : flaggedPeakIds.length > 0 || linkedMsds.length > 0,
+            : anomalousPeaks.length > 0 && flaggedAnomalous.length === anomalousPeaks.length,
+        findings,
+      };
+    }
+
+    if (item.id === 'c4_ev_qa_report') {
+      const clues = item.inspectionClues ?? [];
+      const foundClues = clues.filter((c) => foundClueIds.includes(c.id));
+      for (const clue of foundClues) {
+        findings.push({
+          label: `3D Inspection · ${clue.label}`,
+          detail: clue.findingText,
+        });
+      }
+      const loggedDiscrepancies = (caseDef.chemicalDiscrepancies ?? []).filter((d) =>
+        flaggedDiscrepancyIds.includes(d.id)
+      );
+      for (const disc of loggedDiscrepancies) {
+        findings.push({
+          label: `Chemical Audit · ${disc.parameter}`,
+          detail: `${disc.measuredValue} ${disc.unit} (Reported: ${disc.reportedValue}; Spec: ${disc.safetyLimit}) — ${disc.violationTitle}.`,
+        });
+      }
+      const anomalousPeaks = caseDef.gcmsPeaks.filter((p) => p.isAnomalous);
+      const flaggedAnomalous = anomalousPeaks.filter((p) => flaggedPeakIds.includes(p.id));
+      for (const peak of flaggedAnomalous) {
+        findings.push({
+          label: `GC-MS Peak · RT ${peak.retentionTimeMin.toFixed(2)} min`,
+          detail: `${peak.compoundName}: ${peak.measuredConc} ${peak.unit} (Spec: ${peak.specConc} ${peak.unit}).`,
+        });
+      }
+      const linkedMsds = caseDef.msdsRecords.filter(
+        (m) => m.isCaseRelevant !== false && crossReferencedMsdsIds.includes(m.id)
+      );
+      for (const msds of linkedMsds) {
+        findings.push({
+          label: `MSDS Cross-Reference · ${msds.chemicalName}`,
+          detail: msds.criticalClause,
+        });
+      }
+      return {
+        fullyAnalyzed:
+          foundClues.length === clues.length &&
+          workbenchOverlayRan &&
+          loggedDiscrepancies.length > 0,
         findings,
       };
     }
@@ -226,6 +276,17 @@ export function CaseFileModal({
           detail: clue.findingText,
         });
       }
+      if (item.id === 'c4_ev_styrene_vial') {
+        const loggedDiscrepancies = (caseDef.chemicalDiscrepancies ?? []).filter((d) =>
+          flaggedDiscrepancyIds.includes(d.id)
+        );
+        for (const disc of loggedDiscrepancies) {
+          findings.push({
+            label: `Chemical Audit · ${disc.parameter}`,
+            detail: `${disc.measuredValue} ${disc.unit} (Reported: ${disc.reportedValue}; Spec: ${disc.safetyLimit}) — ${disc.violationTitle}.`,
+          });
+        }
+      }
       const doneAssays = caseDef.benchAssays.filter((a) => completedAssayIds.includes(a.id));
       for (const assay of doneAssays) {
         findings.push({
@@ -241,11 +302,18 @@ export function CaseFileModal({
           detail: `${band.functionalGroup} (${band.assignment}).`,
         });
       }
+      const hasAssays = caseDef.benchAssays.length > 0;
+      const hasFtir = anomalousBands.length > 0;
       const fullyAnalyzed =
-        foundClues.length === clues.length &&
-        doneAssays.length === caseDef.benchAssays.length &&
-        anomalousBands.length > 0 &&
-        flaggedBands.length === anomalousBands.length;
+        item.id === 'c4_ev_styrene_vial'
+          ? foundClues.length === clues.length &&
+            workbenchOverlayRan &&
+            (caseDef.chemicalDiscrepancies ?? []).some((d) =>
+              flaggedDiscrepancyIds.includes(d.id)
+            )
+          : foundClues.length === clues.length &&
+            (!hasAssays || doneAssays.length === caseDef.benchAssays.length) &&
+            (!hasFtir || flaggedBands.length === anomalousBands.length);
       return { fullyAnalyzed, findings };
     }
 
@@ -257,6 +325,19 @@ export function CaseFileModal({
           detail: clue.findingText,
         });
       }
+      const linkedSpecimen = (caseDef.hardwareSpecimens ?? []).find(
+        (s) => s.evidenceId === item.id
+      );
+      const flaggedSpecDefects = linkedSpecimen
+        ? linkedSpecimen.defects.filter((d) => flaggedHardwareIds.includes(d.id))
+        : [];
+      for (const defect of flaggedSpecDefects) {
+        findings.push({
+          label: `Hardware Bench · ${defect.tagCode} (${defect.label})`,
+          detail: `${defect.measuredValue} (OEM Spec: ${defect.oemSpec}) — ${defect.findingSummary}`,
+        });
+      }
+      const isHardwareDone = linkedSpecimen ? flaggedSpecDefects.length > 0 : true;
       const linkedMatch = (caseDef.physicalEvidenceMatches ?? []).find(
         (m) => m.topEvidenceId === item.id || m.bottomEvidenceId === item.id
       );
@@ -268,7 +349,8 @@ export function CaseFileModal({
         });
       }
       return {
-        fullyAnalyzed: foundClues.length === item.inspectionClues.length && isMatchDone,
+        fullyAnalyzed:
+          foundClues.length === item.inspectionClues.length && isMatchDone && isHardwareDone,
         findings,
       };
     }
@@ -436,6 +518,10 @@ export function CaseFileModal({
                       const canOpenLabInspect =
                         !selectedItem.isNoteOnly &&
                         (selectedItem.linkedTool !== 'samples' || Boolean(selectedItem.inspectionModel));
+                      const canAlsoInspect3D =
+                        !selectedItem.isNoteOnly &&
+                        selectedItem.linkedTool !== 'samples' &&
+                        Boolean(selectedItem.inspectionModel);
                       const linkedMatch = (caseDef.physicalEvidenceMatches ?? []).find(
                         (m) =>
                           (m.topEvidenceId === selectedItem.id ||
@@ -520,6 +606,19 @@ export function CaseFileModal({
                                     className={`inline-flex min-h-[42px] items-center justify-center rounded-md border px-4 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${inspectMeta.tone}`}
                                   >
                                     {inspectMeta.label}
+                                  </button>
+                                )}
+
+                                {canAlsoInspect3D && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      audioEngine.playClick();
+                                      onOpenLabTool('samples', selectedItem.id);
+                                    }}
+                                    className="inline-flex min-h-[42px] items-center justify-center rounded-md border border-slate-600/80 bg-slate-900/90 px-4 py-2 text-xs sm:text-sm font-bold text-slate-200 transition-colors hover:border-amber-400/60 hover:text-white whitespace-nowrap shrink-0"
+                                  >
+                                    Inspect in 3D
                                   </button>
                                 )}
 

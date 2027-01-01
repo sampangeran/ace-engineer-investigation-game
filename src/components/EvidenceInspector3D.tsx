@@ -4,6 +4,7 @@ import { getCaseDefinition } from '../data/caseRegistry';
 import type { CaseId, EvidenceItem, InspectionClueHotspot } from '../types/game';
 import { audioEngine } from '../utils/audio';
 import { AnimeEmblem } from './AnimeEmblem';
+import { LabHelpButton } from './lab/LabPrimitives';
 import { ThreeExhibitStage, type CameraCommand } from './three/ThreeExhibitStage';
 
 interface EvidenceInspector3DProps {
@@ -13,6 +14,7 @@ interface EvidenceInspector3DProps {
   completedAssayIds: string[];
   onDiscoverClue: (clue: InspectionClueHotspot, evidence: EvidenceItem) => void;
   onCompleteAssay: (assayId: string) => void;
+  onReplayTutorial?: () => void;
   canPresentInCourt?: boolean;
   onPresentEvidence?: (evidenceId: string) => void;
   initialSelectedId?: string | null;
@@ -26,6 +28,7 @@ export function EvidenceInspector3D({
   completedAssayIds,
   onDiscoverClue,
   onCompleteAssay,
+  onReplayTutorial,
   canPresentInCourt = false,
   onPresentEvidence,
   initialSelectedId = null,
@@ -242,6 +245,13 @@ export function EvidenceInspector3D({
                 <div className="pointer-events-none absolute left-3 top-3 z-10 rounded border border-slate-700/90 bg-[#0A101E] px-2.5 py-1 font-mono text-[10.5px] text-slate-200">
                   {facingBack ? 'BACK VIEW' : 'FRONT VIEW'}
                 </div>
+
+                {/* Top-Right Help Control */}
+                {onReplayTutorial && (
+                  <div className="pointer-events-auto absolute right-3 top-3 z-20">
+                    <LabHelpButton onClick={onReplayTutorial} />
+                  </div>
+                )}
 
                 {/* Stage Controls Bar (pointer-events-none container so gaps pass touches to 3D orbit) */}
                 <div

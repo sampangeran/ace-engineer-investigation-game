@@ -59,28 +59,14 @@ export const CASE_02_PROLOGUE: DialogueLine[] = [
     speakerId: 'maya',
     mood: 'thinking',
     style: 'speech',
-    text: 'I know, I know... It just hits close to home.',
-  },
-  {
-    id: 'c2-pro-4-b',
-    speakerId: 'maya',
-    mood: 'thinking',
-    style: 'speech',
-    text: 'My older brother worked graveyard rounds on a fractionation tower just like T-410.',
+    text: 'I know... My older brother worked graveyard rounds on a fractionation tower just like T-410.',
   },
   {
     id: 'c2-pro-4-c',
     speakerId: 'maya',
     mood: 'thinking',
     style: 'speech',
-    text: "He used to call the reboiler at the base the tower's beating furnace—boiling the liquid at the bottom so vapors climb the column.",
-  },
-  {
-    id: 'c2-pro-5',
-    speakerId: 'maya',
-    mood: 'confident',
-    style: 'speech',
-    text: 'And if water or stray liquid ever flashes into steam inside a boiling kettle like that—a flash boil-over—the volume explodes over a thousandfold in seconds.',
+    text: "He called the reboiler the tower's beating furnace—if stray liquid ever flashes into steam inside it, the volume explodes over a thousandfold in seconds.",
   },
   {
     id: 'c2-pro-5-b',
@@ -117,49 +103,35 @@ export const CASE_02_PROLOGUE: DialogueLine[] = [
     speakerId: 'sterling',
     mood: 'confident',
     style: 'speech',
-    text: "Meridian's general counsel called me at four in the morning, Ms. Patel.",
+    text: "Meridian's general counsel called me at four in the morning—and unlike my last client, I verified every page myself.",
   },
   {
     id: 'c2-pro-9-b',
     speakerId: 'sterling',
     mood: 'confident',
     style: 'speech',
-    text: 'Unlike a certain previous client, I inspected every page myself—certified dry feedstock, spotless catch-basin chemistry, and a board operator who froze.',
+    text: 'Certified dry feedstock, spotless catch-basin chemistry, and a board operator who froze at her console.',
   },
   {
     id: 'c2-pro-10',
     speakerId: 'sterling',
     mood: 'neutral',
     style: 'speech',
-    text: 'And because Reboiler E-410B is locked behind a 220 °C thermal safety cordon until tonight, the Board has scheduled a fact-finding hearing at 11:00 AM.',
-  },
-  {
-    id: 'c2-pro-10-b',
-    speakerId: 'sterling',
-    mood: 'neutral',
-    style: 'speech',
-    text: 'Bring hard proof, Mr. Chen—not hunches.',
+    text: 'With Reboiler E-410B locked behind a 220 °C cordon until tonight, the Board opens at 11:00 AM—bring hard proof, Mr. Chen, not hunches.',
   },
   {
     id: 'c2-pro-10b',
     speakerId: 'alex',
     mood: 'confident',
     style: 'speech',
-    text: 'You checked the front pages, Counsel. Let us see how well your client\'s story holds up once we read the steel.',
+    text: 'You checked the front pages, Counsel. Let us see how well your story holds up once we read the steel.',
   },
   {
     id: 'c2-pro-11',
     speakerId: 'alex',
     mood: 'thinking',
     style: 'thought',
-    text: '(A hearing at eleven before the reboiler even cools?)',
-  },
-  {
-    id: 'c2-pro-11-b',
-    speakerId: 'alex',
-    mood: 'thinking',
-    style: 'thought',
-    text: '(Sterling is betting we cannot gather enough proof from the upper deck and control room to keep the case open.)',
+    text: '(A hearing at eleven before the reboiler even cools? Sterling is betting we cannot gather enough proof to keep the case open.)',
   },
   {
     id: 'c2-pro-11-c',
@@ -331,11 +303,11 @@ export const CASE_02_EVIDENCE_ITEMS: EvidenceItem[] = [
     category: 'Laboratory Sample',
     investigationPhase: 2,
     summary:
-      'Sealed deep-sump sample drawn directly from Reboiler E-410B\'s lower drain after the 220 °C thermal lockout cleared. Inspect closely and test via Bench Assays & FTIR.',
+      'Sealed deep-sump sample drawn directly from Reboiler E-410B\'s lower drain after the 220 °C thermal lockout cleared. Inspect closely in 3D and analyze on the FTIR Spectrometer.',
     upgradedSummary:
-      'Close inspection reveals two separate liquid layers (dark naphtha over cloudy water-and-glycol sludge) plus an emerald-cyan UV-fluorescent thermal-oil glow along the boundary. Verified by Bench Assays (6,420 ppm H₂O, positive glycol, positive UV diphenyl oxide) and FTIR.',
+      'Close inspection reveals two separate liquid layers (dark naphtha over cloudy water-and-glycol sludge) plus an emerald-cyan UV glow ring. Verified by FTIR Spectrometer (3360 cm⁻¹ water/glycol dip and 1242 cm⁻¹ diphenyl-oxide thermal oil dip).',
     thumbnailUrl: ASSETS.propC2SumpVial,
-    linkedTool: 'samples',
+    linkedTool: 'ftir',
     inspectionModel: 'c2_sump_vial_360',
     inspectionClues: [
       {
@@ -675,6 +647,8 @@ export const CASE_02_FTIR_BANDS: FtirBand[] = [
     functionalGroup: 'Water & Glycol Dip (O–H Bond)',
     assignment: 'Ethylene Glycol & Free Water Phase',
     isAnomalous: true,
+    linkedMsdsId: 'msds_c2_glycol',
+    secondaryMsdsIds: ['msds_c2_slop'],
     forensicNote:
       'Deep broad dip centered at 3360 cm⁻¹ (18% light passed vs. 95% for clean naphtha). Unmistakable infrared signature of water and ethylene-glycol slop inside Sump Vial #E410-S.',
   },
@@ -687,6 +661,7 @@ export const CASE_02_FTIR_BANDS: FtirBand[] = [
     functionalGroup: 'Burnt-Oil Dip (C=O Bond)',
     assignment: 'Oxidized Thermal-Oil Coke (TI-410B Fouling)',
     isAnomalous: true,
+    linkedMsdsId: 'msds_c2_dpo',
     forensicNote:
       'Sharp dip at 1715 cm⁻¹ (28% light passed) matches the scraped crust from Thermowell TI-410B—proving leaking heat-transfer oil cooked onto the probe above 190 °C.',
   },
@@ -699,6 +674,7 @@ export const CASE_02_FTIR_BANDS: FtirBand[] = [
     functionalGroup: 'Thermal-Oil Ether Dip (C–O–C Bond)',
     assignment: 'Diphenyl Oxide (Therminol VP-1) Leakage',
     isAnomalous: true,
+    linkedMsdsId: 'msds_c2_dpo',
     forensicNote:
       'Sharp thermal-oil fingerprint at 1242 cm⁻¹ (22% light passed vs. 92% clean baseline) is absent in crude naphtha—proving E-410B\'s heating tubes leaked Therminol VP-1 straight into the reboiler sump.',
   },
@@ -711,6 +687,7 @@ export const CASE_02_FTIR_BANDS: FtirBand[] = [
     functionalGroup: 'Hydrocarbon Baseline Dip (C–H Bond)',
     assignment: 'Heavy Naphtha / Xylenes Matrix (Control)',
     isAnomalous: false,
+    linkedMsdsId: 'msds_c2_naphtha',
     forensicNote:
       'Expected hydrocarbon band at 748 cm⁻¹ closely matching the clean heavy naphtha reference overlay (46% vs. 48%). Normal background signal.',
   },
@@ -980,21 +957,14 @@ export const CASE_02_ZONES: InvestigationZone[] = [
         speakerId: 'okafor',
         mood: 'thinking',
         style: 'speech',
-        text: 'No dice until dusk, Investigator.',
-      },
-      {
-        id: 'c2-z1-e4-b',
-        speakerId: 'okafor',
-        mood: 'thinking',
-        style: 'speech',
-        text: 'E-410B is still radiating 220 °C under thermal lockout—nobody gets inside that blast cordon without cooking their boots.',
+        text: 'No dice until dusk—E-410B is still radiating 220 °C under thermal lockout, and nobody crosses that blast cordon safely.',
       },
       {
         id: 'c2-z1-e4-c',
         speakerId: 'okafor',
         mood: 'thinking',
         style: 'speech',
-        text: 'Two of my pipefitters were fifty feet from that fireball; if the wind had shifted west, I would be calling their families right now instead of handing you the deck keys.',
+        text: 'Two of my pipefitters were fifty feet from that fireball; if the wind had shifted west, I would be calling their families right now.',
       },
       {
         id: 'c2-z1-e4b',
@@ -1238,7 +1208,28 @@ export const CASE_02_ZONES: InvestigationZone[] = [
             speakerId: 'okafor',
             mood: 'thinking',
             style: 'speech',
-            text: 'Odd hour for a vacuum truck, since no turnaround flush was on my board. Check the control room logs—Nadia Kovács was on console.',
+            text: 'Odd hour for a vacuum truck, since no turnaround flush was on my maintenance board.',
+          },
+          {
+            id: 'c2-to-4-c',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'You track every truck coming through the gate from across the plant?',
+          },
+          {
+            id: 'c2-to-4-d',
+            speakerId: 'okafor',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Twenty years on refinery iron teaches your ears to flag any unscheduled rig near a hot column—my pipefitters sleep easier when I notice.',
+          },
+          {
+            id: 'c2-to-4-e',
+            speakerId: 'okafor',
+            mood: 'neutral',
+            style: 'speech',
+            text: 'Check the control room logs—Nadia Kovács was watching the board all shift.',
           },
         ],
       },
@@ -1554,6 +1545,20 @@ export const CASE_02_ZONES: InvestigationZone[] = [
             style: 'speech',
             text: 'Reflux Drum D-410 started foaming around 03:41 AM, and before I could even cut reboiler oil duty, the bottom vapor nozzle blew sky-high!',
           },
+          {
+            id: 'c2-tk-2-c',
+            speakerId: 'kovacs',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Eight years trusting that board with my crew\'s lives, and the whole floor shook while my gauge still smiled back at 172 °C.',
+          },
+          {
+            id: 'c2-tk-2-d',
+            speakerId: 'maya',
+            mood: 'confident',
+            style: 'speech',
+            text: 'An operator can only act on the numbers the instruments give her—and we are going to find out why that screen lied to you.',
+          },
         ],
       },
       {
@@ -1577,11 +1582,25 @@ export const CASE_02_ZONES: InvestigationZone[] = [
             text: 'He buzzed the intercom right around 02:05 AM—said maintenance was doing a quick level-bridle purge near Bay 4 and told me not to trip the tower if LI-410B flickered.',
           },
           {
+            id: 'c2-tk-4-a',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'You did not question an unlogged purge in the middle of the graveyard shift?',
+          },
+          {
             id: 'c2-tk-4-b',
             speakerId: 'kovacs',
             mood: 'sweating',
             style: 'speech',
-            text: 'I did not think twice about it... Now Mr. Sterling is calling me to testify first!',
+            text: 'Last autumn, an operator tripped T-410 on a false level blip during a tight March-style contract push and got moved off the board the next week.',
+          },
+          {
+            id: 'c2-tk-4-c',
+            speakerId: 'kovacs',
+            mood: 'sweating',
+            style: 'speech',
+            text: 'So I followed his order—and now Mr. Sterling is calling me to testify first!',
           },
         ],
       },
@@ -1952,6 +1971,20 @@ export const CASE_02_ZONES: InvestigationZone[] = [
             style: 'speech',
             text: 'The hydrocarbon layer collected at 05:45 AM came straight from the spilled process naphtha—and as you will see, it is textbook clean.',
           },
+          {
+            id: 'c2-th-4-c',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Awfully proactive to pull your own catch-basin sample before the Safety Board even cleared the front gate, Mr. Hale.',
+          },
+          {
+            id: 'c2-th-4-d',
+            speakerId: 'hale',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Evidence preservation, Mr. Chen—eighteen years running refineries teaches you to document clean chemistry before regulators start guessing.',
+          },
         ],
       },
     ],
@@ -2064,14 +2097,14 @@ export const CASE_02_ZONES: InvestigationZone[] = [
             speakerId: 'alex',
             mood: 'confident',
             style: 'speech',
-            text: 'Clean heavy naphtha never separates like that.',
+            text: 'Clean heavy naphtha never separates like that—and our GC-MS cannot run aqueous sludge without ruining its capillary column.',
           },
           {
             id: 'c2-hs7-2-b',
             speakerId: 'alex',
             mood: 'confident',
             style: 'speech',
-            text: 'Let us take a closer look at #E410-S, then run Bench Chemical Assays and FTIR on it at the Wet Lab!',
+            text: 'Let us inspect #E410-S closely, then identify its infrared bonds with the FTIR Spectrometer at the Wet Lab!',
           },
         ],
       },
@@ -2241,6 +2274,20 @@ export const CASE_02_ZONES: InvestigationZone[] = [
             style: 'speech',
             text: 'He figured the hot 220 °C lockout would stall the CSB long enough to get the hearing dismissed before anyone ever cracked the real sump drain.',
           },
+          {
+            id: 'c2-to2-2-c',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'A fractionation superintendent hauling a washdown hose himself at half past five in the morning?',
+          },
+          {
+            id: 'c2-to2-2-d',
+            speakerId: 'okafor',
+            mood: 'confident',
+            style: 'speech',
+            text: 'In polished leather loafers, no less—first time in a decade Victor Hale touched a valve wheel without a camera crew behind him.',
+          },
         ],
       },
     ],
@@ -2343,14 +2390,14 @@ export const CASE_02_ZONES: InvestigationZone[] = [
         speakerId: 'kovacs',
         mood: 'confident',
         style: 'speech',
-        text: 'The wet-bench rack and FTIR spectrometer are warmed up and calibrated for you.',
+        text: 'The FTIR spectrometer is warmed up and calibrated for you.',
       },
       {
         id: 'c2-z5-e3',
         speakerId: 'maya',
         mood: 'confident',
         style: 'speech',
-        text: 'Bench Chemical Assays AND an FTIR Spectrometer!',
+        text: 'An FTIR Spectrometer—just what we need for heavy sludge and solid crust!',
       },
       {
         id: 'c2-z5-e3-b',
@@ -2403,8 +2450,8 @@ export const CASE_02_ZONES: InvestigationZone[] = [
       },
       {
         id: 'c2_hs_ftir_bench',
-        label: 'Bench Assay & FTIR Bench',
-        sublabel: 'FTIR spectrometer & vial rack',
+        label: 'FTIR Spectrometer Bench',
+        sublabel: 'Infrared optical bench & vial tray',
         xPercent: 17,
         yPercent: 61,
         kind: 'instrument',
@@ -2422,14 +2469,14 @@ export const CASE_02_ZONES: InvestigationZone[] = [
             speakerId: 'alex',
             mood: 'thinking',
             style: 'speech',
-            text: 'Once our Bench Assays and FTIR pin down exactly what entered E-410B, we will figure out how that 14,000-liter midnight charge ever got past Meridian\'s gates.',
+            text: 'Once our FTIR scan pins down every foreign bond inside E-410B, we will trace how that 14,000-liter midnight charge slipped past Meridian\'s gates.',
           },
         ],
       },
       {
         id: 'c2_hs_fume_hood',
         label: 'Fume Hood & Glassware Rack',
-        sublabel: 'Fresh titrants & glass burettes',
+        sublabel: 'Clean solvent bottles & glassware',
         xPercent: 45,
         yPercent: 47,
         kind: 'equipment',
@@ -2439,7 +2486,7 @@ export const CASE_02_ZONES: InvestigationZone[] = [
             speakerId: 'maya',
             mood: 'confident',
             style: 'speech',
-            text: 'Ooh—brand-new amber Karl Fischer reagent, freshly standardized Schiff solution, and zero chipped borosilicate inside the fume hood!',
+            text: 'Ooh—spotless infrared crystal windows, fresh reference solvents, and zero chipped borosilicate inside the fume hood!',
           },
           {
             id: 'c2-hs-fh-1-b',
@@ -2612,7 +2659,7 @@ export const CASE_02_ZONES: InvestigationZone[] = [
         speakerId: 'maya',
         mood: 'confident',
         style: 'speech',
-        text: 'Our Bench Assays, FTIR scan, and the March 3 tube-bundle report all line up—thousands of liters of foreign water and glycol flooded Reboiler E-410B right around 02:10 AM!',
+        text: 'Our FTIR scan and the March 3 tube-bundle report all line up—thousands of liters of foreign water and glycol flooded Reboiler E-410B around 02:10 AM!',
       },
       {
         id: 'c2-unl-tn-2',
@@ -2844,6 +2891,20 @@ export const CASE_02_ZONES: InvestigationZone[] = [
             style: 'speech',
             text: 'Once you finish logging everything out here, give Victor Hale and that silver-tongued counsel of his a lesson in real process engineering tomorrow morning.',
           },
+          {
+            id: 'c2-to3-2-c',
+            speakerId: 'okafor',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'I will be honest—when the Board suspended things this afternoon, half my crew figured we were watching another whitewash.',
+          },
+          {
+            id: 'c2-to3-2-d',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Not while we still have steel to inspect and spectra to present, Samir. Get some rest—we will take it from here.',
+          },
         ],
       },
     ],
@@ -2900,30 +2961,39 @@ export const MAYA_FTIR_INTRO_DIALOGUE: DialogueLine[] = [
     speakerId: 'maya',
     mood: 'confident',
     style: 'speech',
+    highlightTerms: ['GC-MS', 'FTIR'],
+    text: 'We cannot inject heavy aqueous sludge or solid baked crust into a hydrocarbon GC-MS column without wrecking it—only FTIR reads those samples directly!',
+  },
+  {
+    id: 'c2-ftir-tut-1-c',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
     highlightTerms: ['FTIR', 'downward dips'],
-    text: 'Unlike GC-MS, which rises into upward spikes, FTIR shines infrared light through our sample and drops into downward dips wherever chemical bonds absorb energy.',
+    text: 'FTIR shines infrared light straight through a sample and drops into downward dips wherever chemical bonds absorb energy.',
   },
   {
     id: 'c2-ftir-tut-2',
     speakerId: 'alex',
     mood: 'thinking',
     style: 'speech',
-    text: 'So each dip position along the scale tells us which chemical bonds are inside—and comparing our curve against the clean reference baseline exposes anything that does not belong.',
+    text: 'So each dip position along the scale identifies the exact bond inside—and comparing it to clean naphtha exposes every foreign compound.',
   },
   {
     id: 'c2-ftir-tut-3',
     speakerId: 'maya',
     mood: 'confident',
     style: 'speech',
-    text: 'Exactly!',
+    highlightTerms: ['Run FTIR Scan'],
+    text: 'Hit Run FTIR Scan to sweep the full infrared range, tap each deep dip below the baseline, and flag every foreign signal for the hearing!',
   },
   {
     id: 'c2-ftir-tut-3-b',
     speakerId: 'maya',
     mood: 'confident',
     style: 'speech',
-    highlightTerms: ['Run FTIR Scan'],
-    text: 'Hit Run FTIR Scan to sweep the full infrared range, tap any deep dip that drops below the clean baseline to see what compound caused it, and flag the foreign signals for the hearing.',
+    highlightTerms: ['MSDS Library'],
+    text: 'Once you flag a foreign dip, jump straight to the MSDS Library to cross-reference the exact chemical spec we need in court!',
   },
   {
     id: 'c2-ftir-tut-3-c',
@@ -3012,6 +3082,22 @@ export const CASE_02_HEARING1_LOBBY: DialogueLine[] = [
     text: 'The overhead flare spiked six minutes before the reboiler sensor reacted, and an unexplained 14,000-liter jump hit the sump at 02:10 AM!',
   },
   {
+    id: 'c2-lob1-4-c',
+    speakerId: 'sterling',
+    mood: 'confident',
+    style: 'speech',
+    sfx: 'slam',
+    shake: 'light',
+    text: 'Indirect charts from outside a locked cordon—without one drop of internal reboiler chemistry, you are asking this Board to indict Meridian on guesswork!',
+  },
+  {
+    id: 'c2-lob1-4-d',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Funny how confident Meridian sounds while a 220 °C barricade sits between us and the sump drain, Mr. Sterling.',
+  },
+  {
     id: 'c2-lob1-5',
     speakerId: 'judge',
     mood: 'neutral',
@@ -3096,28 +3182,14 @@ export const CASE_02_MID_DIALOGUE: DialogueLine[] = [
     speakerId: 'sterling',
     mood: 'thinking',
     style: 'speech',
-    text: 'Hardly. I do not take pleasure in watching a frightened board operator sweat on the stand.',
-  },
-  {
-    id: 'c2-mid-8-b',
-    speakerId: 'sterling',
-    mood: 'thinking',
-    style: 'speech',
-    text: 'I demand hard chemical proof because guesswork ruins innocent engineers just as easily as guilty executives.',
+    text: 'Hardly—I take no pleasure watching a frightened operator sweat on the stand, because guesswork ruins innocent engineers just as easily as guilty executives.',
   },
   {
     id: 'c2-mid-9',
     speakerId: 'sterling',
     mood: 'confident',
     style: 'speech',
-    text: 'You have your warrant for Reboiler E-410B tonight.',
-  },
-  {
-    id: 'c2-mid-9-b',
-    speakerId: 'sterling',
-    mood: 'confident',
-    style: 'speech',
-    text: 'If you actually uncover real chemistry proving Meridian lied to me, bring it tomorrow at 9:00 AM.',
+    text: 'You have your warrant for Reboiler E-410B tonight—if you find real chemistry proving Meridian lied to me, bring it tomorrow at 9:00 AM.',
   },
   {
     id: 'c2-mid-9-c',
@@ -3132,14 +3204,14 @@ export const CASE_02_MID_DIALOGUE: DialogueLine[] = [
     mood: 'shocked',
     style: 'speech',
     sfx: 'chime',
-    text: 'Alex—my radio! Text from Samir Okafor: "E-410B shell dropped below 50 °C early.',
+    text: 'Alex—my radio! Text from Samir Okafor: "E-410B shell dropped below 50 °C early—thermal lockout just lifted!"',
   },
   {
     id: 'c2-mid-10-b',
     speakerId: 'maya',
     mood: 'shocked',
     style: 'speech',
-    text: 'Thermal lockout just lifted. Get back to Reboiler Alley NOW—you need to see what is inside this sump and probe!"',
+    text: 'He says: "Get back to Reboiler Alley NOW—you need to see what is inside this sump and probe!"',
   },
   {
     id: 'c2-mid-11',
@@ -3227,7 +3299,7 @@ export const CASE_02_HEARING2_LOBBY: DialogueLine[] = [
     style: 'speech',
     sfx: 'slam',
     shake: 'light',
-    text: 'Oh, we brought the reboiler hardware, wet-bench assays, and infrared spectra straight from inside E-410B, Counsel.',
+    text: 'Oh, we brought the reboiler hardware and infrared spectra straight from inside E-410B, Counsel.',
   },
   {
     id: 'c2-lob2-4-b',
@@ -3235,6 +3307,27 @@ export const CASE_02_HEARING2_LOBBY: DialogueLine[] = [
     mood: 'confident',
     style: 'speech',
     text: 'Put Mr. Hale back under oath!',
+  },
+  {
+    id: 'c2-lob2-4-c',
+    speakerId: 'sterling',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Ambition is admirable, Mr. Chen—just remember that laboratory vials still have to survive cross-examination in this room.',
+  },
+  {
+    id: 'c2-lob2-4-d',
+    speakerId: 'maya',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'Did you catch the tension in Sterling\'s jaw, Alex?',
+  },
+  {
+    id: 'c2-lob2-4-e',
+    speakerId: 'maya',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'He may not know what we pulled out of E-410B, but he knows Hale is hiding something.',
   },
 ];
 
@@ -3448,7 +3541,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'alex',
         mood: 'confident',
         style: 'speech',
-        text: 'At 03:40:15 AM—a full minute BEFORE D-410 even foamed and SIX MINUTES before the rupture—Flare Header FL-410 rocketed from 40 to 1,890 kg/h, and Safety Valve PSV-410 chattered three times!',
+        text: 'At 03:40:15 AM—a full minute BEFORE D-410 foamed and SIX MINUTES before the rupture—the overhead flare header rocketed from 40 to 1,890 kg/h!',
       },
       {
         id: 'c2-h1-ok-3',
@@ -3464,7 +3557,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'kovacs',
         mood: 'shocked',
         style: 'speech',
-        text: 'Wait—how could the overhead flare be screaming for six whole minutes while TI-410B stayed frozen at 172.0 °C on my screen?!',
+        text: 'Wait—how could the overhead flare be screaming for six whole minutes while my reboiler temperature stayed frozen at 172.0 °C?!',
       },
       {
         id: 'c2-h1-ok-4',
@@ -3483,7 +3576,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Investigator Chen—pull up the Unit T-410 P&ID Blueprint and pinpoint the instrument whose frozen reading conflicts with the 03:40 AM flare surge!',
+        text: 'Investigator Chen—identify the Unit T-410 instrument whose frozen reading conflicts with the 03:40 AM flare surge!',
       },
     ],
     followUpSteps: [
@@ -3758,6 +3851,22 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Eleven ppm?! Wait—if upstream feed was bone-dry... then what on earth made my sump level jump at 02:10 AM?!',
       },
       {
+        id: 'c2-h2-ok-3-b',
+        speakerId: 'sterling',
+        mood: 'confident',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'Hold on! Ruling out upstream brine only proves the witness was guessing—it does not prove Meridian put anything into that sump!',
+      },
+      {
+        id: 'c2-h2-ok-3-c',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'It proves fourteen thousand liters arrived downstream of the desalter, Counsel—right after your superintendent told her to ignore the gauge!',
+      },
+      {
         id: 'c2-h2-ok-4',
         speakerId: 'judge',
         mood: 'thinking',
@@ -3958,7 +4067,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             shout: 'HOLD_IT',
             sfx: 'shout_holdit',
-            text: 'A "strictly isolated process circuit," Mr. Hale? You are sure there is no maintenance path linking Bay 4\'s piping to E-410B?',
+            text: 'An "isolated process circuit," Mr. Hale? You are sure no bypass jumper or maintenance tie-in links Bay 4 to E-410B?',
           },
           {
             id: 'c2-h3-s2-p2',
@@ -3989,6 +4098,22 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             mood: 'confident',
             style: 'speech',
             text: 'Safety rules are safety rules, Investigator.',
+          },
+          {
+            id: 'c2-h3-s3-p3',
+            speakerId: 'sterling',
+            mood: 'confident',
+            style: 'speech',
+            sfx: 'slam',
+            shake: 'light',
+            text: 'Indeed—federal thermal-lockout rules are not a Meridian conspiracy, Mr. Chen, and a closed cordon does not lower your burden of proof!',
+          },
+          {
+            id: 'c2-h3-s3-p4',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Convenient heat does not erase a six-minute flare surge or an unlogged 14,000-liter sump jump, Counsel.',
           },
         ],
       },
@@ -4046,12 +4171,28 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Ghhk—w-wait a second! That blueprint is full of old maintenance tie-ins—show the Board which line you are even talking about!',
       },
       {
+        id: 'c2-h3-ok-3-b',
+        speakerId: 'sterling',
+        mood: 'confident',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'Every refinery schematic carries legacy turnaround branches, Madam Chair—unless Mr. Chen can identify an active sump tie-in, this is smoke and mirrors!',
+      },
+      {
+        id: 'c2-h3-ok-3-c',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'There is nothing "legacy" about a direct jumper into Reboiler E-410B\'s bottom sump, Counsel—watch closely!',
+      },
+      {
         id: 'c2-h3-ok-4',
         speakerId: 'judge',
         mood: 'thinking',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Pinpoint the exact bypass valve on the Unit T-410 P&ID Blueprint that links Bay 4 straight into Reboiler E-410B!',
+        text: 'Identify the exact bypass line on Unit T-410 that links Bay 4 straight into Reboiler E-410B!',
       },
     ],
     followUpSteps: [
@@ -4312,7 +4453,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             shout: 'HOLD_IT',
             sfx: 'shout_holdit',
-            text: 'Completely trustworthy? Are you swearing under oath that TI-410B\'s probe tip was clean of fouling and never mechanically offset?',
+            text: 'Completely trustworthy? Are you swearing TI-410B\'s probe was clean and untouched on factory calibration?',
           },
           {
             id: 'c2-h4-s2-p2',
@@ -4353,6 +4494,22 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             mood: 'sweating',
             style: 'speech',
             text: 'Preposterous accusation! Nobody at Meridian rigs safety transmitters!',
+          },
+          {
+            id: 'c2-h4-s3-p3',
+            speakerId: 'sterling',
+            mood: 'confident',
+            style: 'speech',
+            sfx: 'slam',
+            shake: 'light',
+            text: 'Madam Chair, Investigator Chen is tossing around sabotage accusations without a single piece of hardware on the rail!',
+          },
+          {
+            id: 'c2-h4-s3-p4',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Patience, Counsel—we had Chair Morales\'s warrant last night, and steel speaks louder than rhetoric.',
           },
         ],
       },
@@ -4433,7 +4590,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'sterling',
         mood: 'sweating',
         style: 'speech',
-        text: 'Still, Investigator Chen, prove chemically what that black crust on TI-410B actually is!',
+        text: 'You cannot shoot solid baked crust through a gas chromatograph—so prove chemically what fouled TI-410B!',
       },
       {
         id: 'c2-h4-ok-5',
@@ -4441,7 +4598,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'confident',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Open the FTIR Spectrometer, Investigator Chen, and present the infrared absorption band identifying the oxidized thermal-oil coke crust on TI-410B!',
+        text: 'Investigator Chen—present the chemical proof identifying the oxidized thermal-oil coke crust on TI-410B!',
       },
     ],
     followUpSteps: [
@@ -4620,6 +4777,22 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             text: 'Hypothetical nonsense! There was no water and no glycol anywhere inside my reboiler!',
           },
+          {
+            id: 'c2-h5-s1-p3',
+            speakerId: 'sterling',
+            mood: 'thinking',
+            style: 'speech',
+            sfx: 'slam',
+            shake: 'light',
+            text: 'A rigged probe still does not supply explosive fuel, Mr. Chen—prove an aqueous phase actually sat inside E-410B or drop the boil-over theory!',
+          },
+          {
+            id: 'c2-h5-s1-p4',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Gladly, Counsel—just wait until your client finishes swearing how bone-dry his sump was.',
+          },
         ],
       },
       {
@@ -4692,7 +4865,6 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     ],
     targetStatementId: 'c2-h5-s4',
     acceptedEvidenceIds: ['c2_ev_sump_vial'],
-    acceptedAssayIds: ['c2_assay_kf', 'c2_assay_glycol'],
     objectionSuccessDialogue: [
       {
         id: 'c2-h5-ok-1',
@@ -4710,7 +4882,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'alex',
         mood: 'confident',
         style: 'speech',
-        text: 'Clean heavy naphtha never separates like this—Sump Vial #E410-S split into two distinct layers: dark naphtha floating over dense, cloudy water-and-glycol sludge!',
+        text: 'Clean heavy naphtha never separates like this—Sump Vial #E410-S split into dark naphtha floating over dense, cloudy bottom sludge!',
       },
       {
         id: 'c2-h5-ok-3',
@@ -4719,7 +4891,23 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         style: 'speech',
         sfx: 'shock',
         shake: 'heavy',
-        text: 'N-no!! Visual separation means nothing—prove quantitatively that free water or ethylene glycol was actually in that vial!',
+        text: 'N-no!! Visual separation means nothing—you cannot prove what is in that bottom layer just by eyeing a glass vial!',
+      },
+      {
+        id: 'c2-h5-ok-3-b',
+        speakerId: 'sterling',
+        mood: 'sweating',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'Cloudy bottom emulsion would flood a hydrocarbon GC-MS column—this Board needs direct molecular proof, not guesswork!',
+      },
+      {
+        id: 'c2-h5-ok-3-c',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'And we brought direct molecular proof straight from Sump Vial #E410-S, Counsel!',
       },
       {
         id: 'c2-h5-ok-4',
@@ -4727,70 +4915,15 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'confident',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Open your Bench Chemical Assays, Investigator Chen, and present the wet-chemistry proof of moisture or glycol inside Sump Vial #E410-S!',
+        text: 'Investigator Chen—present direct chemical proof of an aqueous water-and-glycol layer inside Sump Vial #E410-S!',
       },
     ],
     followUpSteps: [
       {
-        tool: 'assays',
-        promptTitle: 'Present Bench Assay Proof of Water or Glycol',
-        promptInstruction:
-          'Open the Bench Chemical Assays tab and present a wet-chemistry assay confirming free water or glycol inside Sump Vial #E410-S.',
-        buttonLabel: 'Open Bench Assays',
-        acceptedIds: ['c2_assay_kf', 'c2_assay_glycol'],
-        successMood: 'shocked',
-        successDialogue: [
-          {
-            id: 'c2-h5-fu1-1',
-            speakerId: 'alex',
-            mood: 'shocked',
-            style: 'speech',
-            shout: 'TAKE_THAT',
-            sfx: 'shout_takethat',
-            shake: 'heavy',
-            flash: true,
-            text: 'BENCH ASSAY RESULTS FROM SUMP VIAL #E410-S!',
-          },
-          {
-            id: 'c2-h5-fu1-1-b',
-            speakerId: 'alex',
-            mood: 'shocked',
-            style: 'speech',
-            text: 'Karl Fischer moisture hit 6,420 ppm H₂O—128 times the spec limit—and the Periodic Acid / Schiff test blazed crimson at 8.4% wt ethylene glycol!',
-          },
-          {
-            id: 'c2-h5-fu1-2',
-            speakerId: 'sterling',
-            mood: 'sweating',
-            style: 'speech',
-            sfx: 'shock',
-            shake: 'light',
-            text: '6,420 ppm water and 8.4% glycol...?! Mr. Hale—you told me your reboiler sump was bone-dry!!',
-          },
-          {
-            id: 'c2-h5-fu1-3',
-            speakerId: 'judge',
-            mood: 'thinking',
-            style: 'speech',
-            sfx: 'gavel',
-            text: 'Corroborate that molecularly!',
-          },
-          {
-            id: 'c2-h5-fu1-3-b',
-            speakerId: 'judge',
-            mood: 'thinking',
-            style: 'speech',
-            text: 'Present the FTIR Spectrometer absorption band confirming the broad O–H aqueous ethylene-glycol phase!',
-          },
-        ],
-        wrongFeedback:
-          'Overruled! That bench assay does not prove water or polar wash contamination inside Sump Vial #E410-S. Penalty to the investigative team.',
-      },
-      {
         tool: 'ftir',
-        promptTitle: 'Corroborate Aqueous Glycol Slop on the FTIR Spectrometer',
+        promptTitle: 'Prove Aqueous Glycol Slop on the FTIR Spectrometer',
         promptInstruction:
-          'Select the infrared absorption band confirming an aqueous water-and-glycol phase on the FTIR Spectrometer and present it.',
+          'Select the infrared absorption band confirming a broad aqueous water-and-glycol phase on the FTIR Spectrometer and present it.',
         buttonLabel: 'Open FTIR Spectrometer',
         acceptedIds: ['ftir_oh_3360'],
         successMood: 'shocked',
@@ -4804,14 +4937,23 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             sfx: 'shout_takethat',
             shake: 'heavy',
             flash: true,
-            text: '3360 cm⁻¹ WATER-AND-GLYCOL DIP ON OUR FTIR SCAN!',
+            text: '3360 cm⁻¹ BROAD O–H WATER-AND-GLYCOL DIP ON OUR FTIR SCAN!',
           },
           {
             id: 'c2-h5-fu2-1-b',
             speakerId: 'alex',
             mood: 'shocked',
             style: 'speech',
-            text: 'Dropping down to 18% light passed against a 95% clean-naphtha baseline—an unmistakable infrared signature of water and ethylene-glycol slop!',
+            text: 'Dropping down to 18% light passed against a 95% clean-naphtha baseline—an unmistakable infrared signature of aqueous ethylene-glycol slop!',
+          },
+          {
+            id: 'c2-h5-fu2-1-c',
+            speakerId: 'sterling',
+            mood: 'sweating',
+            style: 'speech',
+            sfx: 'shock',
+            shake: 'light',
+            text: 'Down to 18% transmittance at 3360 cm⁻¹...?! Mr. Hale—you swore that reboiler sump was bone-dry!!',
           },
           {
             id: 'c2-h5-fu2-2',
@@ -4820,7 +4962,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             sfx: 'shock',
             shake: 'light',
-            text: 'Ghhk!! Even if a little glycol water somehow slipped in, why would that blow a steel vapor line?!',
+            text: 'Ghhk!! Even if a little glycol water somehow slipped in, a spectrum dip alone does not prove it blew a steel vapor line!',
           },
           {
             id: 'c2-h5-fu2-3',
@@ -4828,7 +4970,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             mood: 'confident',
             style: 'speech',
             sfx: 'gavel',
-            text: 'Answer that with the MSDS Library, Investigator Chen—present the exact chemical safety sheet explaining the flash boil-over mechanism!',
+            text: 'Answer that for the record, Investigator Chen—present the regulatory chemical hazard rule explaining the flash boil-over mechanism!',
           },
         ],
         wrongFeedback:
@@ -4968,8 +5110,8 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     ],
     mayaHints: [
       'Hint 1: Hale is swearing E-410B\'s bottom sump held single-phase dry naphtha—put what we pulled straight from the lower drain on the rail.',
-      'Hint 2: On Statement 4, Present Reboiler Sump Vial #E410-S (or a positive water/glycol assay), then present Karl Fischer or Schiff Glycol in Bench Assays.',
-      'Hint 3: Follow up with the 3360 cm⁻¹ Broad O–H band in FTIR, then present the Aqueous Ethylene Glycol MSDS!',
+      'Hint 2: On Statement 4, Present Reboiler Sump Vial #E410-S, then open the FTIR Spectrometer and present the 3360 cm⁻¹ Broad O–H water-and-glycol band.',
+      'Hint 3: Finish by opening the MSDS Library and presenting the Aqueous Ethylene Glycol safety sheet!',
     ],
   },
 
@@ -5136,6 +5278,22 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             text: 'W-what kind of crazy talk is that?! I get invoiced net-thirty like every other trucker!',
           },
+          {
+            id: 'c2-h6-s3-p3',
+            speakerId: 'sterling',
+            mood: 'confident',
+            style: 'speech',
+            sfx: 'slam',
+            shake: 'light',
+            text: 'Careful, Investigator Chen—accusing a witness of cash bribery under oath without documentary proof crosses every line in this Hearing Room!',
+          },
+          {
+            id: 'c2-h6-s3-p4',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Relax, Counsel—I prefer letting Meridian\'s own gate scales speak before we get to the cash.',
+          },
         ],
       },
       {
@@ -5205,6 +5363,29 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'shocked',
         style: 'speech',
         text: 'You cannot prove it was illegal glycol slop or who let me dump it!!',
+      },
+      {
+        id: 'c2-h6-ok-3-c',
+        speakerId: 'sterling',
+        mood: 'sweating',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'Mr. Shaw—you told my office your rig arrived EMPTY!',
+      },
+      {
+        id: 'c2-h6-ok-3-c2',
+        speakerId: 'sterling',
+        mood: 'sweating',
+        style: 'speech',
+        text: 'Wait—could that 14.3 tons have been routine rinse water delivered on a misprinted work order?!',
+      },
+      {
+        id: 'c2-h6-ok-3-d',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'A misprinted rinse order does not explain an off-book midnight dump—and we found the hidden paper trail proving who authorized it, Counsel!',
       },
       {
         id: 'c2-h6-ok-4',
@@ -5536,7 +5717,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'alex',
         mood: 'confident',
         style: 'speech',
-        text: 'Eleven days before the blast, ultrasonic scans logged 14% wall thinning and diphenyl-oxide micro-weeping on Tubes 18–24 with a MANDATORY SHUTDOWN notice!',
+        text: 'Eleven days before the blast, ultrasonic scans logged 14% wall thinning and thermal-oil micro-weeping on Tubes 18–24 with a MANDATORY SHUTDOWN notice!',
       },
       {
         id: 'c2-h7-ok-2-b',
@@ -5559,7 +5740,23 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'hale',
         mood: 'shocked',
         style: 'speech',
-        text: 'Even if those tubes showed minor wear on March 3, you have ZERO proof a single drop of Therminol VP-1 ever crossed into the sump liquid on the night of the blast!!',
+        text: 'Even if those tubes showed wear on March 3, that faint ring on your vial is just glass glare—you have ZERO molecular proof Therminol VP-1 leaked into the sump!!',
+      },
+      {
+        id: 'c2-h7-ok-3-c',
+        speakerId: 'sterling',
+        mood: 'thinking',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'You buried a March 3 mandatory shutdown order from Meridian\'s own legal team, Mr. Hale—do not expect me to shield you from the lab data now.',
+      },
+      {
+        id: 'c2-h7-ok-3-d',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'Glass glare does not leave a live molecular fingerprint inside Sump Vial #E410-S, Mr. Hale!',
       },
       {
         id: 'c2-h7-ok-4',
@@ -5567,24 +5764,24 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'confident',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Deliver the final laboratory proof, Investigator Chen!',
+        text: 'Deliver the final molecular proof, Investigator Chen!',
       },
       {
         id: 'c2-h7-ok-4-b',
         speakerId: 'judge',
         mood: 'confident',
         style: 'speech',
-        text: 'Open your Bench Chemical Assays and present the assay confirming live diphenyl-oxide thermal oil inside Sump Vial #E410-S!',
+        text: 'Present the decisive finding confirming live diphenyl-oxide thermal oil inside Sump Vial #E410-S!',
       },
     ],
     followUpSteps: [
       {
-        tool: 'assays',
-        promptTitle: 'Final Proof: Confirm Diphenyl Oxide Leakage in Sump Vial #E410-S',
+        tool: 'ftir',
+        promptTitle: 'Final Proof: Confirm Diphenyl Oxide Leakage via FTIR',
         promptInstruction:
-          'Open the Bench Chemical Assays tab and present the assay proving heat-transfer oil leaked straight into the reboiler sump!',
-        buttonLabel: 'Open Bench Assays',
-        acceptedIds: ['c2_assay_uv_dpo'],
+          'Open the FTIR Spectrometer and present the infrared absorption band proving Therminol VP-1 heat-transfer oil leaked into the reboiler sump!',
+        buttonLabel: 'Open FTIR Spectrometer',
+        acceptedIds: ['ftir_coc_1242'],
         successMood: 'breakdown',
         isFinalShowdown: true,
         successDialogue: [
@@ -5597,14 +5794,14 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             sfx: 'shout_takethat',
             shake: 'heavy',
             flash: true,
-            text: 'UV-365 nm FLUORESCENCE BENCH ASSAY: 1,940 ppm DIPHENYL OXIDE—GLOWING EMERALD-CYAN RIGHT ALONG THE LAYER LINE OF SUMP VIAL #E410-S!',
+            text: '1242 cm⁻¹ ARYL ETHER (C–O–C) DIP ON OUR FTIR SCAN—LIVE THERMINOL VP-1 DIPHENYL OXIDE INSIDE SUMP VIAL #E410-S!',
           },
           {
             id: 'c2-h7-fu-1-b',
             speakerId: 'alex',
             mood: 'shocked',
             style: 'speech',
-            text: 'Matched to the 1242 cm⁻¹ thermal-oil dip on our FTIR scan and the 1715 cm⁻¹ burnt-oil crust on TI-410B!',
+            text: 'Clean heavy naphtha stays completely flat at 1242 cm⁻¹—matching the UV glow ring on the glass and the 1715 cm⁻¹ burnt-oil crust baked onto TI-410B!',
           },
           {
             id: 'c2-h7-fu-2',
@@ -5664,7 +5861,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
           },
         ],
         wrongFeedback:
-          'Overruled! That bench assay does not prove heat-transfer oil leaked into Sump Vial #E410-S. Penalty to the investigative team.',
+          'Overruled! That FTIR band does not prove heat-transfer oil leaked into Sump Vial #E410-S. Penalty to the investigative team.',
       },
     ],
     wrongStatementFeedback: [
@@ -5687,7 +5884,7 @@ export const CASE_02_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     mayaHints: [
       'Hint 1: Hale swears he never received a wall-thinning warning or deferred repairs—check what we found in the QA Integrity Archive Binder.',
       'Hint 2: On Statement 4 ("never received any wall-thinning warning"), Present the E-410B Tube-Bundle Integrity Report.',
-      'Hint 3: For the final Bench Chemical Assays follow-up, present the UV-365 nm Diphenyl Oxide Fluorescence Screen!',
+      'Hint 3: For the final FTIR Spectrometer follow-up, present the 1242 cm⁻¹ Aryl Ether (C–O–C) Diphenyl Oxide band!',
     ],
   },
 ];
@@ -5707,14 +5904,7 @@ export const CASE_02_VERDICT_RULING: DialogueLine[] = [
     sfx: 'gavel',
     shake: 'heavy',
     flash: true,
-    text: 'ORDER IN THE CHAMBER!',
-  },
-  {
-    id: 'c2-vr-1-b',
-    speakerId: 'judge',
-    mood: 'confident',
-    style: 'speech',
-    text: 'Based on the Bench Assays, FTIR infrared scans, the rigged TI-410B probe, the gate weight and transfer records, and the buried March 3 tube-bundle report...',
+    text: 'ORDER IN THE CHAMBER! Based on the infrared scans, the rigged probe, the gate records, and the buried tube-bundle report...',
   },
   {
     id: 'c2-vr-2',
@@ -5858,6 +6048,13 @@ export const CASE_02_EPILOGUE: DialogueLine[] = [
     text: 'When everyone upstairs wanted an easy scapegoat, you two actually trusted the numbers. Thank you—truly.',
   },
   {
+    id: 'c2-epi-2-c',
+    speakerId: 'alex',
+    mood: 'neutral',
+    style: 'speech',
+    text: 'You logged that 02:05 AM call on your own binder and refused to sign a false report—you saved yourself as much as we did, Nadia.',
+  },
+  {
     id: 'c2-epi-3',
     speakerId: 'okafor',
     mood: 'confident',
@@ -5883,7 +6080,7 @@ export const CASE_02_EPILOGUE: DialogueLine[] = [
     speakerId: 'maya',
     mood: 'confident',
     style: 'speech',
-    text: 'Just wait until I tell my brother we cleared a night-shift board operator using moisture assays and infrared oil dips.',
+    text: 'Just wait until I tell my brother we cleared a night-shift board operator using infrared glycol and thermal-oil dips.',
   },
   {
     id: 'c2-epi-4-b',
@@ -5926,6 +6123,13 @@ export const CASE_02_EPILOGUE: DialogueLine[] = [
     mood: 'thinking',
     style: 'speech',
     text: 'Honestly, after you dropped Derrick Shaw onto the stand out of nowhere, I was ready to throw my clipboard across the bench.',
+  },
+  {
+    id: 'c2-epi-7-c',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Though watching your face when that weighbridge slip blew up Hale\'s rainwater invoice almost made it worth the stress.',
   },
   {
     id: 'c2-epi-8',
@@ -5983,7 +6187,7 @@ export const CASE_02_ROOT_CAUSE_CHAIN = [
   {
     step: '04 · Superheated Flash Boil-Over & Cover-Up',
     detail:
-      '6,420 ppm H₂O + 8.4% glycol (Bench Assays & FTIR 3360 cm⁻¹) pooled in the sump and flashed to steam (03:40 AM flare surge → 03:46 AM rupture). Hale flushed the outer catch basin at 05:30 AM before CSB arrived.',
+      'Aqueous ethylene-glycol slop (FTIR 3360 cm⁻¹) and leaking Therminol VP-1 thermal oil (FTIR 1242 cm⁻¹) pooled in the sump and flashed to steam (03:40 AM flare surge → 03:46 AM rupture). Hale flushed the outer catch basin at 05:30 AM before CSB arrived.',
   },
 ];
 
@@ -6010,14 +6214,11 @@ export function isCase02ZoneUnlocked(zone: InvestigationZone, progress: SavedPro
   }
 
   if (zone.unlockRequiresLabReady) {
-    const allAssaysDone = CASE_02_BENCH_ASSAYS.every((a) =>
-      progress.completedAssayIds.includes(a.id)
-    );
     const ftirAnomalousFlagged = (progress.flaggedFtirBandIds ?? []).some((id) => {
       const band = CASE_02_FTIR_BANDS.find((b) => b.id === id);
       return Boolean(band?.isAnomalous);
     });
-    if (!allAssaysDone || !progress.ftirRan || !ftirAnomalousFlagged) return false;
+    if (!progress.ftirRan || !ftirAnomalousFlagged) return false;
   }
 
   return true;
@@ -6056,9 +6257,7 @@ export function getCase02InvestigationReadiness(progress: SavedProgress) {
     };
   }
 
-  const assaysChecked = CASE_02_BENCH_ASSAYS.every((a) =>
-    progress.completedAssayIds.includes(a.id)
-  );
+  const assaysChecked = true;
   const ftirChecked =
     Boolean(progress.ftirRan) &&
     (progress.flaggedFtirBandIds ?? []).some((id) => {
@@ -6081,7 +6280,6 @@ export function getCase02InvestigationReadiness(progress: SavedProgress) {
     isReadyForHearing:
       collectedCount >= totalExhibits &&
       allCluesFound &&
-      assaysChecked &&
       ftirChecked &&
       msdsChecked,
   };
@@ -6097,7 +6295,7 @@ export function getCase02DynamicNextStepHint(
   if (readiness.isReadyForHearing) {
     return phase === 1
       ? 'Everything we can collect before the thermal lockout lifts is locked in! Head to the CSB Safety Hearing!'
-      : 'Every warrant exhibit, Bench Assay, and FTIR spectrum is complete! Head to the Reconvened Hearing!';
+      : 'Every warrant exhibit, FTIR spectrum, and MSDS cross-reference is complete! Head to the Reconvened Hearing!';
   }
 
   // Check if current 3D exhibit still has an unlogged clue on front/back (without spoiling its name)
@@ -6157,9 +6355,6 @@ export function getCase02DynamicNextStepHint(
   }
   if (!progress.discoveredEvidenceIds.includes('c2_ev_tube_report')) {
     return 'Check the shelves and benches in the Wet Chemistry & FTIR Lab—there may be archived inspection records in there.';
-  }
-  if (!readiness.assaysChecked) {
-    return 'Let us finish running all three Bench Assays on Sump Vial #E410-S in the Forensic Lab.';
   }
   if (!readiness.ftirChecked) {
     return 'Let us run the FTIR scan on our sump sample and flag what stands out against clean naphtha.';
@@ -6227,9 +6422,6 @@ function getCase02VagueZoneReminder(
   if (!progress.discoveredEvidenceIds.includes('c2_ev_tube_report')) {
     return 'Let us keep looking around the Wet Chemistry & FTIR Lab.';
   }
-  if (!readiness.assaysChecked) {
-    return 'We still have more Bench Assays to run on Sump Vial #E410-S.';
-  }
   if (!readiness.ftirChecked) {
     return 'Let us run the FTIR spectrometer next so we have the infrared fingerprint locked in.';
   }
@@ -6278,7 +6470,7 @@ const CASE_02_CLUE_REACTIONS: Record<string, { alex: string; maya: string }> = {
   },
   c2_clue_sump_phase: {
     alex: 'There it is—two separate liquid layers right inside Sump Vial #E410-S. Dark naphtha floating on top of dense, cloudy sludge.',
-    maya: 'So much for Hale\'s "pure dry naphtha"! Once we run our wet-bench tests on that bottom layer, we will know exactly what it is.',
+    maya: 'So much for Hale\'s "pure dry naphtha"! Once we run FTIR on that bottom layer, we will know every foreign bond inside it.',
   },
   c2_clue_sump_uv: {
     alex: 'Under UV light along the rear glass boundary, an emerald-cyan glow rings the layer line. That is thermal-oil fluorescence.',

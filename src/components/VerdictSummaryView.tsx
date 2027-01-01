@@ -20,6 +20,7 @@ export function VerdictSummaryView({
   const caseId: CaseId = progress.caseId ?? 'case-01';
   const caseDef = getCaseDefinition(caseId);
   const isCase02 = caseId === 'case-02';
+  const isCase03 = caseId === 'case-03';
   const isCase04 = caseId === 'case-04';
   const isAcquittalWin = caseDef.winningVerdictStamp === 'NOT_GUILTY';
 
@@ -127,15 +128,30 @@ export function VerdictSummaryView({
           ) : isCase02 ? (
             <>
               <div className="rounded-lg border border-slate-800 bg-slate-950/90 p-3.5">
+                <p className="font-mono text-[10px] text-slate-400">FTIR BANDS FLAGGED</p>
+                <p className="mt-1 font-mono text-xl font-bold text-violet-300 tabular-nums">
+                  {(progress.flaggedFtirBandIds ?? []).length}
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-950/90 p-3.5">
+                <p className="font-mono text-[10px] text-slate-400">MSDS SHEETS LINKED</p>
+                <p className="mt-1 font-mono text-xl font-bold text-cyan-300 tabular-nums">
+                  {progress.crossReferencedMsdsIds.length} / {caseDef.msdsRecords.length}
+                </p>
+              </div>
+            </>
+          ) : isCase03 ? (
+            <>
+              <div className="rounded-lg border border-slate-800 bg-slate-950/90 p-3.5">
                 <p className="font-mono text-[10px] text-slate-400">BENCH ASSAYS RUN</p>
                 <p className="mt-1 font-mono text-xl font-bold text-cyan-300 tabular-nums">
                   {progress.completedAssayIds.length} / {caseDef.benchAssays.length}
                 </p>
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/90 p-3.5">
-                <p className="font-mono text-[10px] text-slate-400">FTIR BANDS FLAGGED</p>
-                <p className="mt-1 font-mono text-xl font-bold text-violet-300 tabular-nums">
-                  {(progress.flaggedFtirBandIds ?? []).length}
+                <p className="font-mono text-[10px] text-slate-400">GC-MS PEAKS FLAGGED</p>
+                <p className="mt-1 font-mono text-xl font-bold text-rose-400 tabular-nums">
+                  {progress.flaggedPeakIds.length}
                 </p>
               </div>
             </>

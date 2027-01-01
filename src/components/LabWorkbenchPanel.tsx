@@ -1,13 +1,28 @@
-import { CheckCircle2, FlaskConical, Microscope, Ruler, Search, Wrench } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  FlaskConical,
+  FlipHorizontal2,
+  Microscope,
+  RefreshCcw,
+  RotateCcw,
+  RotateCw,
+  Ruler,
+  Search,
+  Wrench,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   ChemicalDiscrepancyItem,
   HardwareDefectSpot,
   HardwareLensMode,
   HardwareSpecimen,
+  InspectionClueHotspot,
 } from '../types/game';
 import { audioEngine } from '../utils/audio';
 import { LabCourtroomBanner, LabEquipmentHeader, LabHelpButton } from './lab/LabPrimitives';
+import { ThreeExhibitStage, type CameraCommand } from './three/ThreeExhibitStage';
 
 interface LabWorkbenchPanelProps {
   investigationPhase: 1 | 2 | 3;
@@ -20,6 +35,7 @@ interface LabWorkbenchPanelProps {
   onFlagHardwareDefect: (defect: HardwareDefectSpot, specimen: HardwareSpecimen) => void;
   onRunChemicalOverlay: () => void;
   onToggleFlagDiscrepancy: (item: ChemicalDiscrepancyItem) => void;
+  initialSpecimenEvidenceId?: string | null;
   initialSubMode?: 'physical' | 'chemical';
   activeSubMode?: 'physical' | 'chemical';
   onSubModeChange?: (mode: 'physical' | 'chemical') => void;
@@ -42,209 +58,6 @@ const LENS_TABS: { id: HardwareLensMode; label: string; icon: typeof Search }[] 
   { id: 'caliper', label: 'Caliper & Spec', icon: Ruler },
 ];
 
-function HardwareSchematicSvg({
-  kind,
-  lens,
-}: {
-  kind: HardwareSpecimen['schematicKind'];
-  lens: HardwareLensMode;
-}) {
-  const isMetal = lens === 'metallurgy';
-  const isCaliper = lens === 'caliper';
-
-  if (kind === 'flush_valve_fv904') {
-    return (
-      <svg viewBox="0 0 640 340" className="h-full w-full" role="img" aria-label="Flush Valve FV-904 cutaway">
-        <defs>
-          <pattern id="wb-grid-fv" width="24" height="24" patternUnits="userSpaceOnUse">
-            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1E293B" strokeWidth="1" />
-          </pattern>
-          <linearGradient id="fv-bronze" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={isMetal ? '#64748B' : '#D99B4E'} />
-            <stop offset="55%" stopColor={isMetal ? '#334155' : '#9E6628'} />
-            <stop offset="100%" stopColor={isMetal ? '#1E293B' : '#653D12'} />
-          </linearGradient>
-          <linearGradient id="fv-steel" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#CBD5E1" />
-            <stop offset="50%" stopColor="#64748B" />
-            <stop offset="100%" stopColor="#334155" />
-          </linearGradient>
-        </defs>
-
-        <rect width="640" height="340" fill="#060B14" />
-        <rect width="640" height="340" fill="url(#wb-grid-fv)" opacity="0.65" />
-
-        {/* Horizontal process pipe axis */}
-        <line x1="28" y1="196" x2="612" y2="196" stroke="#38BDF8" strokeDasharray="6 6" strokeOpacity="0.28" />
-
-        {/* Left & right valve body ports */}
-        <rect x="82" y="148" width="128" height="96" rx="8" fill="url(#fv-bronze)" stroke="#090D16" strokeWidth="3.5" />
-        <rect x="430" y="148" width="128" height="96" rx="8" fill="url(#fv-bronze)" stroke="#090D16" strokeWidth="3.5" />
-
-        {/* Central valve housing */}
-        <path
-          d="M 204 128 L 436 128 L 448 258 L 192 258 Z"
-          fill="url(#fv-bronze)"
-          stroke="#090D16"
-          strokeWidth="3.5"
-        />
-
-        {/* Cutaway interior bore */}
-        <rect x="110" y="172" width="420" height="48" rx="4" fill="#0B1324" stroke="#475569" strokeWidth="2" />
-
-        {/* Mechanical seal cartridge collar (left flange) */}
-        <rect x="148" y="138" width="54" height="116" rx="6" fill="url(#fv-steel)" stroke="#090D16" strokeWidth="3" />
-        <rect x="164" y="144" width="10" height="104" fill="#0F172A" />
-        <rect x="180" y="144" width="10" height="104" fill="#38BDF8" fillOpacity="0.45" />
-
-        {/* Upper bonnet & twisted bronze drive stem */}
-        <rect x="272" y="88" width="96" height="44" rx="5" fill="url(#fv-steel)" stroke="#090D16" strokeWidth="3" />
-        <rect x="303" y="42" width="34" height="148" rx="3" fill="url(#fv-steel)" stroke="#090D16" strokeWidth="3" />
-        {/* Stem hex drive head with subtle torque-shear notch */}
-        <polygon points="292,38 348,38 354,60 286,60" fill="#94A3B8" stroke="#090D16" strokeWidth="3" />
-
-        {/* Valve plug seated shut */}
-        <polygon points="286,184 354,184 344,218 296,218" fill="#E2E8F0" stroke="#090D16" strokeWidth="3" />
-
-        {/* Metallurgy Lens: torsional shear stress lines & cheater-bar gouge highlights */}
-        {isMetal && (
-          <g>
-            <path d="M 304 66 L 336 86 M 304 78 L 336 98 M 304 90 L 336 110" stroke="#F43F5E" strokeWidth="2.8" />
-            <circle cx="320" cy="84" r="34" fill="none" stroke="#F43F5E" strokeWidth="2" strokeDasharray="5 4" />
-            <path d="M 160 156 L 194 170 M 160 226 L 194 214" stroke="#F59E0B" strokeWidth="2.4" />
-          </g>
-        )}
-
-        {/* Caliper Lens: precision tolerance measurement callouts */}
-        {isCaliper && (
-          <g stroke="#38BDF8" strokeWidth="1.8" fill="#7DD3FC" fontFamily="'JetBrains Mono', monospace" fontSize="11">
-            <line x1="286" y1="22" x2="354" y2="22" />
-            <line x1="286" y1="16" x2="286" y2="28" />
-            <line x1="354" y1="16" x2="354" y2="28" />
-            <text x="320" y="15" textAnchor="middle" stroke="none">
-              STEM TWIST: 24.2° CW (OEM ±1.0°)
-            </text>
-
-            <line x1="148" y1="286" x2="202" y2="286" />
-            <line x1="148" y1="278" x2="148" y2="294" />
-            <line x1="202" y1="278" x2="202" y2="294" />
-            <text x="175" y="308" textAnchor="middle" stroke="none">
-              SEAL SEAT GAP: 2.80 mm (-1.40 mm)
-            </text>
-          </g>
-        )}
-      </svg>
-    );
-  }
-
-  if (kind === 'relief_spring_prv909') {
-    return (
-      <svg viewBox="0 0 640 340" className="h-full w-full" role="img" aria-label="Relief Valve PRV-909 Spring Assembly">
-        <defs>
-          <pattern id="wb-grid-prv" width="24" height="24" patternUnits="userSpaceOnUse">
-            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1E293B" strokeWidth="1" />
-          </pattern>
-        </defs>
-        <rect width="640" height="340" fill="#060B14" />
-        <rect width="640" height="340" fill="url(#wb-grid-prv)" opacity="0.65" />
-
-        {/* Brass top bonnet & set-pressure bolt */}
-        <rect x="242" y="36" width="156" height="36" rx="6" fill="#C48F3A" stroke="#090D16" strokeWidth="3.5" />
-        <rect x="296" y="18" width="48" height="22" rx="3" fill="#E5B964" stroke="#090D16" strokeWidth="3" />
-
-        {/* Vertical housing walls (cutaway) */}
-        <rect x="224" y="72" width="22" height="202" fill="#475569" stroke="#090D16" strokeWidth="3" />
-        <rect x="394" y="72" width="22" height="202" fill="#475569" stroke="#090D16" strokeWidth="3" />
-
-        {/* Coiled spring */}
-        {[98, 128, 158, 188, 218, 248].map((y) => (
-          <path
-            key={y}
-            d={`M 256 ${y} L 384 ${y + 16}`}
-            stroke={isMetal ? '#94A3B8' : '#CBD5E1'}
-            strokeWidth="12"
-            strokeLinecap="round"
-          />
-        ))}
-        {/* Added unauthorized brass shim washer under top retainer */}
-        <rect x="252" y="74" width="136" height="14" rx="2" fill="#F59E0B" stroke="#090D16" strokeWidth="2.5" />
-
-        {/* Lower disc seat */}
-        <rect x="206" y="274" width="228" height="34" rx="5" fill="#64748B" stroke="#090D16" strokeWidth="3.5" />
-
-        {isMetal && (
-          <g>
-            <rect x="248" y="70" width="144" height="22" fill="none" stroke="#F43F5E" strokeWidth="2.5" strokeDasharray="5 4" />
-            <path d="M 304 20 L 334 34 M 334 20 L 304 34" stroke="#F59E0B" strokeWidth="2.5" />
-          </g>
-        )}
-
-        {isCaliper && (
-          <g stroke="#38BDF8" strokeWidth="1.8" fill="#7DD3FC" fontFamily="'JetBrains Mono', monospace" fontSize="11">
-            <line x1="436" y1="88" x2="436" y2="262" />
-            <line x1="428" y1="88" x2="444" y2="88" />
-            <line x1="428" y1="262" x2="444" y2="262" />
-            <text x="452" y="176" stroke="none">
-              FREE LENGTH: 164 mm
-            </text>
-            <text x="452" y="194" fill="#F59E0B" stroke="none">
-              SHIM OFFSET: +6.5 mm
-            </text>
-            <text x="452" y="212" fill="#F43F5E" stroke="none">
-              LIFT SETPOINT: 118.4 psi (SPEC 90)
-            </text>
-          </g>
-        )}
-      </svg>
-    );
-  }
-
-  // quench_gasket_qv912
-  return (
-    <svg viewBox="0 0 640 340" className="h-full w-full" role="img" aria-label="Quench Valve QV-912 Gasket & Flange">
-      <defs>
-        <pattern id="wb-grid-qv" width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1E293B" strokeWidth="1" />
-        </pattern>
-      </defs>
-      <rect width="640" height="340" fill="#060B14" />
-      <rect width="640" height="340" fill="url(#wb-grid-qv)" opacity="0.65" />
-
-      {/* Outer elastomer red gasket ring */}
-      <circle cx="320" cy="170" r="126" fill={isMetal ? '#475569' : '#B91C1C'} stroke="#090D16" strokeWidth="4" />
-      <circle cx="320" cy="170" r="78" fill="#060B14" stroke="#090D16" strokeWidth="4" />
-
-      {/* 8 bolt holes */}
-      {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
-        const rad = (deg * Math.PI) / 180;
-        const cx = 320 + Math.cos(rad) * 102;
-        const cy = 170 + Math.sin(rad) * 102;
-        return <circle key={deg} cx={cx} cy={cy} r="10" fill="#0F172A" stroke="#090D16" strokeWidth="2.5" />;
-      })}
-
-      {/* Fresh counter-clockwise emergency quench rotation scuff & radial extrusion tear */}
-      <path d="M 382 114 L 418 88 L 412 124" fill="none" stroke="#FDE047" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M 242 214 Q 266 238 298 242" fill="none" stroke="#38BDF8" strokeWidth="4" strokeDasharray="6 4" />
-
-      {isMetal && (
-        <g>
-          <circle cx="398" cy="108" r="28" fill="none" stroke="#10B981" strokeWidth="2.5" strokeDasharray="5 4" />
-          <path d="M 250 170 A 70 70 0 0 1 320 100" fill="none" stroke="#FDE047" strokeWidth="3" />
-        </g>
-      )}
-
-      {isCaliper && (
-        <g stroke="#38BDF8" strokeWidth="1.8" fill="#7DD3FC" fontFamily="'JetBrains Mono', monospace" fontSize="11">
-          <line x1="194" y1="312" x2="446" y2="312" />
-          <text x="320" y="328" textAnchor="middle" stroke="none">
-            FLANGE OD 240 mm · FRESH CCW QUENCH STROKE @ 11:57 PM
-          </text>
-        </g>
-      )}
-    </svg>
-  );
-}
-
 export function LabWorkbenchPanel({
   investigationPhase,
   discoveredEvidenceIds,
@@ -256,6 +69,7 @@ export function LabWorkbenchPanel({
   onFlagHardwareDefect,
   onRunChemicalOverlay,
   onToggleFlagDiscrepancy,
+  initialSpecimenEvidenceId = null,
   initialSubMode = 'physical',
   activeSubMode,
   onSubModeChange,
@@ -266,15 +80,26 @@ export function LabWorkbenchPanel({
   const lockedPhysical = Boolean(physicalPrompt);
   const lockedChemical = Boolean(chemicalPrompt);
 
-  const availableSpecimens = hardwareSpecimens.filter(
-    (s) =>
-      lockedPhysical ||
-      (s.investigationPhase <= investigationPhase && discoveredEvidenceIds.includes(s.evidenceId))
+  const availableSpecimens = useMemo(
+    () =>
+      hardwareSpecimens.filter(
+        (s) =>
+          lockedPhysical ||
+          (s.investigationPhase <= investigationPhase && discoveredEvidenceIds.includes(s.evidenceId))
+      ),
+    [hardwareSpecimens, lockedPhysical, investigationPhase, discoveredEvidenceIds]
   );
-  const availableDiscrepancies = chemicalDiscrepancies.filter(
-    (d) => lockedChemical || d.investigationPhase <= investigationPhase
+
+  const availableDiscrepancies = useMemo(
+    () =>
+      chemicalDiscrepancies.filter(
+        (d) => lockedChemical || d.investigationPhase <= investigationPhase
+      ),
+    [chemicalDiscrepancies, lockedChemical, investigationPhase]
   );
-  const hasChemicalUnlocked = lockedChemical || (investigationPhase >= 2 && availableDiscrepancies.length > 0);
+
+  const hasChemicalUnlocked =
+    lockedChemical || (investigationPhase >= 2 && availableDiscrepancies.length > 0);
 
   const [internalSubMode, setInternalSubMode] = useState<'physical' | 'chemical'>(
     lockedChemical ? 'chemical' : lockedPhysical ? 'physical' : activeSubMode ?? initialSubMode
@@ -290,11 +115,20 @@ export function LabWorkbenchPanel({
     onSubModeChange?.(nextMode);
   };
 
+  const initialMatchedSpecimen = initialSpecimenEvidenceId
+    ? availableSpecimens.find((s) => s.evidenceId === initialSpecimenEvidenceId)
+    : undefined;
+
   const [selectedSpecimenId, setSelectedSpecimenId] = useState<string>(
-    availableSpecimens[0]?.id ?? hardwareSpecimens[0]?.id ?? ''
+    initialMatchedSpecimen?.id ?? availableSpecimens[0]?.id ?? hardwareSpecimens[0]?.id ?? ''
   );
-  const [lens, setLens] = useState<HardwareLensMode>('macro');
+  const [lens, setLens] = useState<HardwareLensMode>(
+    initialMatchedSpecimen?.defects[0]?.lens ??
+      availableSpecimens[0]?.defects[0]?.lens ??
+      'macro'
+  );
   const [selectedDefectId, setSelectedDefectId] = useState<string | null>(null);
+  const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
   const [selectedDiscrepancyId, setSelectedDiscrepancyId] = useState<string>(
     availableDiscrepancies[0]?.id ?? chemicalDiscrepancies[0]?.id ?? ''
   );
@@ -305,9 +139,26 @@ export function LabWorkbenchPanel({
   }, [lockedChemical, lockedPhysical]);
 
   useEffect(() => {
+    if (!initialSpecimenEvidenceId) return;
+    const match = availableSpecimens.find((s) => s.evidenceId === initialSpecimenEvidenceId);
+    if (match) {
+      setSelectedSpecimenId(match.id);
+      setSelectedDefectId(null);
+      setCameraCommand(null);
+      if (match.defects[0]) {
+        setLens(match.defects[0].lens);
+      }
+    }
+  }, [initialSpecimenEvidenceId, availableSpecimens]);
+
+  useEffect(() => {
     if (!availableSpecimens.some((s) => s.id === selectedSpecimenId) && availableSpecimens[0]) {
       setSelectedSpecimenId(availableSpecimens[0].id);
       setSelectedDefectId(null);
+      setCameraCommand(null);
+      if (availableSpecimens[0].defects[0]) {
+        setLens(availableSpecimens[0].defects[0].lens);
+      }
     }
   }, [availableSpecimens, selectedSpecimenId]);
 
@@ -323,17 +174,71 @@ export function LabWorkbenchPanel({
   const activeSpecimen =
     availableSpecimens.find((s) => s.id === selectedSpecimenId) ?? availableSpecimens[0] ?? null;
 
-  const visibleDefects = activeSpecimen
-    ? activeSpecimen.defects.filter((d) => d.lens === lens)
-    : [];
+  const visibleDefects = useMemo(
+    () => (activeSpecimen ? activeSpecimen.defects.filter((d) => d.lens === lens) : []),
+    [activeSpecimen, lens]
+  );
+
+  const stageClues: InspectionClueHotspot[] = useMemo(
+    () =>
+      visibleDefects.map((defect) => ({
+        id: defect.id,
+        face: 'front',
+        label: defect.label,
+        shortBadge: defect.tagCode,
+        xPercent: defect.xPercent,
+        yPercent: defect.yPercent,
+        findingText: defect.findingSummary,
+        contradictionNote: defect.contradictionHook,
+      })),
+    [visibleDefects]
+  );
 
   const selectedDefect =
-    activeSpecimen?.defects.find((d) => d.id === selectedDefectId) ?? visibleDefects[0] ?? null;
+    visibleDefects.find((d) => d.id === selectedDefectId) ??
+    visibleDefects[0] ??
+    activeSpecimen?.defects.find((d) => d.id === selectedDefectId) ??
+    null;
 
   const selectedDiscrepancy =
     availableDiscrepancies.find((d) => d.id === selectedDiscrepancyId) ??
     availableDiscrepancies[0] ??
     null;
+
+  const caliperHudText = useMemo(() => {
+    if (!activeSpecimen) return undefined;
+    const primaryAnomaly = activeSpecimen.telemetrySpecs.find((r) => r.status === 'Anomaly');
+    if (!primaryAnomaly) return activeSpecimen.tag;
+    return `${activeSpecimen.tag} · ${primaryAnomaly.label}: ${primaryAnomaly.measured} (OEM ${primaryAnomaly.oem})`;
+  }, [activeSpecimen]);
+
+  const sendCameraCommand = (type: CameraCommand['type']) => {
+    audioEngine.playClick();
+    setCameraCommand((prev) => ({ type, seq: (prev?.seq ?? 0) + 1 }));
+  };
+
+  const handleSelectSpecimen = (spec: HardwareSpecimen) => {
+    audioEngine.playClick();
+    setSelectedSpecimenId(spec.id);
+    setSelectedDefectId(null);
+    setCameraCommand(null);
+    if (!spec.defects.some((d) => d.lens === lens) && spec.defects[0]) {
+      setLens(spec.defects[0].lens);
+    }
+  };
+
+  const handleSelect3dDefect = (clue: InspectionClueHotspot) => {
+    if (!activeSpecimen) return;
+    const defect = activeSpecimen.defects.find((d) => d.id === clue.id);
+    if (!defect) return;
+    setSelectedDefectId(defect.id);
+    if (!flaggedHardwareIds.includes(defect.id)) {
+      audioEngine.playEvidenceChime();
+      onFlagHardwareDefect(defect, activeSpecimen);
+    } else {
+      audioEngine.playClick();
+    }
+  };
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -416,7 +321,7 @@ export function LabWorkbenchPanel({
         </div>
       )}
 
-      {/* SUB-MODE A: PHYSICAL HARDWARE ANALYSIS BENCH */}
+      {/* SUB-MODE A: UNIFIED 3D PHYSICAL HARDWARE ANALYSIS BENCH */}
       {subMode === 'physical' ? (
         availableSpecimens.length === 0 || !activeSpecimen ? (
           <div className="rounded-xl border border-slate-800 bg-[#070B12] py-12 text-center">
@@ -424,12 +329,12 @@ export function LabWorkbenchPanel({
               No physical hardware specimens logged yet.
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Collect damaged valves, seals, or gaskets during your plant inspection to examine them here.
+              Collect damaged valves, seals, or gaskets during your plant inspection to examine them here in 3D.
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            {/* Left / Center: Specimen Selector + Lens Switcher + Interactive Schematic */}
+            {/* Left / Center: Specimen Selector + Lens Switcher + Interactive 3D Stage */}
             <div className="space-y-3 lg:col-span-7">
               <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain scrollbar-hide">
                 <div className="flex items-center gap-2">
@@ -439,11 +344,7 @@ export function LabWorkbenchPanel({
                       <button
                         key={spec.id}
                         type="button"
-                        onClick={() => {
-                          audioEngine.playClick();
-                          setSelectedSpecimenId(spec.id);
-                          setSelectedDefectId(null);
-                        }}
+                        onClick={() => handleSelectSpecimen(spec)}
                         className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                           active
                             ? 'border-amber-400 bg-amber-500/15 text-amber-200'
@@ -457,9 +358,9 @@ export function LabWorkbenchPanel({
                 </div>
               </div>
 
-              {/* Diagnostic Lens Selector (zero spoiler markers, mobile-scrollable) */}
+              {/* Diagnostic Lens Selector (mobile-scrollable, zero spoiler badges) */}
               <div
-                data-tour-id="wb-lens-tabs"
+                data-spotlight-id="wb-lens-tabs"
                 className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-slate-800 bg-[#070B12] px-3.5 py-2.5"
               >
                 <span className="font-mono text-[11px] font-semibold text-slate-400 whitespace-nowrap shrink-0">
@@ -494,57 +395,93 @@ export function LabWorkbenchPanel({
                 </div>
               </div>
 
-              {/* Interactive Cutaway Schematic Stage */}
+              {/* Embedded Interactive 3D Hardware Diagnostic Stage */}
               <div
-                data-tour-id="wb-schematic-stage"
-                className="relative overflow-hidden rounded-xl border border-slate-800 bg-[#060B14] aspect-[16/9]"
+                data-spotlight-id="wb-schematic-stage"
+                className="overflow-hidden rounded-xl border border-slate-800 bg-[#060B14]"
               >
-                <HardwareSchematicSvg kind={activeSpecimen.schematicKind} lens={lens} />
+                <div className="relative aspect-[16/10] w-full min-h-[260px]">
+                  <ThreeExhibitStage
+                    modelId={activeSpecimen.modelId}
+                    clues={stageClues}
+                    foundClueIds={flaggedHardwareIds}
+                    activeClueId={selectedDefect?.id ?? null}
+                    cameraCommand={cameraCommand}
+                    onSelectClue={handleSelect3dDefect}
+                    lensMode={lens}
+                    caliperHudText={caliperHudText}
+                  />
+                </div>
 
-                {/* Interactive Defect Markers for Active Lens */}
-                {visibleDefects.map((defect) => {
-                  const isFlagged = flaggedHardwareIds.includes(defect.id);
-                  const isSelected = selectedDefect?.id === defect.id;
-                  return (
+                {/* Compact 3D Orbit & Camera Controls Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-[#070B12] px-3 py-2">
+                  <span className="font-mono text-[10.5px] text-slate-400">
+                    Drag to orbit 360° · Tap highlighted hardware markers to log
+                  </span>
+                  <div className="flex items-center gap-1">
                     <button
-                      key={defect.id}
                       type="button"
-                      onClick={() => {
-                        audioEngine.playClick();
-                        setSelectedDefectId(defect.id);
-                        if (!isFlagged) {
-                          onFlagHardwareDefect(defect, activeSpecimen);
-                        }
-                      }}
-                      style={{
-                        left: `${defect.xPercent}%`,
-                        top: `${defect.yPercent}%`,
-                      }}
-                      className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex min-h-[38px] items-center gap-1.5 rounded-md border-2 px-2.5 py-1 font-mono text-[11px] font-bold shadow-lg transition-transform hover:scale-105 whitespace-nowrap ${
-                        isSelected
-                          ? 'border-white bg-amber-500 text-slate-950'
-                          : isFlagged
-                            ? 'border-emerald-300 bg-emerald-950/90 text-emerald-200'
-                            : 'border-amber-300 bg-slate-950/90 text-amber-200'
-                      }`}
+                      onClick={() => sendCameraCommand('rotateLeft')}
+                      aria-label="Rotate specimen left"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-800 bg-slate-900 text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
                     >
-                      {isFlagged && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
-                      <span>{defect.tagCode}</span>
+                      <RotateCcw className="h-3.5 w-3.5" />
                     </button>
-                  );
-                })}
+                    <button
+                      type="button"
+                      onClick={() => sendCameraCommand('rotateRight')}
+                      aria-label="Rotate specimen right"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-800 bg-slate-900 text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => sendCameraCommand('flip')}
+                      aria-label="Flip specimen 180 degrees"
+                      className="inline-flex h-8 items-center gap-1 rounded border border-slate-800 bg-slate-900 px-2 font-mono text-[10.5px] font-semibold text-slate-300 transition-colors hover:border-slate-600 hover:text-white whitespace-nowrap"
+                    >
+                      <FlipHorizontal2 className="h-3.5 w-3.5" />
+                      Flip
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => sendCameraCommand('zoomIn')}
+                      aria-label="Zoom in"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-800 bg-slate-900 text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+                    >
+                      <ZoomIn className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => sendCameraCommand('zoomOut')}
+                      aria-label="Zoom out"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-800 bg-slate-900 text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+                    >
+                      <ZoomOut className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => sendCameraCommand('reset')}
+                      aria-label="Reset camera view"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-800 bg-slate-900 text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+                    >
+                      <RefreshCcw className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
             {/* Right: Telemetry Table + Selected Defect Readout */}
             <div
-              data-tour-id="wb-telemetry-panel"
+              data-spotlight-id="wb-telemetry-panel"
               className="flex flex-col justify-between space-y-3 rounded-xl border border-slate-800 bg-[#070B13] p-4 lg:col-span-5"
             >
               <div className="space-y-3">
                 <div>
                   <p className="font-mono text-[11px] text-amber-400">
-                    {activeSpecimen.tag} · Physical Metallurgy &amp; Tolerance Log
+                    {activeSpecimen.tag} · 3D Physical Metallurgy &amp; Tolerance Log
                   </p>
                   <h3 className="mt-0.5 font-display text-base font-extrabold text-white">
                     {activeSpecimen.title}
@@ -586,7 +523,9 @@ export function LabWorkbenchPanel({
                     <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
                       <span className="font-bold text-amber-300">{selectedDefect.label}</span>
                       <span className="text-slate-400">
-                        {flaggedHardwareIds.includes(selectedDefect.id) ? 'Logged' : 'Click marker to log'}
+                        {flaggedHardwareIds.includes(selectedDefect.id)
+                          ? 'Logged'
+                          : 'Click 3D marker to log'}
                       </span>
                     </div>
                     <p className="mt-1.5 font-mono text-xs text-rose-300 tabular-nums">
@@ -600,35 +539,52 @@ export function LabWorkbenchPanel({
                     </p>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400">
-                    Switch inspection lenses and click any hardware marker on the schematic to log physical defects.
-                  </p>
+                  <div className="rounded-lg border border-slate-800 bg-slate-950/75 p-3.5">
+                    <p className="text-xs leading-relaxed text-slate-300">
+                      No anomalies detected under{' '}
+                      <span className="font-semibold text-white">
+                        {LENS_TABS.find((t) => t.id === lens)?.label}
+                      </span>
+                      . Switch to Shear &amp; Metallurgy or Caliper &amp; Spec to reveal internal defects on this 3D specimen.
+                    </p>
+                  </div>
                 )}
               </div>
 
               {/* Action Footer */}
-              {selectedDefect && (
-                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-800 pt-3">
-                  {!flaggedHardwareIds.includes(selectedDefect.id) && (
+              {selectedDefect && (() => {
+                const isDefectFlagged = flaggedHardwareIds.includes(selectedDefect.id);
+                return (
+                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-800 pt-3">
                     <button
                       type="button"
-                      onClick={() => onFlagHardwareDefect(selectedDefect, activeSpecimen)}
-                      className="inline-flex min-h-[42px] items-center justify-center rounded-md border border-amber-400/70 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/25 whitespace-nowrap shrink-0"
+                      disabled={isDefectFlagged}
+                      onClick={() => {
+                        if (isDefectFlagged) return;
+                        audioEngine.playEvidenceChime();
+                        onFlagHardwareDefect(selectedDefect, activeSpecimen);
+                      }}
+                      className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-md border px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                        isDefectFlagged
+                          ? 'border-emerald-500/55 bg-emerald-950/45 text-emerald-200 cursor-default'
+                          : 'border-amber-400/70 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                      }`}
                     >
-                      Log Defect Finding
+                      {isDefectFlagged && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
+                      {isDefectFlagged ? 'Defect Logged' : 'Log Defect Finding'}
                     </button>
-                  )}
-                  {physicalPrompt && (
-                    <button
-                      type="button"
-                      onClick={() => physicalPrompt.onPresentDefect(selectedDefect.id)}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-red-600 px-5 py-2 font-display text-xs sm:text-sm font-extrabold text-white shadow-md hover:bg-red-500 whitespace-nowrap shrink-0"
-                    >
-                      Present Hardware Finding
-                    </button>
-                  )}
-                </div>
-              )}
+                    {physicalPrompt && (
+                      <button
+                        type="button"
+                        onClick={() => physicalPrompt.onPresentDefect(selectedDefect.id)}
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-red-600 px-5 py-2 font-display text-xs sm:text-sm font-extrabold text-white shadow-md hover:bg-red-500 whitespace-nowrap shrink-0"
+                      >
+                        Present Hardware Finding
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )
@@ -643,13 +599,20 @@ export function LabWorkbenchPanel({
             actions={
               <button
                 type="button"
-                data-tour-id="wb-overlay-btn"
+                data-spotlight-id="wb-overlay-btn"
+                disabled={overlayRan}
                 onClick={() => {
+                  if (overlayRan) return;
                   audioEngine.playEvidenceChime();
                   onRunChemicalOverlay();
                 }}
-                className="inline-flex min-h-[40px] items-center justify-center rounded-md bg-cyan-500 px-4 py-2 font-display text-xs font-extrabold text-slate-950 transition-colors hover:bg-cyan-400 whitespace-nowrap shrink-0"
+                className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md px-4 py-2 font-display text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
+                  overlayRan
+                    ? 'border border-emerald-500/55 bg-emerald-950/45 text-emerald-200 cursor-default'
+                    : 'bg-cyan-500 text-slate-950 hover:bg-cyan-400'
+                }`}
               >
+                {overlayRan && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
                 {overlayRan ? 'Overlay Active' : 'Run Report vs. Raw Overlay'}
               </button>
             }
@@ -657,7 +620,7 @@ export function LabWorkbenchPanel({
 
           {/* Dual-Trace Overlay Chromatogram / Assay Comparison SVG */}
           <div
-            data-tour-id="wb-overlay-chart"
+            data-spotlight-id="wb-overlay-chart"
             className="rounded-xl border border-slate-800 bg-[#060B14] p-3 sm:p-4"
           >
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate-400">
@@ -724,7 +687,7 @@ export function LabWorkbenchPanel({
           {/* Discrepancy Comparison Matrix & Inspector */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div
-              data-tour-id="wb-discrepancy-table"
+              data-spotlight-id="wb-discrepancy-table"
               className="overflow-x-auto rounded-xl border border-slate-800 bg-[#070B13] lg:col-span-7"
             >
               <table className="w-full text-left text-xs">
@@ -783,7 +746,7 @@ export function LabWorkbenchPanel({
 
             {/* Selected Discrepancy Forensic Breakdown */}
             <div
-              data-tour-id="wb-discrepancy-panel"
+              data-spotlight-id="wb-discrepancy-panel"
               className="flex flex-col justify-between space-y-3 rounded-xl border border-slate-800 bg-[#070B13] p-4 lg:col-span-5"
             >
               {selectedDiscrepancy ? (
@@ -802,34 +765,45 @@ export function LabWorkbenchPanel({
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-800 pt-3">
-                    {overlayRan && (
-                      <button
-                        type="button"
-                        data-tour-id="wb-flag-violation-btn"
-                        onClick={() => onToggleFlagDiscrepancy(selectedDiscrepancy)}
-                        className={`inline-flex min-h-[40px] items-center justify-center rounded-md border px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-                          flaggedDiscrepancyIds.includes(selectedDiscrepancy.id)
-                            ? 'border-emerald-400 bg-emerald-950/60 text-emerald-200'
-                            : 'border-cyan-400/70 bg-cyan-950/40 text-cyan-200 hover:bg-cyan-900/60'
-                        }`}
-                      >
-                        {flaggedDiscrepancyIds.includes(selectedDiscrepancy.id)
-                          ? 'Discrepancy Logged'
-                          : 'Flag Safety Violation'}
-                      </button>
-                    )}
+                  {((overlayRan && selectedDiscrepancy.isViolation) || Boolean(chemicalPrompt)) && (
+                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-800 pt-3">
+                      {overlayRan && selectedDiscrepancy.isViolation && (() => {
+                        const isDiscrepancyFlagged = flaggedDiscrepancyIds.includes(
+                          selectedDiscrepancy.id
+                        );
+                        return (
+                          <button
+                            type="button"
+                            data-spotlight-id="wb-flag-violation-btn"
+                            disabled={isDiscrepancyFlagged}
+                            onClick={() => {
+                              if (isDiscrepancyFlagged) return;
+                              audioEngine.playEvidenceChime();
+                              onToggleFlagDiscrepancy(selectedDiscrepancy);
+                            }}
+                            className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md border px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                              isDiscrepancyFlagged
+                                ? 'border-emerald-500/55 bg-emerald-950/45 text-emerald-200 cursor-default'
+                                : 'border-cyan-400/70 bg-cyan-950/40 text-cyan-200 hover:bg-cyan-900/60'
+                            }`}
+                          >
+                            {isDiscrepancyFlagged && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
+                            {isDiscrepancyFlagged ? 'Violation Logged' : 'Flag Safety Violation'}
+                          </button>
+                        );
+                      })()}
 
-                    {chemicalPrompt && (
-                      <button
-                        type="button"
-                        onClick={() => chemicalPrompt.onPresentDiscrepancy(selectedDiscrepancy.id)}
-                        className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-red-600 px-5 py-2 font-display text-xs sm:text-sm font-extrabold text-white shadow-md hover:bg-red-500 whitespace-nowrap shrink-0"
-                      >
-                        Present Chemical Discrepancy
-                      </button>
-                    )}
-                  </div>
+                      {chemicalPrompt && (
+                        <button
+                          type="button"
+                          onClick={() => chemicalPrompt.onPresentDiscrepancy(selectedDiscrepancy.id)}
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-red-600 px-5 py-2 font-display text-xs sm:text-sm font-extrabold text-white shadow-md hover:bg-red-500 whitespace-nowrap shrink-0"
+                        >
+                          Present Chemical Discrepancy
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </>
               ) : (
                 <p className="text-xs text-slate-400">Select a parameter row to inspect discrepancies.</p>

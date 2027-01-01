@@ -110,9 +110,10 @@ export function buildCase04ExhibitModel(
       botBore.position.y = -1.22;
       group.add(botHex, botPipe, botBore);
 
-      // 2. Top Brushed-Silver Hex Nut + Hollow Cylindrical Bonnet + Twisted Drive Stem (CLUE 1: c4_clue_fv_stem)
+      // 2. Top Brushed-Silver Hex Nut + Hollow Cylindrical Bonnet + Twisted Drive Stem (Workbench Defects: c4_def_fv_wrench + c4_def_fv_twist)
       const topHex = new THREE.Mesh(hexUnionGeo, silverMat);
       topHex.position.y = 0.84;
+      topHex.userData.clueId = 'c4_def_fv_wrench';
       const bonnetWallGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.68, 36, 1, true);
       const bonnetRimGeo = new THREE.TorusGeometry(0.43, 0.045, 14, 36);
       bonnetRimGeo.rotateX(Math.PI / 2);
@@ -131,14 +132,14 @@ export function buildCase04ExhibitModel(
       stem.position.y = 1.56;
       stem.rotation.y = 0.42; // 24-degree torsional twist from cheater bar
       stem.rotation.z = 0.08;
-      stem.userData.clueId = 'c4_clue_fv_stem';
+      stem.userData.clueId = 'c4_def_fv_twist';
       const wrenchRing = new THREE.Mesh(wrenchRingGeo, scoreMat);
       wrenchRing.position.y = 1.36;
-      wrenchRing.userData.clueId = 'c4_clue_fv_stem';
+      wrenchRing.userData.clueId = 'c4_def_fv_wrench';
       group.add(stem, wrenchRing);
-      hitTargets.push(stem, wrenchRing);
+      hitTargets.push(topHex, stem, wrenchRing);
 
-      // 3. Left Port Brushed-Silver Machined Seal Collar with Twin Black O-Ring Grooves (CLUE 2: c4_clue_fv_collar)
+      // 3. Left Port Brushed-Silver Machined Seal Collar with Twin Black O-Ring Grooves (Workbench Defect: c4_def_fv_seal)
       const collarTex = makeCanvasTexture(512, 256, maxAnisotropy, (ctx, w, h) => {
         ctx.fillStyle = '#cbd5e1';
         ctx.fillRect(0, 0, w, h);
@@ -176,29 +177,38 @@ export function buildCase04ExhibitModel(
 
       const sealCollar = new THREE.Mesh(sealCollarGeo, sealCollarMat);
       sealCollar.position.set(-1.16, 0, 0);
-      sealCollar.userData.clueId = 'c4_clue_fv_collar';
+      sealCollar.userData.clueId = 'c4_def_fv_seal';
       group.add(sealCollar);
       hitTargets.push(sealCollar);
 
       [-1.02, -1.30].forEach((ox) => {
         const ring = new THREE.Mesh(oRingGeo, oRingMat);
         ring.position.set(ox, 0, 0);
-        ring.userData.clueId = 'c4_clue_fv_collar';
+        ring.userData.clueId = 'c4_def_fv_seal';
         group.add(ring);
         hitTargets.push(ring);
       });
 
+      const wrenchHit = createInvisibleHitZone(
+        'c4_def_fv_wrench',
+        1.15,
+        0.75,
+        1.15,
+        [0, 1.05, 0],
+        geometries,
+        materials
+      );
       const stemHit = createInvisibleHitZone(
-        'c4_clue_fv_stem',
+        'c4_def_fv_twist',
         1.05,
+        0.95,
         1.05,
-        1.05,
-        [0, 1.48, 0],
+        [0, 1.56, 0],
         geometries,
         materials
       );
       const collarHit = createInvisibleHitZone(
-        'c4_clue_fv_collar',
+        'c4_def_fv_seal',
         1.1,
         1.15,
         1.15,
@@ -206,8 +216,8 @@ export function buildCase04ExhibitModel(
         geometries,
         materials
       );
-      group.add(stemHit, collarHit);
-      hitTargets.push(stemHit, collarHit);
+      group.add(wrenchHit, stemHit, collarHit);
+      hitTargets.push(wrenchHit, stemHit, collarHit);
       group.position.y = -0.18;
 
       return {
@@ -215,16 +225,22 @@ export function buildCase04ExhibitModel(
         hitTargets,
         clueAnchors: [
           {
-            clueId: 'c4_clue_fv_stem',
-            position: new THREE.Vector3(0.0, 1.62, 0.34),
-            normal: new THREE.Vector3(0, 0.3, 0.95).normalize(),
-            visibilityDotThreshold: 0.15,
+            clueId: 'c4_def_fv_wrench',
+            position: new THREE.Vector3(0.0, 0.94, 0.62),
+            normal: new THREE.Vector3(0, 0.25, 0.97).normalize(),
+            visibilityDotThreshold: 0.05,
           },
           {
-            clueId: 'c4_clue_fv_collar',
-            position: new THREE.Vector3(-1.16, 0.0, -0.49),
-            normal: new THREE.Vector3(-0.35, 0, -0.94).normalize(),
-            visibilityDotThreshold: 0.12,
+            clueId: 'c4_def_fv_twist',
+            position: new THREE.Vector3(0.0, 1.66, 0.34),
+            normal: new THREE.Vector3(0, 0.3, 0.95).normalize(),
+            visibilityDotThreshold: 0.05,
+          },
+          {
+            clueId: 'c4_def_fv_seal',
+            position: new THREE.Vector3(-1.16, 0.0, 0.49),
+            normal: new THREE.Vector3(-0.35, 0, 0.94).normalize(),
+            visibilityDotThreshold: -0.1,
           },
         ],
         defaultCameraPos: new THREE.Vector3(0.75, 0.65, 4.75),
@@ -308,7 +324,9 @@ export function buildCase04ExhibitModel(
       geometries.push(springGeo);
       const springMesh = new THREE.Mesh(springGeo, darkSteelMat);
       springMesh.position.y = -0.04;
+      springMesh.userData.clueId = 'c4_def_prv_setpoint';
       group.add(springMesh);
+      hitTargets.push(springMesh);
 
       // 2. Wide flat gold/brass circular top washer cap + hexagonal brass bolt head (matches thumbnail!)
       const washerGeo = new THREE.CylinderGeometry(0.92, 0.92, 0.16, 44);
@@ -321,7 +339,7 @@ export function buildCase04ExhibitModel(
       topHexBolt.position.y = 1.15;
       group.add(topWasher, topHexBolt);
 
-      // 3. Unauthorized +6.5 mm solid brass preload shim wedged under the lower coil seat (CLUE: c4_clue_prv_shim)
+      // 3. Unauthorized +6.5 mm solid brass preload shim wedged under the lower coil seat (Workbench Defect: c4_def_prv_shim)
       const shimTex = makeCanvasTexture(512, 160, maxAnisotropy, (ctx, w, h) => {
         ctx.fillStyle = '#d97706';
         ctx.fillRect(0, 0, w, h);
@@ -343,12 +361,12 @@ export function buildCase04ExhibitModel(
       materials.push(shimFaceMat);
       const shimMesh = new THREE.Mesh(shimGeo, [shimFaceMat, brassShimMat, brassShimMat]);
       shimMesh.position.y = -1.06;
-      shimMesh.userData.clueId = 'c4_clue_prv_shim';
+      shimMesh.userData.clueId = 'c4_def_prv_shim';
       group.add(shimMesh);
       hitTargets.push(shimMesh);
 
       const shimHit = createInvisibleHitZone(
-        'c4_clue_prv_shim',
+        'c4_def_prv_shim',
         1.75,
         0.58,
         1.75,
@@ -356,18 +374,33 @@ export function buildCase04ExhibitModel(
         geometries,
         materials
       );
-      group.add(shimHit);
-      hitTargets.push(shimHit);
+      const springHit = createInvisibleHitZone(
+        'c4_def_prv_setpoint',
+        1.45,
+        1.55,
+        1.45,
+        [0, 0.0, 0],
+        geometries,
+        materials
+      );
+      group.add(shimHit, springHit);
+      hitTargets.push(shimHit, springHit);
 
       return {
         group,
         hitTargets,
         clueAnchors: [
           {
-            clueId: 'c4_clue_prv_shim',
+            clueId: 'c4_def_prv_shim',
             position: new THREE.Vector3(0.0, -1.06, 0.80),
             normal: new THREE.Vector3(0, 0, 1),
-            visibilityDotThreshold: 0.15,
+            visibilityDotThreshold: 0.05,
+          },
+          {
+            clueId: 'c4_def_prv_setpoint',
+            position: new THREE.Vector3(0.55, 0.06, 0.58),
+            normal: new THREE.Vector3(0.45, 0, 0.89).normalize(),
+            visibilityDotThreshold: 0.05,
           },
         ],
         defaultCameraPos: new THREE.Vector3(0.65, 0.45, 4.55),
@@ -648,7 +681,10 @@ export function buildCase04ExhibitModel(
       });
       geometries.push(outerFlangeGeo);
       materials.push(redOrangeMat);
-      group.add(new THREE.Mesh(outerFlangeGeo, redOrangeMat));
+      const outerFlangeMesh = new THREE.Mesh(outerFlangeGeo, redOrangeMat);
+      outerFlangeMesh.userData.clueId = 'c4_def_qv_stroke';
+      group.add(outerFlangeMesh);
+      hitTargets.push(outerFlangeMesh);
 
       // 2. Dark charcoal-black inner PTFE/graphite seal ring nested cleanly inside the bore
       const innerShape = new THREE.Shape();
@@ -674,11 +710,11 @@ export function buildCase04ExhibitModel(
       geometries.push(innerRingGeo);
       materials.push(darkSealMat);
       const innerRing = new THREE.Mesh(innerRingGeo, darkSealMat);
-      innerRing.userData.clueId = 'c4_clue_qv_scuff';
+      innerRing.userData.clueId = 'c4_def_qv_ccw';
       group.add(innerRing);
       hitTargets.push(innerRing);
 
-      // 3. Curved CCW emergency quench shear scuff & graphite tear band directly on upper seal face (CLUE)
+      // 3. Curved CCW emergency quench shear scuff & graphite tear band directly on upper seal face (Workbench Defect: c4_def_qv_ccw)
       const scuffTex = makeCanvasTexture(768, 768, maxAnisotropy, (ctx, w, h) => {
         ctx.clearRect(0, 0, w, h);
         const cx = w / 2;
@@ -717,12 +753,12 @@ export function buildCase04ExhibitModel(
       materials.push(scuffRingMat);
       const scuffFace = new THREE.Mesh(scuffRingGeo, scuffRingMat);
       scuffFace.position.z = 0.132;
-      scuffFace.userData.clueId = 'c4_clue_qv_scuff';
+      scuffFace.userData.clueId = 'c4_def_qv_ccw';
       group.add(scuffFace);
       hitTargets.push(scuffFace);
 
-      const hit = createInvisibleHitZone(
-        'c4_clue_qv_scuff',
+      const ccwHit = createInvisibleHitZone(
+        'c4_def_qv_ccw',
         1.55,
         0.78,
         0.55,
@@ -730,18 +766,33 @@ export function buildCase04ExhibitModel(
         geometries,
         materials
       );
-      group.add(hit);
-      hitTargets.push(hit);
+      const strokeHit = createInvisibleHitZone(
+        'c4_def_qv_stroke',
+        1.1,
+        1.1,
+        0.55,
+        [0.82, -0.74, 0.08],
+        geometries,
+        materials
+      );
+      group.add(ccwHit, strokeHit);
+      hitTargets.push(ccwHit, strokeHit);
 
       return {
         group,
         hitTargets,
         clueAnchors: [
           {
-            clueId: 'c4_clue_qv_scuff',
+            clueId: 'c4_def_qv_ccw',
             position: new THREE.Vector3(0, 0.84, 0.18),
             normal: new THREE.Vector3(0, 0.12, 0.99).normalize(),
-            visibilityDotThreshold: 0.15,
+            visibilityDotThreshold: 0.05,
+          },
+          {
+            clueId: 'c4_def_qv_stroke',
+            position: new THREE.Vector3(0.86, -0.76, 0.16),
+            normal: new THREE.Vector3(0.18, -0.15, 0.97).normalize(),
+            visibilityDotThreshold: 0.05,
           },
         ],
         defaultCameraPos: new THREE.Vector3(0.45, 0.35, 4.35),

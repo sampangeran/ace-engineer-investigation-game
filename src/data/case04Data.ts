@@ -175,23 +175,24 @@ export const MAYA_WORKBENCH_PHYSICAL_INTRO_DIALOGUE: DialogueLine[] = [
     mood: 'confident',
     style: 'speech',
     sfx: 'chime',
-    highlightTerms: ['Physical Hardware Bench'],
-    text: 'Hold on, Alex—before we head into the hearing, let me walk you through the CSB’s new Physical Hardware Bench!',
+    highlightTerms: ['mechanical sabotage'],
+    text: 'Hold on, Alex—our standard chemical lab tools cannot prove mechanical sabotage on solid steel hardware!',
   },
   {
     id: 'c4-wb-phys-tut-1-b',
     speakerId: 'maya',
     mood: 'confident',
     style: 'speech',
-    highlightTerms: ['three diagnostic lenses'],
-    text: 'It scans damaged valves, springs, and gaskets under three diagnostic lenses.',
+    highlightTerms: ['GC-MS', 'FTIR', 'Bench Assays', 'Physical Hardware Bench'],
+    text: 'GC-MS, FTIR, and Bench Assays only read fluid or vapor chemistry—so for damaged valves, springs, and gaskets, we use the Physical Hardware Bench!',
   },
   {
     id: 'c4-wb-phys-tut-2',
     speakerId: 'alex',
     mood: 'thinking',
     style: 'speech',
-    text: 'Visual Macro for surface tool marks, Shear & Metallurgy for internal stress, and Caliper & Spec for exact tolerances—all compared side by side against OEM drawings.',
+    highlightTerms: ['Visual Macro', 'Shear & Metallurgy', 'Caliper & Spec'],
+    text: 'Rotate each 3D specimen directly on the bench and switch between three diagnostic lenses: Visual Macro, Shear & Metallurgy, and Caliper & Spec.',
   },
   {
     id: 'c4-wb-phys-tut-3',
@@ -206,14 +207,14 @@ export const MAYA_WORKBENCH_PHYSICAL_INTRO_DIALOGUE: DialogueLine[] = [
     mood: 'confident',
     style: 'speech',
     highlightTerms: ['Diagnostic Lens', 'glowing markers'],
-    text: 'Switch between every Diagnostic Lens, tap any glowing markers on the cutaway to log defects into our records, and we can project those exact measurements in court.',
+    text: 'Orbit the 3D part under every Diagnostic Lens, tap any glowing markers to log physical defects, and we can project those exact measurements in court.',
   },
   {
     id: 'c4-wb-phys-tut-3-c',
     speakerId: 'maya',
     mood: 'confident',
     style: 'speech',
-    text: 'Opening the bench now!',
+    text: 'Opening the Lab Workbench now!',
   },
 ];
 
@@ -225,22 +226,22 @@ export const MAYA_WORKBENCH_CHEMICAL_INTRO_DIALOGUE: DialogueLine[] = [
     style: 'speech',
     sfx: 'chime',
     highlightTerms: ['Chemical Discrepancy Bench'],
-    text: 'Now that we have both the official QA certificate and the monomer grab sample, we just unlocked the Chemical Discrepancy Bench, Alex!',
+    text: 'Now that we have both the signed QA certificate and the styrene grab sample, we just unlocked the Chemical Discrepancy Bench!',
   },
   {
     id: 'c4-wb-chem-tut-1-b',
     speakerId: 'maya',
     mood: 'confident',
     style: 'speech',
-    highlightTerms: ['Run Report vs. Raw Overlay'],
-    text: 'Hit Run Report vs. Raw Overlay to stack both traces together.',
+    highlightTerms: ['GC-MS', 'forged QA certificate'],
+    text: 'A standalone GC-MS run only shows raw numbers—to expose a forged QA certificate, we must overlay reported values directly against raw traces!',
   },
   {
     id: 'c4-wb-chem-tut-2',
     speakerId: 'alex',
     mood: 'thinking',
     style: 'speech',
-    text: 'So the dashed amber curve represents what the plant’s paperwork claimed, and the solid cyan or crimson curve plots what the raw instrument actually measured?',
+    text: 'So the dashed amber curve plots what the plant’s paperwork claimed, while the solid cyan or crimson curve reveals what the lab actually measured.',
   },
   {
     id: 'c4-wb-chem-tut-3',
@@ -254,8 +255,8 @@ export const MAYA_WORKBENCH_CHEMICAL_INTRO_DIALOGUE: DialogueLine[] = [
     speakerId: 'maya',
     mood: 'confident',
     style: 'speech',
-    highlightTerms: ['Safety Spec', 'Flag Safety Violation'],
-    text: 'Compare each row in the matrix against its Safety Spec, tap Flag Safety Violation on every mismatch you find, and we will have airtight proof ready for cross-examination.',
+    highlightTerms: ['Run Report vs. Raw Overlay', 'Safety Spec', 'Flag Safety Violation'],
+    text: 'Hit Run Report vs. Raw Overlay, compare every row to its Safety Spec, and tap Flag Safety Violation on each mismatch for cross-examination.',
   },
   {
     id: 'c4-wb-chem-tut-3-c',
@@ -278,6 +279,7 @@ export const CASE_04_HARDWARE_SPECIMENS: HardwareSpecimen[] = [
     title: 'Seal Flush Control Valve FV-904',
     subtitle: '316L Stainless Steel · Bronze Bonnet · Removed from CSTR-9 Barrier Loop',
     investigationPhase: 1,
+    modelId: 'c4_flush_valve_3d',
     schematicKind: 'flush_valve_fv904',
     telemetrySpecs: [
       { label: 'Drive Stem Alignment', oem: '0.0° ± 1.0°', measured: '24.2° CW Twist', status: 'Anomaly' },
@@ -337,6 +339,7 @@ export const CASE_04_HARDWARE_SPECIMENS: HardwareSpecimen[] = [
     title: 'Relief Valve Spring Assembly PRV-909',
     subtitle: '17-7 PH Alloy Spring · Non-OEM Brass Insert · Overhead Manifold',
     investigationPhase: 2,
+    modelId: 'c4_prv_spring_3d',
     schematicKind: 'relief_spring_prv909',
     telemetrySpecs: [
       { label: 'Nominal Relief Lift', oem: '90.0 psi ± 2 psi', measured: '118.4 psi', status: 'Anomaly' },
@@ -382,6 +385,7 @@ export const CASE_04_HARDWARE_SPECIMENS: HardwareSpecimen[] = [
     title: 'Emergency Quench Gasket QV-912',
     subtitle: 'Spiral-Wound 304SS · Virgin PTFE · Lower Quench Bay',
     investigationPhase: 3,
+    modelId: 'c4_quench_gasket_3d',
     schematicKind: 'quench_gasket_qv912',
     telemetrySpecs: [
       { label: 'Radial Shear Vector', oem: 'Static Compression', measured: 'Counter-Clockwise Open', status: 'Anomaly' },
@@ -794,33 +798,6 @@ export const CASE_04_EVIDENCE_ITEMS: EvidenceItem[] = [
       'Drive stem is twisted 24.2° clockwise from a 24-inch cheater bar, and the lower seal collar is crushed -1.40 mm—proving FV-904 was forced shut deliberately, not worn down by routine use.',
     linkedTool: 'workbench',
     thumbnailUrl: ASSETS.propC4FlushValve,
-    inspectionModel: 'c4_flush_valve_3d',
-    inspectionClues: [
-      {
-        id: 'c4_clue_fv_stem',
-        face: 'front',
-        label: 'Twisted Square Drive Stem (24.2° CW)',
-        shortBadge: 'Twisted Stem',
-        xPercent: 50,
-        yPercent: 25,
-        findingText:
-          'The stainless drive stem is permanently twisted 24.2° clockwise with fresh steel wrench teeth marks across the hex flats.',
-        contradictionNote:
-          'Disproves Nora Castellanos’s claim that Valve FV-904 failed from ordinary midnight wear.',
-      },
-      {
-        id: 'c4_clue_fv_collar',
-        face: 'back',
-        label: 'Crushed Lower Seal Collar (-1.40 mm)',
-        shortBadge: 'Crushed Collar',
-        xPercent: 50,
-        yPercent: 72,
-        findingText:
-          'Deep metallic gouges crush the lower seal seat 1.40 mm past its stop—pinching barrier flush flow nearly shut.',
-        contradictionNote:
-          'Explains why barrier seal pressure plunged fourteen minutes before the 11:58 PM excursion.',
-      },
-    ],
     investigationPhase: 1,
   },
   {
@@ -997,21 +974,6 @@ export const CASE_04_EVIDENCE_ITEMS: EvidenceItem[] = [
       'An unauthorized +6.5 mm machined C360 brass preload shim was wedged beneath the spring seat, raising relief cracking pressure from 90 psi to 118.4 psi—above the shaft seal’s 110 psi blowout limit.',
     linkedTool: 'workbench',
     thumbnailUrl: ASSETS.propC4PrvSpring,
-    inspectionModel: 'c4_prv_spring_3d',
-    inspectionClues: [
-      {
-        id: 'c4_clue_prv_shim',
-        face: 'front',
-        label: 'Unauthorized +6.5 mm Brass Preload Shim',
-        shortBadge: '+6.5 mm Shim',
-        xPercent: 50,
-        yPercent: 74,
-        findingText:
-          'A shiny non-OEM brass ring sits jammed under the spring seat, raising PRV-909’s relief lift from 90 psi to 118.4 psi.',
-        contradictionNote:
-          'Proves CSTR-9’s overhead safety relief valve was deliberately disabled before the midnight pressure climb.',
-      },
-    ],
     investigationPhase: 2,
   },
 
@@ -1027,21 +989,6 @@ export const CASE_04_EVIDENCE_ITEMS: EvidenceItem[] = [
       'Fresh counter-clockwise radial tear marks and full 90° seat imprints prove Leo Alvarez wrenched Emergency Quench Valve QV-912 wide OPEN at 11:57 PM—saving the wing sixty seconds before rupture.',
     linkedTool: 'workbench',
     thumbnailUrl: ASSETS.propC4QuenchGasket,
-    inspectionModel: 'c4_quench_gasket_3d',
-    inspectionClues: [
-      {
-        id: 'c4_clue_qv_scuff',
-        face: 'front',
-        label: 'Counter-Clockwise Emergency Open Tear (11:57 PM)',
-        shortBadge: 'CCW Open Tear',
-        xPercent: 50,
-        yPercent: 26,
-        findingText:
-          'Bright counter-clockwise shear streaks cut across the PTFE sealing band—proving QV-912 was slammed full-open in the vapor plume at 11:57 PM.',
-        contradictionNote:
-          'Proves Leo Alvarez risked his own life to quench the runaway rather than sabotage the reactor.',
-      },
-    ],
     investigationPhase: 3,
   },
   {
@@ -2176,6 +2123,27 @@ export const CASE_04_ZONES: InvestigationZone[] = [
             style: 'speech',
             text: 'If a tech signed out a wrench at eleven-fourteen, that is between him and the Safety Board.',
           },
+          {
+            id: 'c4-tlk-gal-3',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Wait—you sounded irritated a second ago, Mr. Gallagher, yet you just flinched when you mentioned that eleven-fourteen checkout.',
+          },
+          {
+            id: 'c4-tlk-gal-4',
+            speakerId: 'gallagher',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Look, I have worked graveyard shifts beside these techs for twelve years—I know who cuts corners and who carries the whole wing on his back.',
+          },
+          {
+            id: 'c4-tlk-gal-4-b',
+            speakerId: 'gallagher',
+            mood: 'sweating',
+            style: 'speech',
+            text: 'I am not handing a good kid to corporate lawyers on a half-baked hunch.',
+          },
         ],
       },
     ],
@@ -2792,6 +2760,21 @@ export const CASE_04_HEARING1_LOBBY: DialogueLine[] = [
     text: 'Apex Elastomers calls Night Shift Supervisor Nora Castellanos to explain why a worn seal valve tripped at 11:58 PM.',
   },
   {
+    id: 'c4-lob1-3-c',
+    speakerId: 'alex',
+    mood: 'confident',
+    style: 'speech',
+    sfx: 'slam',
+    text: 'A "worn seal valve," Counsel? Funny how every safety failure looks like ordinary fatigue until we put the metal under a lens.',
+  },
+  {
+    id: 'c4-lob1-3-d',
+    speakerId: 'sterling',
+    mood: 'confident',
+    style: 'speech',
+    text: 'I read every page of this retainer myself, Mr. Chen—feel free to test my steel.',
+  },
+  {
     id: 'c4-lob1-4',
     speakerId: 'alex',
     mood: 'confident',
@@ -2837,6 +2820,21 @@ export const CASE_04_HEARING2_LOBBY: DialogueLine[] = [
     style: 'speech',
     text: 'First, Senior Chemist Dr. Soren Lindqvist will confirm Batch #P9-2209 met every safety specification—and then Security Lead Gallagher will account for every door in the wing.',
   },
+  {
+    id: 'c4-lob2-4',
+    speakerId: 'alex',
+    mood: 'confident',
+    style: 'speech',
+    sfx: 'slam',
+    text: 'We already pulled the raw chromatograms from Dr. Lindqvist’s own bench, Counsel—let us see if his certificate still holds up.',
+  },
+  {
+    id: 'c4-lob2-5',
+    speakerId: 'maya',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'Psst, Alex—look at Gallagher waiting by the back rail; he keeps rubbing his wrist like he is dreading his turn.',
+  },
 ];
 
 export const CASE_04_HEARING3_LOBBY: DialogueLine[] = [
@@ -2872,9 +2870,23 @@ export const CASE_04_HEARING3_LOBBY: DialogueLine[] = [
   {
     id: 'c4-lob3-3-b',
     speakerId: 'sterling',
-    mood: 'confident',
+    mood: 'thinking',
     style: 'speech',
     text: 'Let us hear the truth from Mr. Alvarez himself.',
+  },
+  {
+    id: 'c4-lob3-3-c',
+    speakerId: 'alex',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'A badge swipe at 11:12 PM and an emergency quench at 11:57 PM do not tell the same story, Counsel.',
+  },
+  {
+    id: 'c4-lob3-3-d',
+    speakerId: 'sterling',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'Which is precisely why I want Mr. Alvarez answering under oath rather than letting rumors decide his fate.',
   },
   {
     id: 'c4-lob3-4',
@@ -2938,6 +2950,20 @@ export const CASE_04_MID_DIALOGUE_1_TO_2: DialogueLine[] = [
     style: 'speech',
     text: 'Then let us hit the Polymer Analytical Lab first and compare Dr. Lindqvist’s QA certificate straight against the raw monomer samples!',
   },
+  {
+    id: 'c4-mid12-5',
+    speakerId: 'sterling',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'Well played on FV-904, Mr. Chen—though do not expect Dr. Lindqvist’s analytical chemistry to fold as easily as a shift supervisor.',
+  },
+  {
+    id: 'c4-mid12-6',
+    speakerId: 'alex',
+    mood: 'confident',
+    style: 'speech',
+    text: 'We never rely on witnesses folding, Counsel—only on whether their numbers match the bottle.',
+  },
 ];
 
 export const CASE_04_MID_DIALOGUE_2_TO_3: DialogueLine[] = [
@@ -2967,6 +2993,13 @@ export const CASE_04_MID_DIALOGUE_2_TO_3: DialogueLine[] = [
     mood: 'thinking',
     style: 'speech',
     text: 'Those are hard facts—yet Hana swore he would never endanger the crew, and he also swiped into the Quench Bay at 11:56 PM.',
+  },
+  {
+    id: 'c4-mid23-3-c',
+    speakerId: 'maya',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'I hate the thought of putting a terrified technician under the spotlight if someone else is pulling strings behind him.',
   },
   {
     id: 'c4-mid23-4',
@@ -3070,6 +3103,22 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             text: 'No wrench marks, no forced closure.',
           },
+          {
+            id: 'c4-ce1-p2-3',
+            speakerId: 'sterling',
+            mood: 'confident',
+            style: 'speech',
+            sfx: 'slam',
+            shake: 'light',
+            text: 'Continuous pump vibration stresses stainless stems every day in polymer plants, Mr. Chen—not every broken valve is a crime scene!',
+          },
+          {
+            id: 'c4-ce1-p2-4',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Stainless steel knows the difference between six months of vibration and a 24-inch cheater bar, Counsel.',
+          },
         ],
       },
       {
@@ -3154,14 +3203,14 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         style: 'speech',
         sfx: 'shock',
         shake: 'light',
-        text: 'Wh-what?! The square drive stem is bent off-angle!',
+        text: 'Wh-what?! Those deep scars across the valve housing—',
       },
       {
         id: 'c4-ce1-ok-3',
         speakerId: 'sterling',
         mood: 'sweating',
         style: 'speech',
-        text: 'Now hold on—metallic discoloration happens in thermal excursions!',
+        text: 'Now hold on—surface scarring happens during emergency disassembly or thermal stress!',
       },
       {
         id: 'c4-ce1-ok-3-b',
@@ -3184,7 +3233,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'judge',
         mood: 'thinking',
         style: 'speech',
-        text: 'Mr. Chen, bring up your hardware diagnostics and show this Board structural proof of forced closure.',
+        text: 'Mr. Chen, show this Board structural proof that Flush Valve FV-904 was forced shut.',
       },
       {
         id: 'c4-ce1-ok-5',
@@ -3198,7 +3247,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'alex',
         mood: 'confident',
         style: 'speech',
-        text: 'Take a look at the hardware readout, Chair Morales—steel never lies!',
+        text: 'Look closely at the valve steel itself, Chair Morales—metal never lies!',
       },
     ],
     followUpSteps: [
@@ -3449,6 +3498,22 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'shocked',
         style: 'speech',
         text: 'Nobody told me the auxiliary relay logged a drop—maybe a momentary pump hiccup choked the line!',
+      },
+      {
+        id: 'c4-ce2-ok-3-c',
+        speakerId: 'sterling',
+        mood: 'confident',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'A fair engineering point, Chair Morales—a transient pump dip drops line pressure just as quickly as a closed valve!',
+      },
+      {
+        id: 'c4-ce2-ok-3-d',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'A transient pump dip does not leave permanent internal deformation inside a stainless valve body, Counsel!',
       },
       // 3-beat follow-up lead-in rule
       {
@@ -3726,7 +3791,16 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'sterling',
         mood: 'sweating',
         style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
         text: 'A-absurd! One stray relay timestamp proves nothing about monomer chemistry or relief hardware!',
+      },
+      {
+        id: 'c4-ce3-ok-5',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'It proves someone risked their life to dump emergency quench at 11:57 PM while CSTR-9 surged past 90 psi—and we need the lab and security logs to find out why!',
       },
     ],
     nextInvestigationPhaseAfter: 2,
@@ -3820,6 +3894,22 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             mood: 'sweating',
             style: 'speech',
             text: 'The 09:40 PM sheet is the sole original!',
+          },
+          {
+            id: 'c4-ce4-p1-3',
+            speakerId: 'sterling',
+            mood: 'confident',
+            style: 'speech',
+            sfx: 'slam',
+            shake: 'light',
+            text: 'Insinuating a twenty-year QA chemist altered his own certificate without hard lab data is reckless, Mr. Chen!',
+          },
+          {
+            id: 'c4-ce4-p1-4',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Good thing we checked the back of his certificate and the sample vial itself, Counsel.',
           },
         ],
       },
@@ -3976,6 +4066,22 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         style: 'speech',
         text: 'You have zero laboratory proof that my 15.0 ppm TBC figure was falsified!',
       },
+      {
+        id: 'c4-ce4-ok-2-c',
+        speakerId: 'sterling',
+        mood: 'sweating',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'Warm monomer can polymerize in a glass vial overnight, Chair Morales—unless Mr. Chen has raw analytical figures proving TBC was below spec, Dr. Lindqvist’s sheet stands!',
+      },
+      {
+        id: 'c4-ce4-ok-2-d',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'We pulled the raw server records straight from Apex’s lab, Counsel—and Dr. Lindqvist’s printed sheet collapses on contact!',
+      },
       // 3-beat follow-up lead-in rule
       {
         id: 'c4-ce4-ok-3',
@@ -3990,21 +4096,21 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'judge',
         mood: 'thinking',
         style: 'speech',
-        text: 'Present the analytical comparison separating Dr. Lindqvist’s certificate from the raw instrument trace.',
+        text: 'Show this Board proof that Dr. Lindqvist’s signed certificate contradicts the true measurements of Batch #P9-2209.',
       },
       {
         id: 'c4-ce4-ok-4',
         speakerId: 'maya',
         mood: 'confident',
         style: 'speech',
-        text: 'When you lay the signed report over the raw chromatogram, one stabilizer figure collapses right off the page!',
+        text: 'When you stack the signed report against the real measurements, one stabilizer figure collapses right off the page!',
       },
       {
         id: 'c4-ce4-ok-5',
         speakerId: 'alex',
         mood: 'confident',
         style: 'speech',
-        text: 'Look up at the analytical trace, Dr. Lindqvist—let the raw chemistry speak for itself!',
+        text: 'Let the raw chemistry speak for itself, Dr. Lindqvist!',
       },
     ],
     followUpSteps: [
@@ -4043,14 +4149,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             sfx: 'shock',
             shake: 'heavy',
-            text: 'No—stop!',
-          },
-          {
-            id: 'c4-ce4-fu-2-b',
-            speakerId: 'lindqvist',
-            mood: 'breakdown',
-            style: 'speech',
-            text: 'Twenty years of spotless QA audits—if I had flagged a midnight batch hold on CSTR-9, corporate would have pinned the shutdown straight on my lab!',
+            text: 'No—stop! If I had flagged a midnight hold on CSTR-9, corporate would have pinned the shutdown straight on my lab!',
           },
           {
             id: 'c4-ce4-fu-2-c',
@@ -4161,6 +4260,22 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             text: 'Looked like an ordinary heavy spring to me. Untouched 90-psi OEM hardware.',
           },
+          {
+            id: 'c4-ce5-p2-3',
+            speakerId: 'sterling',
+            mood: 'confident',
+            style: 'speech',
+            sfx: 'slam',
+            shake: 'light',
+            text: 'And with Dr. Lindqvist already admitting a bad monomer batch, Mr. Chen, why are we still chasing phantom sabotage on an intact relief valve?',
+          },
+          {
+            id: 'c4-ce5-p2-4',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Because an intact 90-psi valve lifts before a 110-psi seal blows, Counsel—unless someone rigged it not to.',
+          },
         ],
       },
       {
@@ -4243,7 +4358,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'alex',
         mood: 'confident',
         style: 'speech',
-        text: 'Your own Security Ledger logs Badge LA-409 unlocking the Valve Deck at 11:12 PM, the Seal Shop at 11:16 PM, and signing out the 24-inch valve wrench bar at 11:14 PM!',
+        text: 'Your own Security Ledger logs Badge LA-409 unlocking the Valve Deck at 11:12 PM and the Seal Shop at 11:16 PM!',
       },
       {
         id: 'c4-ce5-ok-2',
@@ -4261,6 +4376,22 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         style: 'speech',
         text: 'I left that line off my verbal summary because I did not want to jump to conclusions—but that still does not prove anyone tampered with the overhead relief valve!',
       },
+      {
+        id: 'c4-ce5-ok-2-c',
+        speakerId: 'sterling',
+        mood: 'confident',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'Precisely! A night-shift technician swiping into his own work area proves presence—NOT physical tampering with PRV-909!',
+      },
+      {
+        id: 'c4-ce5-ok-2-d',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'Then let us measure the relief spring Mr. Gallagher locked inside his own security cage, Counsel!',
+      },
       // 3-beat follow-up lead-in rule
       {
         id: 'c4-ce5-ok-3',
@@ -4275,7 +4406,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'judge',
         mood: 'thinking',
         style: 'speech',
-        text: 'Present the hardware inspection proving what disabled PRV-909.',
+        text: 'Show this Board physical proof of what disabled Relief Valve Spring PRV-909.',
       },
       {
         id: 'c4-ce5-ok-4',
@@ -4563,6 +4694,22 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         style: 'speech',
         text: 'I did not want to drag a good kid’s name into a sabotage charge!',
       },
+      {
+        id: 'c4-ce6-ok-2-d',
+        speakerId: 'sterling',
+        mood: 'confident',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'Enough protecting "a good kid," Mr. Gallagher!',
+      },
+      {
+        id: 'c4-ce6-ok-2-e',
+        speakerId: 'sterling',
+        mood: 'confident',
+        style: 'speech',
+        text: 'If Badge LA-409 drew the wrench that crippled CSTR-9, put his name on the subpoena list right now, Mr. Chen!',
+      },
       // 3-beat follow-up lead-in rule for CHARACTER PROFILE SUMMON!
       {
         id: 'c4-ce6-ok-3',
@@ -4577,7 +4724,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'judge',
         mood: 'confident',
         style: 'speech',
-        text: 'Mr. Chen, formally identify the holder of Badge LA-409 from your personnel records so this Board may issue an emergency subpoena for Session 3!',
+        text: 'Mr. Chen, formally identify the holder of Badge LA-409 so this Board may issue an emergency subpoena for Session 3!',
       },
       {
         id: 'c4-ce6-ok-4',
@@ -4718,21 +4865,21 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             shout: 'HOLD_IT',
             sfx: 'shout_holdit',
-            text: 'Did you receive a phone call inside the Locker Corridor around 11:05 PM, Leo?',
+            text: 'Did something happen inside the Locker Corridor around 11:05 PM, Leo?',
           },
           {
             id: 'c4-ce7-p1-2',
             speakerId: 'alvarez',
             mood: 'shocked',
             style: 'speech',
-            text: 'N-no! Nobody called me!',
+            text: 'N-no! Nothing happened down there!',
           },
           {
             id: 'c4-ce7-p1-2-b',
             speakerId: 'alvarez',
             mood: 'shocked',
             style: 'speech',
-            text: 'Please—leave my family and my phone out of this!',
+            text: 'Please—leave my locker and my family out of this!',
           },
         ],
       },
@@ -4929,7 +5076,6 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     hearingNumber: 3,
     witnessId: 'alvarez',
     witnessRole: 'Senior Polymerization Technician',
-    penaltyStance: 'solemn',
     title: 'Leo’s "Solo Mistake" Story',
     transitionTag: 'Continued: Leo Alvarez',
     introDialogue: [
@@ -4997,6 +5143,20 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             mood: 'sweating',
             style: 'speech',
             text: 'I am not covering for anyone! It was just a hot mechanical seal from my mistake—zero chemical initiator!',
+          },
+          {
+            id: 'c4-ce8-p2-3',
+            speakerId: 'sterling',
+            mood: 'confident',
+            style: 'speech',
+            text: 'If you are rejecting a veteran technician’s own admission of error, Mr. Chen, prove the monomer itself was compromised!',
+          },
+          {
+            id: 'c4-ce8-p2-4',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Gladly, Counsel—because the chemistry inside Batch #P9-2209 refuses to match a solo valve mistake.',
           },
         ],
       },
@@ -5131,14 +5291,14 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         sfx: 'gavel',
-        text: 'For the official technical record, Mr. Chen—present the analytical readout identifying the unauthorized chemical agent detected in Batch #P9-2209.',
+        text: 'For the official technical record, Mr. Chen—identify the unauthorized chemical agent detected inside Batch #P9-2209.',
       },
       {
         id: 'c4-ce8-ok-4',
         speakerId: 'maya',
         mood: 'confident',
         style: 'speech',
-        text: 'One prohibited spike jumps straight off the raw chromatogram compared to Dr. Lindqvist’s clean sheet, Alex!',
+        text: 'One prohibited spike jumps right out compared to Dr. Lindqvist’s clean sheet, Alex!',
       },
       {
         id: 'c4-ce8-ok-5',
@@ -5377,7 +5537,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
       },
     ],
     targetStatementId: 'c4_ce9_s2',
-    acceptedEvidenceIds: ['c4_ev_lockout_tag', 'c4_ev_quench_gasket'],
+    acceptedEvidenceIds: ['c4_ev_lockout_tag'],
     wrongStatementFeedback: [
       {
         id: 'c4-ce9-ws-1',
@@ -5397,8 +5557,8 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     ],
     mayaHints: [
       'Leo glossed over how he signed off and left the reactor deck. Press him on his state of mind when he signed that paperwork!',
-      'Press his second statement to force his "calm and steady" claim into the testimony, then challenge it with what we found in the Locker Corridor or Quench Bay.',
-      'Press Statement 2 to add his steady-hands claim, then present Torn Safety Lockout Tag #LOTO-912 or Emergency Quench Gasket QV-912 on Statement 4.',
+      'Press his second statement to force his "calm and steady" claim into the testimony, then challenge it with what we found in the Locker Corridor.',
+      'Press Statement 2 to add his steady-hands claim, then present Torn Safety Lockout Tag #LOTO-912 on Statement 4.',
     ],
     objectionSuccessDialogue: [
       {
@@ -5617,7 +5777,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     hearingNumber: 3,
     witnessId: 'takahashi',
     witnessRole: 'Seal Diagnostics Engineer · Emergency Witness',
-    penaltyStance: 'solemn',
+    penaltyStance: 'tense',
     title: 'The 11:05 PM Coercion & 11:57 PM Quench',
     transitionTag: 'Emergency Witness: Hana Takahashi',
     introDialogue: [
@@ -5742,7 +5902,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
       },
     ],
     targetStatementId: 'c4_ce10_s3',
-    acceptedEvidenceIds: ['c4_ev_quench_gasket', 'c4_ev_corridor_card'],
+    acceptedEvidenceIds: ['c4_ev_quench_gasket'],
     wrongStatementFeedback: [
       {
         id: 'c4-ce10-ws-1',
@@ -5789,7 +5949,16 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'sterling',
         mood: 'sweating',
         style: 'speech',
-        text: 'Prove to this Board it was slammed open at 11:57 PM!',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'Loyalty does not overturn a sworn confession, Mr. Chen—prove on the metal itself that QV-912 was slammed open at 11:57 PM!',
+      },
+      {
+        id: 'c4-ce10-ok-2-c',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'You asked for hard metal proof, Counsel—then watch what Leo’s hands left across this gasket face!',
       },
       // 3-beat follow-up lead-in rule
       {
@@ -5798,7 +5967,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Show us your diagnostic scan on Quench Gasket QV-912, Mr. Chen—prove which direction that emergency valve was thrown.',
+        text: 'Show this Board physical proof on Quench Gasket QV-912 proving which direction that emergency valve was thrown.',
       },
       {
         id: 'c4-ce10-ok-4',
@@ -5812,7 +5981,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'alex',
         mood: 'confident',
         style: 'speech',
-        text: 'Watch the hardware readout on QV-912, Chair Morales—this proves Leo saved every life in Polymerization Wing Nine!',
+        text: 'Look closely at Quench Gasket QV-912, Chair Morales—this proves Leo saved every life in Polymerization Wing Nine!',
       },
     ],
     followUpSteps: [
@@ -5873,7 +6042,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     hearingNumber: 3,
     witnessId: 'alvarez',
     witnessRole: 'Senior Polymerization Technician · Recalled',
-    penaltyStance: 'solemn',
+    penaltyStance: 'tense',
     title: 'Clearing Leo Alvarez’s Name',
     transitionTag: 'Recalled Witness: Leo Alvarez',
     introDialogue: [
@@ -6024,14 +6193,7 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         sfx: 'shout_objection',
         flash: true,
         shake: 'heavy',
-        text: 'Written proof DID survive, Leo!',
-      },
-      {
-        id: 'c4-ce11-ok-1-b',
-        speakerId: 'alex',
-        mood: 'confident',
-        style: 'speech',
-        text: 'Look at this Unsigned Threat Slip recovered from the Locker Corridor bin—its jagged tear edge matches Lockout Tag #LOTO-912 fiber for fiber!',
+        text: 'Written proof DID survive, Leo—this Unsigned Threat Slip from the Locker Corridor bin matches Lockout Tag #LOTO-912 fiber for fiber!',
       },
       {
         id: 'c4-ce11-ok-2',
@@ -6130,6 +6292,13 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             text: 'Then Leo Alvarez was NOT the mastermind—someone else orchestrated the entire CSTR-9 excursion from the shadows!',
           },
+          {
+            id: 'c4-ce11-fu1-2-c',
+            speakerId: 'sterling',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'I will not prosecute a framed technician, Chair Morales. I step aside—put the final record before this Board, Mr. Chen.',
+          },
           // 3-beat follow-up lead-in rule (Step 2: Final Showdown — Enter Exonerating Proof)
           {
             id: 'c4-ce11-fu1-3',
@@ -6168,9 +6337,9 @@ export const CASE_04_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         penaltyStance: 'ally',
         promptTitle: 'Seal Leo Alvarez’s Exoneration',
         promptInstruction:
-          'Present the final piece of evidence from your Case File sealing Leo Alvarez’s coercion and his last-second choice to save Wing Nine.',
+          'Present Hana’s Corridor Call Log & Voicemail Transcript from your Case File to seal Leo Alvarez’s coercion and his last-second choice to save Wing Nine.',
         buttonLabel: 'Open Case File',
-        acceptedIds: ['c4_ev_corridor_card', 'c4_ev_coercion_note'],
+        acceptedIds: ['c4_ev_corridor_card'],
         wrongFeedback:
           'Overruled! That exhibit does not close the record on Mr. Alvarez’s coercion and last-second rescue. Penalty to the investigative team.',
         successDialogue: [
@@ -6426,14 +6595,7 @@ export const CASE_04_VERDICT_RULING: DialogueLine[] = [
     style: 'speech',
     sfx: 'gavel',
     shake: 'heavy',
-    text: 'This Chemical Safety Board has heard every witness, weighed every metallurgical scan, and audited every raw chromatogram.',
-  },
-  {
-    id: 'c4-ver-1-b',
-    speakerId: 'judge',
-    mood: 'confident',
-    style: 'speech',
-    text: 'The record is unmistakable.',
+    text: 'This Board has heard every witness, weighed every metallurgical scan, and audited every raw chromatogram—the record is unmistakable.',
   },
   {
     id: 'c4-ver-2',
@@ -6480,14 +6642,14 @@ export const CASE_04_EPILOGUE: DialogueLine[] = [
     speakerId: 'alvarez',
     mood: 'confident',
     style: 'speech',
-    text: 'Hearing that gavel come down "Not Guilty"—I still cannot catch my breath. Thank you, Alex.',
+    text: 'Hearing that gavel come down "Not Guilty"—I still cannot catch my breath. Thank you, Alex, Maya, and Hana.',
   },
   {
-    id: 'c4-epi-3-c',
+    id: 'c4-epi-3-d',
     speakerId: 'alvarez',
-    mood: 'confident',
+    mood: 'thinking',
     style: 'speech',
-    text: 'Thank you, Maya. And Hana... you never let me go.',
+    text: 'When I stood up there begging Chair Morales to lock me away, you refused to accept the easy answer—I will never forget that, Alex.',
   },
   {
     id: 'c4-epi-4',
@@ -6539,6 +6701,13 @@ export const CASE_04_EPILOGUE: DialogueLine[] = [
     mood: 'shocked',
     style: 'speech',
     text: 'Arthur Sterling?! Wait—you mean you are not going to spin a "Not Guilty" verdict into a technicality?',
+  },
+  {
+    id: 'c4-epi-8-b',
+    speakerId: 'takahashi',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Honestly, Counsel, by the end of Session 3 it almost sounded like you were pushing Alex to clear Leo yourself.',
   },
   {
     id: 'c4-epi-9',
@@ -6781,9 +6950,9 @@ export function getCase04DynamicNextStepHint(
     if (!progress.discoveredEvidenceIds.includes('c4_ev_flush_valve'))
       return 'Move to the Seal Shop and inspect Removed Flush Valve FV-904.';
     if (!r.allCluesFound)
-      return 'Open the Case File and inspect both FV-904 and the Flush Strip-Chart closely.';
+      return 'Open the Case File and inspect the Flush Strip-Chart closely.';
     if (!r.assaysChecked)
-      return 'Open the Lab Workbench and scan Flush Valve FV-904 under its diagnostic lenses.';
+      return 'Open the Lab Workbench and scan Flush Valve FV-904 in 3D under its diagnostic lenses.';
     return 'All morning leads checked—head into the first hearing!';
   }
 
@@ -6801,7 +6970,7 @@ export function getCase04DynamicNextStepHint(
     if (!r.allCluesFound)
       return 'Inspect your new exhibits closely from the Case File.';
     if (!r.assaysChecked)
-      return 'Scan Relief Spring PRV-909 in the Physical Hardware Bench.';
+      return 'Scan Relief Spring PRV-909 in 3D on the Physical Hardware Bench.';
     if (!r.gcmsChecked)
       return 'Run the Report vs. Raw Overlay in the Chemical Discrepancy Audit Bench and flag the anomaly.';
     return 'All lab and security checks complete—reconvene the hearing!';
@@ -6818,9 +6987,9 @@ export function getCase04DynamicNextStepHint(
   if (!(progress.matchedEvidencePairIds ?? []).includes('c4_match_loto_coercion'))
     return 'Use Match Torn Evidence to align Lockout Tag #LOTO-912 with the Unsigned Threat Slip.';
   if (!r.allCluesFound)
-    return 'Inspect the Quench Gasket, Lockout Tag, and Unsigned Threat Slip closely from the Case File.';
+    return 'Inspect Lockout Tag #LOTO-912 and the Unsigned Threat Slip closely from the Case File.';
   if (!r.assaysChecked)
-    return 'Scan Quench Gasket QV-912 in the Physical Hardware Bench.';
+    return 'Scan Quench Gasket QV-912 in 3D on the Physical Hardware Bench.';
   return 'Everything is ready—enter Hearing 3!';
 }
 

@@ -228,21 +228,21 @@ const SERIOUS_PENALTY_TEMPLATES: Record<
     {
       alexClaimItem: (label, isTakeThat) =>
         isTakeThat
-          ? `Right here, Chair Morales—${label} proves the motive behind that night!`
+          ? `Right here, Chair Morales—${label} settles that challenge on the spot!`
           : `Hold on, Chair Morales—${label} directly contradicts that testimony!`,
       alexClaimPerson: (name) => `The record points straight to ${name}, Chair Morales!`,
       sterlingReply:
-        'Tch...! That proves nothing about motive, Mr. Chen—do not waste this chamber’s time!',
+        'Tch...! That proves nothing of the sort, Mr. Chen—do not waste the Board’s time!',
       sterlingMood: 'sweating',
     },
     {
       alexClaimItem: (label, isTakeThat) =>
         isTakeThat
-          ? `Look at ${label}, Sterling—that answers why this cover-up happened!`
+          ? `Look at ${label}, Sterling—that answers your challenge beyond doubt!`
           : `Compare that statement against ${label}, Chair Morales—it collapses on the spot!`,
       alexClaimPerson: (name) => `Everything on this record points directly to ${name}!`,
       sterlingReply:
-        'Ghk—nice try, Mr. Chen, yet that exhibit does not establish why anyone risked that unit!',
+        'Ghk—nice try, Mr. Chen, yet that exhibit fails to prove a single thing you claim!',
       sterlingMood: 'sweating',
     },
     {
@@ -252,7 +252,7 @@ const SERIOUS_PENALTY_TEMPLATES: Record<
           : `That claim cannot hold up once the Board examines ${label}!`,
       alexClaimPerson: (name) => `Put ${name} on the record—that is the link we need!`,
       sterlingReply:
-        'Stop stalling, Investigator! If you allege willful motive, put real proof on the record!',
+        'Stop stalling, Investigator! If you want to overturn this record, put real proof on the stand!',
       sterlingMood: 'sweating',
     },
   ],
@@ -284,7 +284,7 @@ const SERIOUS_PENALTY_TEMPLATES: Record<
           : `Look at ${label}, Chair Morales—that claim cannot stand as sworn!`,
       alexClaimPerson: (name) => `Chair Morales, ${name} is the missing link in this record!`,
       sterlingReply:
-        'I hear your urgency, Mr. Chen, yet the Board can only act on proof that directly fits.',
+        'Your urgency does not alter the sworn record, Mr. Chen. Bring proof that directly contradicts it.',
       sterlingMood: 'thinking',
     },
   ],

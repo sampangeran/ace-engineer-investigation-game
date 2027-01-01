@@ -50,7 +50,11 @@ interface ForensicHubModalProps {
   onCompleteAssay: (assayId: string, assayName?: string) => void;
   onRunFtirComplete?: () => void;
   onToggleFlagFtirBand?: (band: FtirBand) => void;
+  onReplayInspect3dTutorial?: () => void;
+  onReplayAssaysTutorial?: () => void;
   onReplayFtirTutorial?: () => void;
+  onReplayGcmsTutorial?: () => void;
+  onReplayMsdsTutorial?: () => void;
   workbenchSubMode?: 'physical' | 'chemical';
   onWorkbenchSubModeChange?: (mode: 'physical' | 'chemical') => void;
   onReplayWorkbenchTutorial?: (mode: 'physical' | 'chemical') => void;
@@ -133,7 +137,11 @@ export function ForensicHubModal({
   onCompleteAssay,
   onRunFtirComplete,
   onToggleFlagFtirBand,
+  onReplayInspect3dTutorial,
+  onReplayAssaysTutorial,
   onReplayFtirTutorial,
+  onReplayGcmsTutorial,
+  onReplayMsdsTutorial,
   workbenchSubMode,
   onWorkbenchSubModeChange,
   onReplayWorkbenchTutorial,
@@ -230,66 +238,35 @@ export function ForensicHubModal({
       ? labDialogue[Math.min(Math.max(0, labDialogueIndex), labDialogue.length - 1)]
       : null;
 
-  const gcmsEvId =
-    caseId === 'case-04'
-      ? 'c4_ev_qa_report'
-      : caseId === 'case-03'
-        ? 'c3_ev_lab_dossier'
-        : caseId === 'case-02'
-          ? 'c2_ev_surface_gcms'
-          : 'ev_gcms_report';
-  const pidEvId =
-    caseId === 'case-04'
-      ? 'c4_ev_pid'
-      : caseId === 'case-03'
-        ? 'c3_ev_pid'
-        : caseId === 'case-02'
-          ? 'c2_ev_pid'
-          : 'ev_pid_blueprint';
+  const gcmsEvId = caseDef.gcmsEvidenceId;
+  const pidEvId = caseDef.pidEvidenceId;
+  const hasVialInPhase2Plus = Boolean(
+    caseDef.vialEvidenceId &&
+      investigationPhase >= 2 &&
+      discoveredEvidenceIds.includes(caseDef.vialEvidenceId)
+  );
 
   const hasWorkbenchUnlocked =
     Boolean(workbenchPhysicalPrompt || workbenchChemicalPrompt) ||
     Boolean((caseDef.hardwareSpecimens?.length ?? 0) > 0 || (caseDef.chemicalDiscrepancies?.length ?? 0) > 0);
 
+  const hasGcmsData = caseDef.gcmsPeaks.length > 0;
+  const hasMsdsData = caseDef.msdsRecords.length > 0;
+  const hasAssaysData = caseDef.benchAssays.length > 0;
+  const hasFtirData = caseDef.ftirBands.length > 0;
+
   const hasGcmsUnlocked =
-    courtroomPresentMode || Boolean(gcmsPrompt) || discoveredEvidenceIds.includes(gcmsEvId);
+    Boolean(gcmsPrompt) || (hasGcmsData && discoveredEvidenceIds.includes(gcmsEvId));
   const hasMsdsUnlocked =
-    courtroomPresentMode ||
     Boolean(msdsPrompt) ||
-    discoveredEvidenceIds.includes(gcmsEvId) ||
-    (caseId === 'case-02' &&
-      investigationPhase >= 2 &&
-      discoveredEvidenceIds.includes('c2_ev_sump_vial')) ||
-    (caseId === 'case-03' &&
-      investigationPhase >= 2 &&
-      discoveredEvidenceIds.includes('c3_ev_caustic_vial')) ||
-    (caseId === 'case-04' &&
-      investigationPhase >= 2 &&
-      discoveredEvidenceIds.includes('c4_ev_styrene_vial'));
+    (hasMsdsData && (discoveredEvidenceIds.includes(gcmsEvId) || hasVialInPhase2Plus));
   const hasPidUnlocked =
     courtroomPresentMode || Boolean(pidPrompt) || discoveredEvidenceIds.includes(pidEvId);
 
-  // Bench Chemical Assays & FTIR Spectrometer unlock in Case 02/03/04 Phase 2+
   const hasAssaysUnlocked =
-    (caseId === 'case-02' &&
-      (Boolean(assayPrompt) ||
-        (investigationPhase >= 2 && discoveredEvidenceIds.includes('c2_ev_sump_vial')))) ||
-    (caseId === 'case-03' &&
-      (Boolean(assayPrompt) ||
-        (investigationPhase >= 2 && discoveredEvidenceIds.includes('c3_ev_caustic_vial')))) ||
-    (caseId === 'case-04' &&
-      (Boolean(assayPrompt) ||
-        (investigationPhase >= 2 && discoveredEvidenceIds.includes('c4_ev_styrene_vial'))));
+    Boolean(assayPrompt) || (hasAssaysData && hasVialInPhase2Plus);
   const hasFtirUnlocked =
-    (caseId === 'case-02' &&
-      (Boolean(ftirPrompt) ||
-        (investigationPhase >= 2 && discoveredEvidenceIds.includes('c2_ev_sump_vial')))) ||
-    (caseId === 'case-03' &&
-      (Boolean(ftirPrompt) ||
-        (investigationPhase >= 2 && discoveredEvidenceIds.includes('c3_ev_caustic_vial')))) ||
-    (caseId === 'case-04' &&
-      (Boolean(ftirPrompt) ||
-        (investigationPhase >= 2 && discoveredEvidenceIds.includes('c4_ev_styrene_vial'))));
+    Boolean(ftirPrompt) || (hasFtirData && hasVialInPhase2Plus);
 
   const resolveEffectiveTab = (): ForensicHubTab => {
     if (activeTab === 'workbench' && hasWorkbenchUnlocked) return 'workbench';
@@ -551,6 +528,7 @@ export function ForensicHubModal({
               completedAssayIds={completedAssayIds}
               onDiscoverClue={onDiscoverClue}
               onCompleteAssay={(id) => onCompleteAssay(id)}
+              onReplayTutorial={onReplayInspect3dTutorial}
               canPresentInCourt={courtroomPresentMode && !isFocusedExhibitView}
               onPresentEvidence={onPresentEvidence}
               initialSelectedId={focusedEvidenceId}
@@ -570,6 +548,7 @@ export function ForensicHubModal({
               onFlagHardwareDefect={(defect, specimen) => onFlagHardwareDefect?.(defect, specimen)}
               onRunChemicalOverlay={() => onRunChemicalOverlay?.()}
               onToggleFlagDiscrepancy={(item) => onToggleFlagDiscrepancy?.(item)}
+              initialSpecimenEvidenceId={focusedEvidenceId}
               initialSubMode={
                 workbenchChemicalPrompt
                   ? 'chemical'
@@ -588,10 +567,15 @@ export function ForensicHubModal({
           {effectiveTab === 'assays' && hasAssaysUnlocked && (
             <BenchAssayLab
               assays={caseDef.benchAssays}
+              msdsRecords={caseDef.msdsRecords}
               sampleLabel={caseDef.benchSampleLabel}
               specLabel={caseDef.benchSpecLabel}
               completedAssayIds={completedAssayIds}
               onCompleteAssay={(id, name) => onCompleteAssay(id, name)}
+              onJumpToMsds={
+                !isLockedToFollowUp && !assayPrompt && hasMsdsUnlocked ? handleJumpToMsds : undefined
+              }
+              onReplayTutorial={onReplayAssaysTutorial}
               courtroomPrompt={assayPrompt ?? undefined}
             />
           )}
@@ -599,12 +583,16 @@ export function ForensicHubModal({
           {effectiveTab === 'ftir' && hasFtirUnlocked && (
             <FtirSpectrometerLab
               bands={caseDef.ftirBands}
+              msdsRecords={caseDef.msdsRecords}
               sampleLabel={caseDef.ftirSampleLabel}
               referenceLabel={caseDef.ftirRefLabel}
               ftirRan={ftirRan}
               flaggedBandIds={flaggedFtirBandIds}
               onRunFtirComplete={() => onRunFtirComplete?.()}
               onToggleFlagBand={(band) => onToggleFlagFtirBand?.(band)}
+              onJumpToMsds={
+                !isLockedToFollowUp && !ftirPrompt && hasMsdsUnlocked ? handleJumpToMsds : undefined
+              }
               onReplayTutorial={onReplayFtirTutorial}
               courtroomPrompt={ftirPrompt ?? undefined}
             />
@@ -621,6 +609,7 @@ export function ForensicHubModal({
               onJumpToMsds={
                 !isLockedToFollowUp && !gcmsPrompt && hasMsdsUnlocked ? handleJumpToMsds : undefined
               }
+              onReplayTutorial={onReplayGcmsTutorial}
               courtroomPrompt={gcmsPrompt}
             />
           )}
@@ -633,6 +622,20 @@ export function ForensicHubModal({
               onSelectMsdsId={setSelectedMsdsId}
               crossReferencedMsdsIds={crossReferencedMsdsIds}
               onCrossReferenceMsds={onCrossReferenceMsds}
+              unlockedTools={{
+                gcms: hasGcmsUnlocked,
+                ftir: hasFtirUnlocked,
+                assays: hasAssaysUnlocked,
+              }}
+              chromatogramRan={chromatogramRan}
+              flaggedPeakIds={flaggedPeakIds}
+              ftirRan={ftirRan}
+              flaggedFtirBandIds={flaggedFtirBandIds}
+              completedAssayIds={completedAssayIds}
+              onJumpToLabTab={
+                !isLockedToFollowUp && !msdsPrompt ? (tab) => onChangeTab(tab) : undefined
+              }
+              onReplayTutorial={onReplayMsdsTutorial}
               msdsPrompt={msdsPrompt}
             />
           )}

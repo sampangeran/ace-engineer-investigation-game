@@ -127,17 +127,15 @@ function getUnseenEquipmentForEvidence(
   if (
     evidenceId === 'ev_gcms_report' ||
     evidenceId === 'c2_ev_surface_gcms' ||
-    evidenceId === 'c3_ev_lab_dossier' ||
-    evidenceId === 'c4_ev_qa_report'
+    evidenceId === 'c3_ev_lab_dossier'
   ) {
     candidates.push('gcms');
   }
-  if (
-    (caseId === 'case-02' && phase === 2 && evidenceId === 'c2_ev_sump_vial') ||
-    (caseId === 'case-03' && phase >= 2 && evidenceId === 'c3_ev_caustic_vial') ||
-    (caseId === 'case-04' && phase >= 2 && evidenceId === 'c4_ev_styrene_vial')
-  ) {
-    candidates.push('assays', 'ftir');
+  if (caseId === 'case-02' && phase === 2 && evidenceId === 'c2_ev_sump_vial') {
+    candidates.push('ftir');
+  }
+  if (caseId === 'case-03' && phase >= 2 && evidenceId === 'c3_ev_caustic_vial') {
+    candidates.push('assays');
   }
   return candidates.filter((id) => !alreadyIntroduced.includes(id));
 }
@@ -261,6 +259,7 @@ export default function App() {
     };
     resumeAfter?: EvidenceBannerPayload;
     openFtirTutorialAfter?: boolean;
+    openAssaysTutorialAfter?: boolean;
   } | null>(null);
   const [deferredBannerResume, setDeferredBannerResume] = useState<
     | { kind: 'character'; resumeAfter: 'advance_dialogue' | 'none' }
@@ -1698,6 +1697,9 @@ export default function App() {
           !progress.seenSpotlights?.ftir &&
           caseDef.tutorials?.ftirIntro
         ) {
+          if (caseDef.getReadiness(progress).isReadyForHearing) {
+            setPendingAutoHearingAfterLab(true);
+          }
           if (!introducedEquipmentIds.includes('ftir')) {
             audioEngine.playEvidenceChime();
             setPendingEquipmentBanner({
@@ -1709,6 +1711,29 @@ export default function App() {
           startDialogue(caseDef.tutorials.ftirIntro, {
             kind: 'investigation_inline',
             openLabAfter: { tab: 'ftir' },
+          });
+          return;
+        }
+        if (
+          isCase03 &&
+          finishedCtx.afterAction === 'assays_tutorial' &&
+          !progress.seenSpotlights?.assays &&
+          caseDef.tutorials?.assaysIntro
+        ) {
+          if (caseDef.getReadiness(progress).isReadyForHearing) {
+            setPendingAutoHearingAfterLab(true);
+          }
+          if (!introducedEquipmentIds.includes('assays')) {
+            audioEngine.playEvidenceChime();
+            setPendingEquipmentBanner({
+              queue: ['assays'],
+              openAssaysTutorialAfter: true,
+            });
+            return;
+          }
+          startDialogue(caseDef.tutorials.assaysIntro, {
+            kind: 'investigation_inline',
+            openLabAfter: { tab: 'assays' },
           });
           return;
         }
@@ -2245,9 +2270,27 @@ export default function App() {
         !progress.seenSpotlights?.ftir &&
         caseDef.tutorials?.ftirIntro
       ) {
+        if (caseDef.getReadiness(progress).isReadyForHearing) {
+          setPendingAutoHearingAfterLab(true);
+        }
         startDialogue(caseDef.tutorials.ftirIntro, {
           kind: 'investigation_inline',
           openLabAfter: { tab: 'ftir' },
+        });
+        return;
+      }
+      if (
+        isCase03 &&
+        afterAction === 'assays_tutorial' &&
+        !progress.seenSpotlights?.assays &&
+        caseDef.tutorials?.assaysIntro
+      ) {
+        if (caseDef.getReadiness(progress).isReadyForHearing) {
+          setPendingAutoHearingAfterLab(true);
+        }
+        startDialogue(caseDef.tutorials.assaysIntro, {
+          kind: 'investigation_inline',
+          openLabAfter: { tab: 'assays' },
         });
         return;
       }
@@ -2414,7 +2457,12 @@ export default function App() {
       return;
     }
 
-    const { openDetailsAfter, resumeAfter, openFtirTutorialAfter } = pendingEquipmentBanner;
+    const {
+      openDetailsAfter,
+      resumeAfter,
+      openFtirTutorialAfter,
+      openAssaysTutorialAfter,
+    } = pendingEquipmentBanner;
     setPendingEquipmentBanner(null);
 
     if (openDetailsAfter) {
@@ -2441,10 +2489,19 @@ export default function App() {
       return;
     }
 
+    if (openAssaysTutorialAfter && caseDef.tutorials?.assaysIntro) {
+      startDialogue(caseDef.tutorials.assaysIntro, {
+        kind: 'investigation_inline',
+        openLabAfter: { tab: 'assays' },
+      });
+      return;
+    }
+
     if (resumeAfter) {
       runEvidencePostAction(resumeAfter);
     }
   }, [
+    caseDef.tutorials?.assaysIntro,
     caseDef.tutorials?.ftirIntro,
     openForensicLabWithTransition,
     pendingEquipmentBanner,
@@ -2546,28 +2603,31 @@ export default function App() {
     activeFollowUpStep?.tool === 'workbench_physical' ||
     activeFollowUpStep?.tool === 'workbench_chemical';
   const hasGcmsUnlockedInLab =
-    (screen === 'CROSS_EXAMINATION' && !dialogueQueue) ||
-    activeFollowUpStep?.tool === 'gcms' ||
-    progress.discoveredEvidenceIds.includes(gcmsEvId);
+    caseDef.gcmsPeaks.length > 0 &&
+    ((screen === 'CROSS_EXAMINATION' && !dialogueQueue) ||
+      activeFollowUpStep?.tool === 'gcms' ||
+      Boolean(gcmsEvId && progress.discoveredEvidenceIds.includes(gcmsEvId)));
   const hasVialInPhase2Plus = Boolean(
     caseDef.vialEvidenceId &&
       currentPhase >= 2 &&
       progress.discoveredEvidenceIds.includes(caseDef.vialEvidenceId)
   );
   const hasMsdsUnlockedInLab =
-    (screen === 'CROSS_EXAMINATION' && !dialogueQueue) ||
-    activeFollowUpStep?.tool === 'msds' ||
-    progress.discoveredEvidenceIds.includes(gcmsEvId) ||
-    hasVialInPhase2Plus;
+    caseDef.msdsRecords.length > 0 &&
+    ((screen === 'CROSS_EXAMINATION' && !dialogueQueue) ||
+      activeFollowUpStep?.tool === 'msds' ||
+      Boolean(gcmsEvId && progress.discoveredEvidenceIds.includes(gcmsEvId)) ||
+      hasVialInPhase2Plus);
   const hasPidUnlockedInLab =
-    (screen === 'CROSS_EXAMINATION' && !dialogueQueue) ||
-    activeFollowUpStep?.tool === 'pid' ||
-    progress.discoveredEvidenceIds.includes(pidEvId);
+    caseDef.pidComponents.length > 0 &&
+    ((screen === 'CROSS_EXAMINATION' && !dialogueQueue) ||
+      activeFollowUpStep?.tool === 'pid' ||
+      Boolean(pidEvId && progress.discoveredEvidenceIds.includes(pidEvId)));
   const hasAssaysUnlockedInLab =
-    (isCase02 || isCase03 || isCase04) &&
+    caseDef.benchAssays.length > 0 &&
     (activeFollowUpStep?.tool === 'assays' || hasVialInPhase2Plus);
   const hasFtirUnlockedInLab =
-    (isCase02 || isCase03 || isCase04) &&
+    caseDef.ftirBands.length > 0 &&
     (activeFollowUpStep?.tool === 'ftir' || hasVialInPhase2Plus);
 
   const effectiveForensicTab: ForensicHubTab = (() => {
@@ -2867,21 +2927,21 @@ export default function App() {
               currentPhase === 3
                 ? 'Inspect the Quench Bay and Lockout Locker, check QV-912 on the Physical Hardware Bench, and rotate every Phase 3 evidence item in 3D.'
                 : currentPhase === 2
-                  ? 'Run the Chemical Discrepancy Overlay in the Lab Workbench, inspect PRV-909 on the Physical Hardware Bench, and complete the Styrene Vial assays & FTIR.'
+                  ? 'Run the Chemical Discrepancy Overlay in the Lab Workbench, inspect PRV-909 on the Physical Hardware Bench, and rotate every Phase 2 evidence item in 3D.'
                   : 'Recover the Flush Valve and Shift Strip across the Polymerization Deck and Sample Cage, inspect them in 3D, and flag FV-904 on the Lab Workbench.',
               'Talk with every witness in each unlocked zone—details in their interviews unlock new areas and reveal contradictions for the CSB Safety Hearing.',
             ]
           : isCase03
             ? [
                 caseDef.getDynamicHint(progress),
-                'Inspect every newly unlocked evidence item in 3D, run all Bench Chemical Assays and spectral sweeps in the Forensic Lab, and cross-reference relevant MSDS sheets.',
+                'Inspect every newly unlocked evidence item in 3D, run all Bench Chemical Assays and the GC-MS stack sweep in the Forensic Lab, and cross-reference relevant MSDS sheets.',
                 'Use Talk with every witness in the current zone so no lead or zone unlock is missed before the next hearing session.',
               ]
             : isCase02
               ? [
                   caseDef.getDynamicHint(progress),
                   currentPhase === 2
-                    ? 'Pull all evidence unlocked by the warrant across Reboiler Alley, the Wet-Chem Lab, and the Truck Rack, rotate each 3D model, run all 3 Bench Assays, and flag the anomalous FTIR bands.'
+                    ? 'Pull all evidence unlocked by the warrant across Reboiler Alley, the Wet-Chem Lab, and the Truck Rack, rotate each 3D model, run the FTIR scan to flag the anomalous absorption bands, and cross-reference the MSDS.'
                     : 'Collect the evidence in your current zone to unlock the next Meridian Petrochem area via Move, and rotate every log front and back in the Forensic Lab.',
                   'Use Talk with Samir, Nadia, and Hale—new findings open up locked zones and reveal details missing from the front of corporate paperwork.',
                 ]
@@ -3042,7 +3102,7 @@ export default function App() {
         (isCase02 &&
           pendingEvidenceBanner.afterAction === 'ftir_tutorial' &&
           !progress.seenSpotlights?.ftir) ||
-        (isCase02 &&
+        (isCase03 &&
           pendingEvidenceBanner.afterAction === 'assays_tutorial' &&
           !progress.seenSpotlights?.assays) ||
         (isCase04 &&
@@ -3089,8 +3149,10 @@ export default function App() {
                 setForensicTab('assays');
               } else if (activeHearing.acceptedFtirBandIds?.length && hasFtirUnlockedInLab) {
                 setForensicTab('ftir');
-              } else if (activeHearing.acceptedPeakIds?.length) {
+              } else if (activeHearing.acceptedPeakIds?.length && hasGcmsUnlockedInLab) {
                 setForensicTab('gcms');
+              } else if (activeHearing.acceptedMsdsIds?.length && hasMsdsUnlockedInLab) {
+                setForensicTab('msds');
               }
             }
           });
@@ -3210,6 +3272,9 @@ export default function App() {
         foundClueIds={progress.foundInspectionClueIds}
         completedAssayIds={progress.completedAssayIds}
         flaggedFtirBandIds={progress.flaggedFtirBandIds ?? []}
+        flaggedHardwareIds={progress.flaggedHardwareIds ?? []}
+        flaggedDiscrepancyIds={progress.flaggedDiscrepancyIds ?? []}
+        workbenchOverlayRan={Boolean(progress.workbenchOverlayRan)}
         flaggedPeakIds={progress.flaggedPeakIds}
         crossReferencedMsdsIds={progress.crossReferencedMsdsIds}
         inspectedPidIds={progress.inspectedPidIds}
@@ -3327,7 +3392,11 @@ export default function App() {
         onCompleteAssay={handleCompleteAssay}
         onRunFtirComplete={handleRunFtirComplete}
         onToggleFlagFtirBand={handleToggleFlagFtirBand}
+        onReplayInspect3dTutorial={() => setActiveSpotlight('inspect3d')}
+        onReplayAssaysTutorial={() => setActiveSpotlight('assays')}
         onReplayFtirTutorial={() => setActiveSpotlight('ftir')}
+        onReplayGcmsTutorial={() => setActiveSpotlight('gcms')}
+        onReplayMsdsTutorial={() => setActiveSpotlight('msds')}
         workbenchSubMode={effectiveWorkbenchSubMode}
         onWorkbenchSubModeChange={setWorkbenchSubMode}
         onReplayWorkbenchTutorial={(mode) => {
@@ -3522,7 +3591,40 @@ export default function App() {
                 onPresentMsds: (msdsId) => handleFollowUpSubmit(msdsId),
                 feedbackMessage: followUpFeedback,
               }
-            : null
+            : screen === 'CROSS_EXAMINATION' &&
+                Boolean(activeHearing.acceptedMsdsIds?.length) &&
+                hearingPhase === 'cross_exam' &&
+                !pendingFollowUp &&
+                !dialogueQueue
+              ? {
+                  title: `Present MSDS Safety Sheet — Statement ${statementIdx + 1}`,
+                  instruction:
+                    'Select the Safety Data Sheet whose regulatory hazard or limit contradicts this claim.',
+                  onPresentMsds: (msdsId) => {
+                    if (activeHearing.acceptedMsdsIds?.includes(msdsId)) {
+                      handlePresentEvidenceId(gcmsEvId);
+                    } else {
+                      const reopenModal: PenaltyReopenModal = {
+                        kind: 'forensic_lab',
+                        tab: 'msds',
+                        focusedEvidenceId,
+                        returnToPresent: focusedReturnToPresent,
+                      };
+                      setForensicOpen(false);
+                      setFocusedEvidenceId(null);
+                      setFocusedReturnToPresent(false);
+                      triggerWrongPresentationPenalty({
+                        kind: 'ce_wrong_lab',
+                        shoutType: 'OBJECTION',
+                        source: 'msds',
+                        selectedId: msdsId,
+                        reopenModal,
+                      });
+                    }
+                  },
+                  feedbackMessage: null,
+                }
+              : null
         }
         pidPrompt={
           activeFollowUpStep?.tool === 'pid'

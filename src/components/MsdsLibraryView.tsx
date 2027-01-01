@@ -1,7 +1,13 @@
-import { Check, ShieldAlert } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Lock, ShieldAlert } from 'lucide-react';
 import { getCaseDefinition } from '../data/caseRegistry';
 import type { CaseId, MsdsRecord } from '../types/game';
 import { audioEngine } from '../utils/audio';
+import {
+  getLabTabDisplayName,
+  getLabTabShortName,
+  resolveMsdsLabVerification,
+  type LabSourceTab,
+} from '../utils/msdsLabCrossRef';
 import { LabCourtroomBanner, LabEquipmentHeader } from './lab/LabPrimitives';
 
 interface MsdsLibraryViewProps {
@@ -11,6 +17,18 @@ interface MsdsLibraryViewProps {
   onSelectMsdsId: (msdsId: string) => void;
   crossReferencedMsdsIds: string[];
   onCrossReferenceMsds: (msds: MsdsRecord) => void;
+  unlockedTools?: {
+    gcms: boolean;
+    ftir: boolean;
+    assays: boolean;
+  };
+  chromatogramRan?: boolean;
+  flaggedPeakIds?: string[];
+  ftirRan?: boolean;
+  flaggedFtirBandIds?: string[];
+  completedAssayIds?: string[];
+  onJumpToLabTab?: (tab: LabSourceTab) => void;
+  onReplayTutorial?: () => void;
   msdsPrompt?: {
     title: string;
     instruction: string;
@@ -88,6 +106,14 @@ export function MsdsLibraryView({
   onSelectMsdsId,
   crossReferencedMsdsIds,
   onCrossReferenceMsds,
+  unlockedTools = { gcms: true, ftir: false, assays: false },
+  chromatogramRan = false,
+  flaggedPeakIds = [],
+  ftirRan = false,
+  flaggedFtirBandIds = [],
+  completedAssayIds = [],
+  onJumpToLabTab,
+  onReplayTutorial,
   msdsPrompt,
 }: MsdsLibraryViewProps) {
   const caseDef = getCaseDefinition(caseId);
@@ -98,9 +124,50 @@ export function MsdsLibraryView({
       (m.investigationPhase ?? 1) <= investigationPhase
   );
   const selectedMsds = msdsRecords.find((m) => m.id === selectedMsdsId) ?? msdsRecords[0];
+
+  if (!selectedMsds) {
+    return (
+      <div className="flex flex-col gap-3.5">
+        <LabEquipmentHeader
+          icon={<ShieldAlert className="h-4 w-4" />}
+          accentTone="emerald"
+          title={`MSDS Library · ${caseDef.unitLabel}`}
+          subtitle="NFPA 704 hazard profiles, thermal onset limits, and Section 10 reactivity clauses"
+          onReplayTutorial={onReplayTutorial}
+        />
+        <div className="rounded-xl border border-slate-800 bg-[#070B12] py-12 px-4 text-center">
+          <p className="font-display text-base font-bold text-slate-200">
+            No MSDS safety sheets unlocked for this phase yet.
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Collect chemical laboratory dossiers or process sample vials to access chemical safety data sheets here.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const canCrossReference =
     selectedMsds.isCaseRelevant ?? Boolean(selectedMsds.contradictsHearingId);
   const isSelectedMsdsLinked = crossReferencedMsdsIds.includes(selectedMsds.id);
+
+  const selectedVerification = resolveMsdsLabVerification({
+    caseDef,
+    msdsRecord: selectedMsds,
+    unlockedTools,
+    chromatogramRan,
+    flaggedPeakIds,
+    ftirRan,
+    flaggedFtirBandIds,
+    completedAssayIds,
+  });
+
+  // Lab-first gating applies during investigation; courtroom presentation & already-linked saves are never blocked.
+  const isCrossRefLockedByLab =
+    canCrossReference &&
+    !isSelectedMsdsLinked &&
+    !msdsPrompt &&
+    !selectedVerification.hasVerifiedLabMatch;
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -122,7 +189,8 @@ export function MsdsLibraryView({
         icon={<ShieldAlert className="h-4 w-4" />}
         accentTone="emerald"
         title={`MSDS Library · ${caseDef.unitLabel}`}
-        subtitle="NFPA 704 hazard profiles, thermal onset limits, and Section 10 reactivity clauses"
+        subtitle="NFPA 704 hazard profiles, live lab verification, and Section 10 reactivity clauses"
+        onReplayTutorial={onReplayTutorial}
       />
 
       {/* Dedicated Full-Width MSDS Reference Console */}
@@ -134,7 +202,7 @@ export function MsdsLibraryView({
               Chemical Safety Sheets
             </h3>
             <p className="mt-1 font-mono text-[11px] text-slate-400">
-              Select a compound to inspect hazard limits
+              Select a compound to compare lab findings and hazard limits
             </p>
           </div>
 
@@ -145,6 +213,17 @@ export function MsdsLibraryView({
             {msdsRecords.map((rec) => {
               const active = rec.id === selectedMsds.id;
               const linked = crossReferencedMsdsIds.includes(rec.id);
+              const recRelevant = rec.isCaseRelevant ?? Boolean(rec.contradictsHearingId);
+              const recVerification = resolveMsdsLabVerification({
+                caseDef,
+                msdsRecord: rec,
+                unlockedTools,
+                chromatogramRan,
+                flaggedPeakIds,
+                ftirRan,
+                flaggedFtirBandIds,
+                completedAssayIds,
+              });
               return (
                 <button
                   key={rec.id}
@@ -169,12 +248,20 @@ export function MsdsLibraryView({
                     >
                       {rec.formula}
                     </span>
-                    {linked && (
+                    {linked ? (
                       <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-emerald-300 whitespace-nowrap shrink-0">
                         <Check className="h-3 w-3" />
                         Linked
                       </span>
-                    )}
+                    ) : recRelevant && recVerification.requiredMatches.length > 0 ? (
+                      <span
+                        className={`font-mono text-[10px] font-semibold whitespace-nowrap shrink-0 ${
+                          recVerification.hasVerifiedLabMatch ? 'text-cyan-300' : 'text-amber-300/80'
+                        }`}
+                      >
+                        {recVerification.hasVerifiedLabMatch ? 'Lab Ready' : 'Needs Lab'}
+                      </span>
+                    ) : null}
                   </div>
                   <span className="mt-0.5 line-clamp-1 text-xs text-slate-300">
                     {rec.chemicalName}
@@ -227,6 +314,89 @@ export function MsdsLibraryView({
               </div>
             </div>
 
+            {/* Live Lab Evidence Comparison Panel */}
+            {selectedVerification.matches.length > 0 && (
+              <div className="mt-4 rounded-lg border border-slate-800 bg-[#0B1220] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 pb-2">
+                  <span className="font-mono text-[10.5px] font-bold tracking-wider text-cyan-300">
+                    LAB EVIDENCE COMPARISON
+                  </span>
+                  <span className="font-mono text-[10.5px] text-slate-400 tabular-nums">
+                    {selectedVerification.requiredMatches.length > 0
+                      ? `${selectedVerification.loggedRequiredCount}/${selectedVerification.requiredMatches.length} verified`
+                      : 'Baseline control signal'}
+                  </span>
+                </div>
+
+                <div className="mt-2.5 divide-y divide-slate-800/80">
+                  {selectedVerification.matches.map((match) => {
+                    const shortTab = getLabTabShortName(match.targetTab);
+                    return (
+                      <div
+                        key={match.id}
+                        className="flex flex-col gap-2 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-mono text-[10px] font-semibold tracking-wide text-slate-400 tabular-nums">
+                            {match.instrumentLabel} · {match.locationTag}
+                            {match.isSecondaryProof ? ' · Reaction Evidence' : ''}
+                          </p>
+                          <p className="mt-0.5 text-xs font-semibold text-slate-100">
+                            {match.title}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                          <div className="font-mono text-xs tabular-nums sm:text-right">
+                            {match.isLogged ? (
+                              <>
+                                <div className="flex items-center gap-2 sm:justify-end">
+                                  <span
+                                    className={`font-bold ${
+                                      match.isAnomalous ? 'text-rose-300' : 'text-sky-300'
+                                    }`}
+                                  >
+                                    {match.measuredText}
+                                  </span>
+                                  <span className="text-[10.5px] font-semibold text-emerald-300">
+                                    ✓ Logged
+                                  </span>
+                                </div>
+                                <p className="text-[10.5px] text-slate-400">
+                                  vs. {match.specText}
+                                </p>
+                              </>
+                            ) : (
+                              <span className="text-[11px] text-amber-300/90">
+                                ○ Pending lab verification
+                              </span>
+                            )}
+                          </div>
+
+                          {!msdsPrompt && onJumpToLabTab && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                audioEngine.playClick();
+                                onJumpToLabTab(match.targetTab);
+                              }}
+                              className={`inline-flex min-h-[34px] items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                                match.isLogged
+                                  ? 'border-slate-700 bg-slate-900 text-slate-200 hover:border-cyan-400 hover:text-cyan-200'
+                                  : 'border-amber-400/60 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                              }`}
+                            >
+                              {match.isLogged ? `Inspect ${shortTab} ↗` : `Run ${shortTab} →`}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Incompatibilities */}
             <div className="mt-4">
               <p className="font-mono text-[10.5px] font-semibold tracking-wider text-slate-400">
@@ -261,26 +431,66 @@ export function MsdsLibraryView({
           </div>
 
           {/* Action Footer */}
-          {(canCrossReference || Boolean(msdsPrompt)) && (
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-800 pt-4">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-800 pt-4">
+            {isCrossRefLockedByLab ? (
+              <div className="flex items-center gap-2 font-mono text-[11px] text-amber-300/95">
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+                <span>{selectedVerification.lockReasonText}</span>
+              </div>
+            ) : !canCrossReference && !msdsPrompt ? (
+              <span className="font-mono text-[11px] text-slate-400">
+                Baseline Reference · No violation to link
+              </span>
+            ) : (
+              <span />
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
+              {isCrossRefLockedByLab &&
+                selectedVerification.recommendedJumpTab &&
+                onJumpToLabTab && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playClick();
+                      onJumpToLabTab(selectedVerification.recommendedJumpTab!);
+                    }}
+                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-md border border-cyan-400/70 bg-cyan-950/50 px-3.5 py-2 font-display text-xs sm:text-sm font-bold text-cyan-200 transition-colors hover:bg-cyan-900/60 whitespace-nowrap shrink-0"
+                  >
+                    <span>
+                      Go to {getLabTabDisplayName(selectedVerification.recommendedJumpTab)}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                  </button>
+                )}
+
               {canCrossReference && (
                 <button
                   type="button"
                   data-spotlight-id="msds-link-btn"
+                  disabled={isSelectedMsdsLinked || isCrossRefLockedByLab}
                   onClick={() => {
+                    if (isSelectedMsdsLinked || isCrossRefLockedByLab) return;
                     audioEngine.playEvidenceChime();
                     onCrossReferenceMsds(selectedMsds);
                   }}
-                  className={`inline-flex min-h-[42px] items-center justify-center rounded-md px-4 py-2 font-display text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
+                  className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-md px-4 py-2 font-display text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
                     isSelectedMsdsLinked
-                      ? 'border border-emerald-500/60 bg-emerald-950/40 text-emerald-200'
-                      : msdsPrompt
-                        ? 'border border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400 hover:text-white'
-                        : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                      ? 'border border-emerald-500/55 bg-emerald-950/45 text-emerald-200 cursor-default'
+                      : isCrossRefLockedByLab
+                        ? 'border border-slate-700 bg-slate-900 text-slate-500 cursor-not-allowed'
+                        : msdsPrompt
+                          ? 'border border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400 hover:text-white'
+                          : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
                   }`}
                 >
+                  {isSelectedMsdsLinked ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  ) : isCrossRefLockedByLab ? (
+                    <Lock className="h-3.5 w-3.5 shrink-0" />
+                  ) : null}
                   {isSelectedMsdsLinked
-                    ? 'Cross-Referenced to Case File'
+                    ? 'Linked to Case File'
                     : `Cross-Reference MSDS w/ ${caseDef.unitLabel}`}
                 </button>
               )}
@@ -295,7 +505,7 @@ export function MsdsLibraryView({
                 </button>
               )}
             </div>
-          )}
+          </div>
         </div>
       </div>
     </div>

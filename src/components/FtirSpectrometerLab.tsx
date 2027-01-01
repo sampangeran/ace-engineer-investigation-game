@@ -7,18 +7,21 @@ import {
   Layers,
   Play,
 } from 'lucide-react';
-import type { FtirBand } from '../types/game';
+import type { FtirBand, MsdsRecord } from '../types/game';
 import { audioEngine } from '../utils/audio';
+import { getLinkedMsdsRecord } from '../utils/msdsLabCrossRef';
 import { LabCourtroomBanner, LabEquipmentHeader } from './lab/LabPrimitives';
 
 interface FtirSpectrometerLabProps {
   bands: FtirBand[];
+  msdsRecords?: MsdsRecord[];
   sampleLabel?: string;
   referenceLabel?: string;
   ftirRan: boolean;
   flaggedBandIds: string[];
   onRunFtirComplete: () => void;
   onToggleFlagBand: (band: FtirBand) => void;
+  onJumpToMsds?: (msdsId: string) => void;
   onReplayTutorial?: () => void;
   courtroomPrompt?: {
     title: string;
@@ -73,12 +76,14 @@ function buildTransmittanceCurve(
 
 export const FtirSpectrometerLab: React.FC<FtirSpectrometerLabProps> = ({
   bands,
+  msdsRecords = [],
   sampleLabel = 'Process Sample',
   referenceLabel = 'Clean Reference Spec',
   ftirRan,
   flaggedBandIds,
   onRunFtirComplete,
   onToggleFlagBand,
+  onJumpToMsds,
   onReplayTutorial,
   courtroomPrompt,
 }) => {
@@ -120,6 +125,7 @@ export const FtirSpectrometerLab: React.FC<FtirSpectrometerLabProps> = ({
 
   const activeBand = bands.find((b) => b.id === selectedBandId) ?? bands[0];
   const isRevealed = ftirRan || sweepPct >= 100;
+  const linkedMsdsRecord = getLinkedMsdsRecord(msdsRecords, activeBand?.linkedMsdsId);
 
   const handleRunScan = () => {
     if (isSweeping) return;
@@ -511,26 +517,56 @@ export const FtirSpectrometerLab: React.FC<FtirSpectrometerLabProps> = ({
               )}
             </div>
 
-            {(activeBand.isAnomalous || Boolean(courtroomPrompt)) && (
+            {(activeBand.isAnomalous ||
+              Boolean(courtroomPrompt) ||
+              (!courtroomPrompt && Boolean(onJumpToMsds) && Boolean(linkedMsdsRecord))) && (
               <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-800 pt-3">
-                {activeBand.isAnomalous && (
+                {!courtroomPrompt && onJumpToMsds && linkedMsdsRecord && (
                   <button
                     type="button"
-                    data-spotlight-id="ftir-flag-btn"
-                    disabled={!isRevealed}
-                    onClick={() => onToggleFlagBand(activeBand)}
-                    className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-md border px-4 py-2 font-display text-xs font-bold transition-colors disabled:opacity-45 whitespace-nowrap shrink-0 ${
+                    onClick={() => {
+                      audioEngine.playClick();
+                      onJumpToMsds(linkedMsdsRecord.id);
+                    }}
+                    className={`inline-flex min-h-[42px] items-center justify-center rounded-md border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       flaggedBandIds.includes(activeBand.id)
-                        ? 'border-emerald-500/55 bg-emerald-950/50 text-emerald-200'
-                        : 'border-amber-400/70 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                        ? 'border-emerald-400/70 bg-emerald-950/55 text-emerald-200 hover:bg-emerald-900/70'
+                        : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-emerald-400 hover:text-emerald-200'
                     }`}
                   >
-                    <Flag className="h-3.5 w-3.5" />
-                    {flaggedBandIds.includes(activeBand.id)
-                      ? 'Band Flagged'
-                      : 'Flag Band for Case File'}
+                    View {linkedMsdsRecord.formula} MSDS ↗
                   </button>
                 )}
+
+                {activeBand.isAnomalous && (() => {
+                  const isBandFlagged = flaggedBandIds.includes(activeBand.id);
+                  return (
+                    <button
+                      type="button"
+                      data-spotlight-id="ftir-flag-btn"
+                      disabled={!isRevealed || isBandFlagged}
+                      onClick={() => {
+                        if (!isRevealed || isBandFlagged) return;
+                        audioEngine.playEvidenceChime();
+                        onToggleFlagBand(activeBand);
+                      }}
+                      className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-md border px-4 py-2 font-display text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                        !isRevealed ? 'disabled:opacity-45' : ''
+                      } ${
+                        isBandFlagged
+                          ? 'border-emerald-500/55 bg-emerald-950/45 text-emerald-200 cursor-default'
+                          : 'border-amber-400/70 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                      }`}
+                    >
+                      {isBandFlagged ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <Flag className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                      {isBandFlagged ? 'Band Logged' : 'Flag Band for Case File'}
+                    </button>
+                  );
+                })()}
 
                 {courtroomPrompt && (
                   <button

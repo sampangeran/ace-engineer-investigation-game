@@ -127,7 +127,13 @@ export function useInvestigationHandlers({
 
       const isFtirBenchHotspot = isCase02 && hotspot.id === 'c2_hs_ftir_bench';
       const shouldTriggerFtirTutorial =
-        isFtirBenchHotspot && !shouldTriggerReadyForHearing && !progress.seenSpotlights?.ftir;
+        isCase02 &&
+        (newlyDiscoveredEvidence === 'c2_ev_sump_vial' || isFtirBenchHotspot) &&
+        !progress.seenSpotlights?.ftir;
+      const shouldTriggerAssaysTutorial =
+        isCase03 &&
+        newlyDiscoveredEvidence === 'c3_ev_caustic_vial' &&
+        !progress.seenSpotlights?.assays;
       const shouldTriggerWorkbenchPhysicalTutorial =
         isCase04 &&
         newlyDiscoveredEvidence === 'c4_ev_flush_valve' &&
@@ -154,15 +160,17 @@ export function useInvestigationHandlers({
           ? 'workbench_physical_tutorial'
           : shouldTriggerWorkbenchChemicalTutorial
             ? 'workbench_chemical_tutorial'
-            : shouldTriggerReadyForHearing
-              ? 'ready_for_hearing'
-              : shouldTriggerGcmsTutorial
-                ? 'gcms_tutorial'
-                : shouldTriggerFtirTutorial
-                  ? 'ftir_tutorial'
-                  : shouldTriggerLabTutorial
-                    ? 'forensic_tutorial'
-                    : undefined,
+            : shouldTriggerFtirTutorial
+              ? 'ftir_tutorial'
+              : shouldTriggerAssaysTutorial
+                ? 'assays_tutorial'
+                : shouldTriggerReadyForHearing
+                  ? 'ready_for_hearing'
+                  : shouldTriggerGcmsTutorial
+                    ? 'gcms_tutorial'
+                    : shouldTriggerLabTutorial
+                      ? 'forensic_tutorial'
+                      : undefined,
       });
     },
     [
@@ -477,31 +485,29 @@ export function useInvestigationHandlers({
   const handleToggleFlagFtirBand = useCallback(
     (band: FtirBand) => {
       const currentFlags = progress.flaggedFtirBandIds ?? [];
-      const exists = currentFlags.includes(band.id);
-      const nextFlags = exists
-        ? currentFlags.filter((id) => id !== band.id)
-        : [...currentFlags, band.id];
-      const next: SavedProgress = { ...progress, flaggedFtirBandIds: nextFlags };
+      if (currentFlags.includes(band.id)) return;
+      const next: SavedProgress = {
+        ...progress,
+        flaggedFtirBandIds: [...currentFlags, band.id],
+      };
       persistState(next);
-      if (!exists) {
-        triggerDramaFx({
-          shout: 'EVIDENCE_UPDATED',
-          spotlightTitle: `FTIR Band Flagged: ${band.wavenumberCm1} cm⁻¹`,
-        });
-        triggerInLabEvidenceCommentary(
-          caseDef.buildEvidenceUpdateDialogue(
-            {
-              kind: 'ftir_band_flag',
-              bandId: band.id,
-              wavenumberCm1: band.wavenumberCm1,
-              functionalGroup: band.functionalGroup,
-              isAnomalous: band.isAnomalous,
-            },
-            next
-          ),
+      triggerDramaFx({
+        shout: 'EVIDENCE_UPDATED',
+        spotlightTitle: `FTIR Band Flagged: ${band.wavenumberCm1} cm⁻¹`,
+      });
+      triggerInLabEvidenceCommentary(
+        caseDef.buildEvidenceUpdateDialogue(
+          {
+            kind: 'ftir_band_flag',
+            bandId: band.id,
+            wavenumberCm1: band.wavenumberCm1,
+            functionalGroup: band.functionalGroup,
+            isAnomalous: band.isAnomalous,
+          },
           next
-        );
-      }
+        ),
+        next
+      );
     },
     [caseDef, persistState, progress, triggerDramaFx, triggerInLabEvidenceCommentary]
   );
@@ -550,31 +556,29 @@ export function useInvestigationHandlers({
 
   const handleToggleFlagPeak = useCallback(
     (peak: ChromatogramPeak) => {
-      const exists = progress.flaggedPeakIds.includes(peak.id);
-      const nextFlags = exists
-        ? progress.flaggedPeakIds.filter((id) => id !== peak.id)
-        : [...progress.flaggedPeakIds, peak.id];
-      const next: SavedProgress = { ...progress, flaggedPeakIds: nextFlags };
+      if (progress.flaggedPeakIds.includes(peak.id)) return;
+      const next: SavedProgress = {
+        ...progress,
+        flaggedPeakIds: [...progress.flaggedPeakIds, peak.id],
+      };
       persistState(next);
-      if (!exists) {
-        triggerDramaFx({
-          shout: 'EVIDENCE_UPDATED',
-          spotlightTitle: `Flagged Peak: ${peak.retentionTimeMin.toFixed(2)} min`,
-        });
-        triggerInLabEvidenceCommentary(
-          caseDef.buildEvidenceUpdateDialogue(
-            {
-              kind: 'gcms_peak_flag',
-              peakId: peak.id,
-              compoundName: peak.compoundName,
-              rtMin: peak.retentionTimeMin,
-              isAnomalous: peak.isAnomalous,
-            },
-            next
-          ),
+      triggerDramaFx({
+        shout: 'EVIDENCE_UPDATED',
+        spotlightTitle: `Flagged Peak: ${peak.retentionTimeMin.toFixed(2)} min`,
+      });
+      triggerInLabEvidenceCommentary(
+        caseDef.buildEvidenceUpdateDialogue(
+          {
+            kind: 'gcms_peak_flag',
+            peakId: peak.id,
+            compoundName: peak.compoundName,
+            rtMin: peak.retentionTimeMin,
+            isAnomalous: peak.isAnomalous,
+          },
           next
-        );
-      }
+        ),
+        next
+      );
     },
     [caseDef, persistState, progress, triggerDramaFx, triggerInLabEvidenceCommentary]
   );
@@ -661,29 +665,26 @@ export function useInvestigationHandlers({
   const handleToggleFlagDiscrepancy = useCallback(
     (item: ChemicalDiscrepancyItem) => {
       const current = progress.flaggedDiscrepancyIds ?? [];
-      const exists = current.includes(item.id);
-      const nextIds = exists ? current.filter((id) => id !== item.id) : [...current, item.id];
+      if (current.includes(item.id)) return;
       const next: SavedProgress = {
         ...progress,
-        flaggedDiscrepancyIds: nextIds,
+        flaggedDiscrepancyIds: [...current, item.id],
       };
       persistState(next);
-      if (!exists) {
-        triggerDramaFx({
-          shout: 'EVIDENCE_UPDATED',
-          spotlightTitle: `Discrepancy Flagged: ${item.parameter}`,
-        });
-        triggerInLabEvidenceCommentary(
-          caseDef.buildEvidenceUpdateDialogue(
-            {
-              kind: 'workbench_discrepancy',
-              parameter: item.parameter,
-            },
-            next
-          ),
+      triggerDramaFx({
+        shout: 'EVIDENCE_UPDATED',
+        spotlightTitle: `Discrepancy Flagged: ${item.parameter}`,
+      });
+      triggerInLabEvidenceCommentary(
+        caseDef.buildEvidenceUpdateDialogue(
+          {
+            kind: 'workbench_discrepancy',
+            parameter: item.parameter,
+          },
           next
-        );
-      }
+        ),
+        next
+      );
     },
     [caseDef, persistState, progress, triggerDramaFx, triggerInLabEvidenceCommentary]
   );

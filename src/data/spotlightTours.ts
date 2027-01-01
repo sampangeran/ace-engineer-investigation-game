@@ -139,7 +139,7 @@ export const SPOTLIGHT_TOURS: Record<SpotlightTourId, SpotlightTourConfig> = {
         mayaMood: 'confident',
         topicLabel: 'Cross-Reference to Case File',
         speechText:
-          'Found the rule they broke? Click Cross-Reference MSDS to bind that sheet straight to our Case File!',
+          'Log the matching lab finding first, then click Cross-Reference MSDS to bind that safety sheet to our Case File!',
         highlightTerms: ['Cross-Reference MSDS'],
         accent: 'cyan',
         preferredPlacement: 'top',
@@ -263,10 +263,10 @@ export const SPOTLIGHT_TOURS: Record<SpotlightTourId, SpotlightTourConfig> = {
         id: 'wb-phys-schematic',
         targetId: 'wb-schematic-stage',
         mayaMood: 'shocked',
-        topicLabel: 'Inspect Cutaway & Markers',
+        topicLabel: 'Rotate 3D Model & Tap Markers',
         speechText:
-          'Each lens reveals hidden gouges or tolerances. Click any glowing marker tag to log that physical defect!',
-        highlightTerms: ['glowing marker tag', 'physical defect'],
+          'Drag to orbit the 3D hardware under each lens, then click any glowing marker pin to log that physical defect!',
+        highlightTerms: ['3D hardware', 'glowing marker pin'],
         accent: 'amber',
         preferredPlacement: 'right',
       },

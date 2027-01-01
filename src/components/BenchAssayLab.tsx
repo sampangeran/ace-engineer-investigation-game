@@ -5,16 +5,20 @@ import {
   FlaskConical,
   Play,
 } from 'lucide-react';
-import type { ChemicalAssay } from '../types/game';
+import type { ChemicalAssay, MsdsRecord } from '../types/game';
 import { audioEngine } from '../utils/audio';
+import { getLinkedMsdsRecord } from '../utils/msdsLabCrossRef';
 import { LabCourtroomBanner, LabEquipmentHeader } from './lab/LabPrimitives';
 
 interface BenchAssayLabProps {
   assays: ChemicalAssay[];
+  msdsRecords?: MsdsRecord[];
   sampleLabel?: string;
   specLabel?: string;
   completedAssayIds: string[];
   onCompleteAssay: (assayId: string, assayName: string) => void;
+  onJumpToMsds?: (msdsId: string) => void;
+  onReplayTutorial?: () => void;
   courtroomPrompt?: {
     title: string;
     instruction: string;
@@ -24,10 +28,13 @@ interface BenchAssayLabProps {
 
 export const BenchAssayLab: React.FC<BenchAssayLabProps> = ({
   assays,
+  msdsRecords = [],
   sampleLabel = 'Process Sample Vial',
   specLabel = 'Clean Spec Control',
   completedAssayIds,
   onCompleteAssay,
+  onJumpToMsds,
+  onReplayTutorial,
   courtroomPrompt,
 }) => {
   const [runningId, setRunningId] = useState<string | null>(null);
@@ -69,6 +76,7 @@ export const BenchAssayLab: React.FC<BenchAssayLabProps> = ({
 
   const isSelectedDone = completedAssayIds.includes(activeAssay.id);
   const isSelectedRunning = runningId === activeAssay.id;
+  const linkedMsdsRecord = getLinkedMsdsRecord(msdsRecords, activeAssay.linkedMsdsId);
 
   return (
     <div className="flex flex-col gap-3.5 text-slate-100">
@@ -93,6 +101,7 @@ export const BenchAssayLab: React.FC<BenchAssayLabProps> = ({
         accentTone="amber"
         title={`Bench Chemical Assays · ${sampleLabel}`}
         subtitle={`Titration, spot reagent, and fluorescence bench suite · Control: ${specLabel}`}
+        onReplayTutorial={onReplayTutorial}
       />
 
       {/* Main Content Grid */}
@@ -316,19 +325,47 @@ export const BenchAssayLab: React.FC<BenchAssayLabProps> = ({
                   : 'Run This Assay First'}
               </button>
             ) : !isSelectedDone ? (
-              <button
-                type="button"
-                disabled={Boolean(runningId)}
-                onClick={() => handleRunAssay(activeAssay)}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-md bg-amber-500 px-4 py-2 font-display text-xs sm:text-sm font-bold text-slate-950 transition-colors hover:bg-amber-400 disabled:opacity-50 whitespace-nowrap"
-              >
-                <Play className="h-3.5 w-3.5 fill-current" />
-                Run Selected Assay
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={Boolean(runningId)}
+                  onClick={() => handleRunAssay(activeAssay)}
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md bg-amber-500 px-4 py-2 font-display text-xs sm:text-sm font-bold text-slate-950 transition-colors hover:bg-amber-400 disabled:opacity-50 whitespace-nowrap"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  Run Selected Assay
+                </button>
+                {onJumpToMsds && linkedMsdsRecord && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playClick();
+                      onJumpToMsds(linkedMsdsRecord.id);
+                    }}
+                    className="inline-flex min-h-[42px] items-center justify-center rounded-md border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-400 hover:text-emerald-200 whitespace-nowrap shrink-0"
+                  >
+                    View {linkedMsdsRecord.formula} MSDS ↗
+                  </button>
+                )}
+              </div>
             ) : (
-              <p className="text-center font-mono text-[11px] text-emerald-300">
-                Assay verified and logged into Case File.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[11px] text-emerald-300">
+                  Assay verified and logged into Case File.
+                </p>
+                {onJumpToMsds && linkedMsdsRecord && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playClick();
+                      onJumpToMsds(linkedMsdsRecord.id);
+                    }}
+                    className="inline-flex min-h-[40px] items-center justify-center rounded-md border border-emerald-400/70 bg-emerald-950/55 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-900/70 whitespace-nowrap shrink-0"
+                  >
+                    View {linkedMsdsRecord.formula} MSDS ↗
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>

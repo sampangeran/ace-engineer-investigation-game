@@ -319,6 +319,8 @@ export interface ChemicalAssay {
   controlColor: string;
   visualDescription: string;
   contradictionSummary: string;
+  linkedMsdsId?: string;
+  secondaryMsdsIds?: string[];
 }
 
 export interface FtirBand {
@@ -332,6 +334,8 @@ export interface FtirBand {
   functionalGroup: string;
   assignment: string;
   isAnomalous: boolean;
+  linkedMsdsId?: string;
+  secondaryMsdsIds?: string[];
   forensicNote: string;
 }
 
@@ -357,7 +361,8 @@ export interface HardwareSpecimen {
   title: string;
   subtitle: string;
   investigationPhase: 1 | 2 | 3;
-  schematicKind: 'flush_valve_fv904' | 'relief_spring_prv909' | 'quench_gasket_qv912';
+  modelId: InspectionModelType;
+  schematicKind?: 'flush_valve_fv904' | 'relief_spring_prv909' | 'quench_gasket_qv912';
   telemetrySpecs: {
     label: string;
     oem: string;
@@ -404,6 +409,7 @@ export interface ChromatogramPeak {
   isAnomalous: boolean;
   anomalyDirection?: 'spike' | 'depleted';
   linkedMsdsId?: string;
+  secondaryMsdsIds?: string[];
   forensicNote: string;
   mzFragments: MassFragment[];
 }

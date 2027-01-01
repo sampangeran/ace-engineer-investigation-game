@@ -122,10 +122,47 @@ export interface CaseTutorialScripts {
   gcmsIntro?: DialogueLine[];
   courtroom?: DialogueLine[];
   ftirIntro?: DialogueLine[];
+  assaysIntro?: DialogueLine[];
   workbenchPhysicalIntro?: DialogueLine[];
   workbenchChemicalIntro?: DialogueLine[];
 }
 
+/**
+ * CaseDefinition — Master contract for every playable episode (Cases 01–04 and Case 05+).
+ *
+ * FORENSIC LAB CONSTITUTION (enforced automatically by `scripts/audit-hygiene.mjs` Rule 16;
+ * see also `src/utils/msdsLabCrossRef.ts`):
+ * 1. Single Authoritative Method per Claim: Wire only the lab arrays genuinely used to prove
+ *    contradictions (`gcmsPeaks`, `ftirBands`, `benchAssays`, `msdsRecords`, `hardwareSpecimens`,
+ *    `chemicalDiscrepancies`). Leave unused instrument arrays empty (`[]`) so redundant tabs hide.
+ * 2. Two-Way MSDS Cross-Referencing & Lab-First Verification: Every case-relevant MSDS record
+ *    (`isCaseRelevant !== false`) in any case with active `msdsRecords` MUST be backed by at least
+ *    one active anomalous GC-MS peak, anomalous FTIR band, or Bench Assay via `linkedMsdsId` or
+ *    `secondaryMsdsIds` (preventing lab-first gating deadlocks).
+ * 3. Unified 3D Hardware Bench: Any `EvidenceItem` inspected as a `HardwareSpecimen` MUST declare
+ *    `modelId` on the specimen and MUST NOT duplicate `inspectionModel` or `inspectionClues` on the
+ *    evidence item (reserving the separate 3D Inspection tab for documents, logs, tags, and vials).
+ * 4. In-Story Scientific Rationale: Every newly introduced lab instrument must include a debut
+ *    briefing in `tutorials` explaining scientifically why previous tools are insufficient.
+ */
+/**
+ * CaseDefinition — Master contract for every playable episode (Cases 01–04 and Case 05+).
+ *
+ * FORENSIC LAB CONSTITUTION (enforced automatically by `scripts/audit-hygiene.mjs` Rule 16;
+ * see also `src/utils/msdsLabCrossRef.ts`):
+ * 1. Single Authoritative Method per Claim: Wire only the lab arrays genuinely used to prove
+ *    contradictions (`gcmsPeaks`, `ftirBands`, `benchAssays`, `msdsRecords`, `hardwareSpecimens`,
+ *    `chemicalDiscrepancies`). Leave unused instrument arrays empty (`[]`) so redundant tabs hide.
+ * 2. Two-Way MSDS Cross-Referencing & Lab-First Verification: Every case-relevant MSDS record
+ *    (`isCaseRelevant !== false`) in any case with active `msdsRecords` MUST be backed by at least
+ *    one active anomalous GC-MS peak, anomalous FTIR band, or Bench Assay via `linkedMsdsId` or
+ *    `secondaryMsdsIds` (preventing lab-first gating deadlocks).
+ * 3. Unified 3D Hardware Bench: Any `EvidenceItem` inspected as a `HardwareSpecimen` MUST declare
+ *    `modelId` on the specimen and MUST NOT duplicate `inspectionModel` or `inspectionClues` on the
+ *    evidence item (reserving the separate 3D Inspection tab for documents, logs, tags, and vials).
+ * 4. In-Story Scientific Rationale: Every newly introduced lab instrument must include a debut
+ *    briefing in `tutorials` explaining scientifically why previous tools are insufficient.
+ */
 export interface CaseDefinition {
   id: CaseId;
   nextCaseId?: CaseId;
@@ -425,7 +462,7 @@ async function loadCase02Definition(): Promise<CaseDefinition> {
     gcmsPeaks: data.CASE_02_GCMS_PEAKS,
     msdsRecords: data.CASE_02_MSDS_RECORDS,
     pidComponents: data.CASE_02_PID_COMPONENTS,
-    benchAssays: data.CASE_02_BENCH_ASSAYS,
+    benchAssays: [],
     ftirBands: data.CASE_02_FTIR_BANDS,
     prologueDialogue: data.CASE_02_PROLOGUE,
     readyForHearing1Dialogue: data.CASE_02_READY_H1_DIALOGUE,
@@ -521,6 +558,9 @@ async function loadCase03Definition(): Promise<CaseDefinition> {
     phase3InitialZone: 'c3_director_annex',
     hasTwoHearings: true,
     hasThreeHearings: true,
+    tutorials: {
+      assaysIntro: data.MAYA_ASSAYS_INTRO_DIALOGUE,
+    },
     profileOrder: [
       'alex',
       'maya',
@@ -538,7 +578,7 @@ async function loadCase03Definition(): Promise<CaseDefinition> {
     msdsRecords: data.CASE_03_MSDS_RECORDS,
     pidComponents: data.CASE_03_PID_COMPONENTS,
     benchAssays: data.CASE_03_BENCH_ASSAYS,
-    ftirBands: data.CASE_03_FTIR_BANDS,
+    ftirBands: [],
     prologueDialogue: data.CASE_03_PROLOGUE,
     readyForHearing1Dialogue: data.CASE_03_READY_H1_DIALOGUE,
     readyForHearing2Dialogue: data.CASE_03_READY_H2_DIALOGUE,
@@ -654,11 +694,11 @@ async function loadCase04Definition(): Promise<CaseDefinition> {
     ],
     evidenceItems: data.CASE_04_EVIDENCE_ITEMS,
     zones: data.CASE_04_ZONES,
-    gcmsPeaks: data.CASE_04_GCMS_PEAKS,
-    msdsRecords: data.CASE_04_MSDS_RECORDS,
+    gcmsPeaks: [],
+    msdsRecords: [],
     pidComponents: data.CASE_04_PID_COMPONENTS,
-    benchAssays: data.CASE_04_BENCH_ASSAYS,
-    ftirBands: data.CASE_04_FTIR_BANDS,
+    benchAssays: [],
+    ftirBands: [],
     hardwareSpecimens: data.CASE_04_HARDWARE_SPECIMENS,
     chemicalDiscrepancies: data.CASE_04_CHEMICAL_DISCREPANCIES,
     physicalEvidenceMatches: data.CASE_04_PHYSICAL_EVIDENCE_MATCHES,

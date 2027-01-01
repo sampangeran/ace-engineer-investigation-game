@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import type { InspectionClueHotspot, InspectionModelType } from '../../types/game';
+import type { HardwareLensMode, InspectionClueHotspot, InspectionModelType } from '../../types/game';
 import { buildExhibitModel, type BuiltExhibit3D } from './buildExhibitModels';
 
 export type CameraCommand =
@@ -21,6 +21,10 @@ interface ThreeExhibitStageProps {
   cameraCommand: CameraCommand | null;
   onSelectClue: (clue: InspectionClueHotspot) => void;
   onFacingBackChange?: (facingBack: boolean) => void;
+  /** Optional diagnostic lens mode when mounted inside the Physical Hardware Bench */
+  lensMode?: HardwareLensMode;
+  /** Optional concise spec readout rendered in the Caliper & Spec HUD overlay */
+  caliperHudText?: string;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -51,6 +55,8 @@ export function ThreeExhibitStage({
   cameraCommand,
   onSelectClue,
   onFacingBackChange,
+  lensMode,
+  caliperHudText,
 }: ThreeExhibitStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
@@ -63,18 +69,25 @@ export function ThreeExhibitStage({
   // Refs to keep latest callbacks & state accessible inside Three.js event handlers without recreating WebGLRenderer
   const cluesRef = useRef(clues);
   cluesRef.current = clues;
+  const lensModeRef = useRef<HardwareLensMode | undefined>(lensMode);
+  lensModeRef.current = lensMode;
   const onSelectClueRef = useRef(onSelectClue);
   onSelectClueRef.current = onSelectClue;
   const onFacingBackRef = useRef(onFacingBackChange);
   onFacingBackRef.current = onFacingBackChange;
 
   const commandHandlerRef = useRef<((cmd: CameraCommand) => void) | null>(null);
+  const lensRefreshRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (cameraCommand && commandHandlerRef.current) {
       commandHandlerRef.current(cameraCommand);
     }
   }, [cameraCommand]);
+
+  useEffect(() => {
+    lensRefreshRef.current?.();
+  }, [lensMode, clues]);
 
   useEffect(() => {
     const stageEl = stageRef.current;
@@ -383,6 +396,78 @@ export function ThreeExhibitStage({
     } | null = null;
     let activeHoverClue: string | null = null;
 
+    const applyLensVisuals = () => {
+      const mode = lensModeRef.current;
+      const activeIds = new Set(cluesRef.current.map((c) => c.id));
+
+      if (mode === 'metallurgy') {
+        scene.background = new THREE.Color(0x090b14);
+        hemiLight.color.setHex(0xcbd5e1);
+        hemiLight.groundColor.setHex(0x111827);
+        hemiLight.intensity = 0.72;
+        keyLight.color.setHex(0xdbeafe);
+        keyLight.intensity = 1.35;
+        fillLight.color.setHex(0x94a3b8);
+        fillLight.intensity = 0.85;
+        rimLight.color.setHex(0xf43f5e);
+        rimLight.intensity = 1.4;
+      } else if (mode === 'caliper') {
+        scene.background = new THREE.Color(0x061121);
+        hemiLight.color.setHex(0xe0f2fe);
+        hemiLight.groundColor.setHex(0x0c192c);
+        hemiLight.intensity = 0.82;
+        keyLight.color.setHex(0xf0f9ff);
+        keyLight.intensity = 1.45;
+        fillLight.color.setHex(0x38bdf8);
+        fillLight.intensity = 1.05;
+        rimLight.color.setHex(0x0284c7);
+        rimLight.intensity = 1.15;
+      } else {
+        scene.background = new THREE.Color(0x060b14);
+        hemiLight.color.setHex(0xf1f5f9);
+        hemiLight.groundColor.setHex(0x0f172a);
+        hemiLight.intensity = 0.85;
+        keyLight.color.setHex(0xfffbeb);
+        keyLight.intensity = 1.55;
+        fillLight.color.setHex(0x7dd3fc);
+        fillLight.intensity = 0.75;
+        rimLight.color.setHex(0xf59e0b);
+        rimLight.intensity = 0.65;
+      }
+
+      exhibit.hitTargets.forEach((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        const mat = obj.material;
+        if (!(mat instanceof THREE.MeshStandardMaterial)) return;
+        if (obj.userData.isOverlayHit) return;
+        const cid = typeof obj.userData.clueId === 'string' ? obj.userData.clueId : null;
+        const isHovered = cid !== null && cid === activeHoverClue;
+        const isActiveLensTarget = cid !== null && activeIds.has(cid);
+
+        if (isHovered) {
+          mat.emissive.setHex(mode === 'caliper' ? 0x0284c7 : mode === 'metallurgy' ? 0xe11d48 : 0x6b3d00);
+          mat.emissiveIntensity = 0.48;
+        } else if (mode === 'metallurgy' && isActiveLensTarget) {
+          mat.emissive.setHex(0x9f1239);
+          mat.emissiveIntensity = 0.36;
+        } else if (mode === 'caliper' && isActiveLensTarget) {
+          mat.emissive.setHex(0x0369a1);
+          mat.emissiveIntensity = 0.32;
+        } else {
+          mat.emissive.setHex(0x000000);
+          mat.emissiveIntensity = 0;
+        }
+      });
+    };
+
+    lensRefreshRef.current = () => {
+      applyLensVisuals();
+      scheduleFrame();
+      window.requestAnimationFrame(() => {
+        updateProjectedMarkers();
+      });
+    };
+
     const applyHoverHighlight = (clueId: string | null) => {
       if (clueId === activeHoverClue) return;
       activeHoverClue = clueId;
@@ -397,11 +482,9 @@ export function ThreeExhibitStage({
         if (obj.userData.isOverlayHit) {
           mat.opacity = isMatch ? 0.16 : 0;
           mat.emissiveIntensity = isMatch ? 0.55 : 0;
-        } else {
-          mat.emissive.setHex(isMatch ? 0x6b3d00 : 0x000000);
-          mat.emissiveIntensity = isMatch ? 0.35 : 0;
         }
       });
+      applyLensVisuals();
       scheduleFrame();
     };
 
@@ -414,8 +497,14 @@ export function ThreeExhibitStage({
       raycaster.setFromCamera(pointerNdc, camera);
       const hits = raycaster.intersectObjects(exhibit.hitTargets, false);
       if (hits.length === 0) return null;
-      const hitClueId = hits[0].object.userData.clueId;
-      return typeof hitClueId === 'string' ? hitClueId : null;
+      // Only trigger hits whose clueId belongs to the currently active clues/lens
+      for (const hit of hits) {
+        const hitClueId = hit.object.userData.clueId;
+        if (typeof hitClueId === 'string' && cluesRef.current.some((c) => c.id === hitClueId)) {
+          return hitClueId;
+        }
+      }
+      return null;
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -517,7 +606,8 @@ export function ThreeExhibitStage({
     });
     resizeObserver.observe(stageEl);
 
-    // Initial render + second rAF pass after anchor marker buttons mount so pins project immediately
+    // Apply initial lens lighting + render + second rAF pass after anchor marker buttons mount so pins project immediately
+    applyLensVisuals();
     scheduleFrame();
     const mountProjectionRaf = window.requestAnimationFrame(() => {
       updateProjectedMarkers();
@@ -525,6 +615,7 @@ export function ThreeExhibitStage({
 
     return () => {
       commandHandlerRef.current = null;
+      lensRefreshRef.current = null;
       window.cancelAnimationFrame(mountProjectionRaf);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (timeoutId !== null) window.clearTimeout(timeoutId);
@@ -572,6 +663,29 @@ export function ThreeExhibitStage({
         </div>
       )}
 
+      {/* Subtle Diagnostic Lens HUD Overlays when mounted inside the Physical Hardware Bench */}
+      {lensMode === 'caliper' && (
+        <div className="pointer-events-none absolute inset-0 z-[5]">
+          <svg className="h-full w-full opacity-25" aria-hidden="true">
+            <defs>
+              <pattern id="caliper-3d-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+                <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#38BDF8" strokeWidth="0.75" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#caliper-3d-grid)" />
+          </svg>
+          <div className="absolute left-2.5 top-2.5 rounded border border-sky-400/45 bg-[#061121]/85 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-sky-300 tabular-nums">
+            CALIPER &amp; SPEC{caliperHudText ? ` · ${caliperHudText}` : ''}
+          </div>
+        </div>
+      )}
+
+      {lensMode === 'metallurgy' && (
+        <div className="pointer-events-none absolute left-2.5 top-2.5 z-[5] rounded border border-rose-400/45 bg-[#090B14]/85 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-rose-300">
+          SHEAR &amp; METALLURGY · STRESS ANALYSIS
+        </div>
+      )}
+
       {/* Subtle 3D-to-2D visibility-culled surface markers (positions updated via refs, zero per-frame React re-renders) */}
       <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
         {anchorEntries.map(({ key: anchorKey, clueId }, idx) => {
@@ -580,6 +694,7 @@ export function ThreeExhibitStage({
           const isFound = foundClueIds.includes(clue.id);
           const isHovered = hoveredClueId === clue.id;
           const isActive = activeClueId === clue.id;
+          const showTagLabel = Boolean(lensMode) || isFound || isHovered || isActive;
 
           return (
             <button
@@ -619,7 +734,7 @@ export function ThreeExhibitStage({
                 {isFound && <span className="h-2 w-2 rounded-full bg-white" />}
               </span>
 
-              {(isFound || isHovered || isActive) && (
+              {showTagLabel && (
                 <span
                   className={`pointer-events-none absolute left-full ml-1 whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[10px] font-bold shadow-md ${
                     isFound
@@ -627,7 +742,7 @@ export function ThreeExhibitStage({
                       : 'border-amber-400/75 bg-[#0A101E] text-amber-200'
                   }`}
                 >
-                  {isFound ? clue.shortBadge : 'Inspect'}
+                  {isFound || lensMode ? clue.shortBadge : 'Inspect'}
                 </span>
               )}
             </button>

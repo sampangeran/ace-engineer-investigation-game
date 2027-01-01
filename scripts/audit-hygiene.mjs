@@ -18,6 +18,8 @@
  *  13. Courtroom penalty stance integrity, zero dead wrongEvidenceFeedback blocks & penalty template pacing/spoiler safety
  *  14. Canonical terminology consistency across UI, registry, tutorials & case data (zero non-dramatic synonym drift)
  *  15. Culprit motivation diversity — ban repetitive QX / executive / division bonus motives in Case 02+ and all future cases
+ *  16. Forensic lab & MSDS cross-reference integrity — valid MSDS links, zero-deadlock lab backing, zero 3D-vs-Workbench hardware overlap, and active instrument tutorials (Cases 01–04 & future Case 05+)
+ *  17. Natural courtroom follow-up prompting — Chair Morales & Maya lead-in lines before follow-up prompts must not name specific lab equipment, tests, blueprints, or UI containers
  */
 
 import fs from 'node:fs';
@@ -1124,6 +1126,26 @@ for (const ep of EPISODE_FILES) {
       );
     }
   }
+
+  // Also guard against accidental duplicate dialogue line IDs inside cross-examinations
+  const ceSlice = extractExportedArray(cleaned, ep.ceExport);
+  if (ceSlice) {
+    for (const ceObj of splitTopLevelObjects(ceSlice)) {
+      const ceIdMatch = /\bid\s*:\s*['"]([^'"]+)['"]/.exec(ceObj);
+      const ceId = ceIdMatch ? ceIdMatch[1] : '(unknown-ce)';
+      const seenLineIds = new Set();
+      for (const idMatch of ceObj.matchAll(/\bid\s*:\s*['"]([^'"]+)['"]\s*,\s*\n\s*speakerId\s*:/g)) {
+        const lineId = idMatch[1];
+        if (seenLineIds.has(lineId)) {
+          penaltyHygieneViolations += 1;
+          errors.push(
+            `[duplicate-ce-dialogue-id] ${ep.label} CE "${ceId}" repeats dialogue line id "${lineId}"`
+          );
+        }
+        seenLineIds.add(lineId);
+      }
+    }
+  }
 }
 
 const wrongPresPath = path.join(SRC_DIR, 'utils', 'wrongPresentationDialogue.ts');
@@ -1294,6 +1316,355 @@ for (const filePath of NON_CASE01_MOTIVE_FILES) {
 
 summary.push(
   `Culprit motivation diversity (zero QX/executive bonus in Case 02+): ${NON_CASE01_MOTIVE_FILES.length} files (${bonusMotiveViolations} violations)`
+);
+
+// ---------------------------------------------------------------------------
+// 16. Forensic lab & MSDS cross-reference integrity (Cases 01–04 & Case 05+)
+// ---------------------------------------------------------------------------
+const registryPath = path.join(DATA_DIR, 'caseRegistry.ts');
+const registryCleaned = stripComments(fs.readFileSync(registryPath, 'utf8'));
+
+/**
+ * Parses a loader function body in caseRegistry.ts (`async function loadCaseXXDefinition()`)
+ * and returns its data import filename plus which `data.<EXPORT>` arrays are actively wired.
+ */
+function parseRegisteredCases(source) {
+  const results = [];
+  const fnRe = /async\s+function\s+(loadCase\d+Definition)\s*\(\)\s*:\s*Promise<CaseDefinition>\s*\{/g;
+  let match;
+  while ((match = fnRe.exec(source)) !== null) {
+    const fnName = match[1];
+    const startIdx = match.index + match[0].length - 1;
+    let depth = 0;
+    let endIdx = startIdx;
+    let inStr = null;
+    for (let i = startIdx; i < source.length; i += 1) {
+      const ch = source[i];
+      if (inStr) {
+        if (ch === '\\') {
+          i += 1;
+          continue;
+        }
+        if (ch === inStr) inStr = null;
+        continue;
+      }
+      if (ch === "'" || ch === '"' || ch === '`') {
+        inStr = ch;
+        continue;
+      }
+      if (ch === '{') depth += 1;
+      else if (ch === '}') {
+        depth -= 1;
+        if (depth === 0) {
+          endIdx = i;
+          break;
+        }
+      }
+    }
+    const body = source.slice(startIdx, endIdx + 1);
+    const importMatch = /import\(['"]\.\/([^'"]+)['"]\)/.exec(body);
+    if (!importMatch) continue;
+    const dataFile = `${importMatch[1]}.ts`;
+    const extractWire = (prop) => {
+      const m = new RegExp(`\\b${prop}\\s*:\\s*data\\.([A-Za-z0-9_]+)`).exec(body);
+      return m ? m[1] : null;
+    };
+    results.push({
+      fnName,
+      dataFile,
+      evidenceExport: extractWire('evidenceItems'),
+      gcmsExport: extractWire('gcmsPeaks'),
+      msdsExport: extractWire('msdsRecords'),
+      assaysExport: extractWire('benchAssays'),
+      ftirExport: extractWire('ftirBands'),
+      hardwareExport: extractWire('hardwareSpecimens'),
+      body,
+    });
+  }
+  return results;
+}
+
+function extractStringArrayField(objText, fieldName) {
+  const m = new RegExp(`\\b${fieldName}\\s*:\\s*\\[([^\\]]*)\\]`).exec(objText);
+  if (!m) return [];
+  return [...m[1].matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]);
+}
+
+const registeredCases = parseRegisteredCases(registryCleaned);
+let labCasesChecked = 0;
+let labMsdsLinksChecked = 0;
+let labHardwareSpecimensChecked = 0;
+let labConsistencyViolations = 0;
+
+for (const rc of registeredCases) {
+  const dataPath = path.join(DATA_DIR, rc.dataFile);
+  if (!fs.existsSync(dataPath)) {
+    labConsistencyViolations += 1;
+    errors.push(`[lab-audit-missing-file] ${rc.fnName} imports missing data file "${rc.dataFile}"`);
+    continue;
+  }
+  labCasesChecked += 1;
+  const dataCleaned = stripComments(fs.readFileSync(dataPath, 'utf8'));
+
+  // Collect MSDS records defined in this case file
+  const msdsExportName = rc.msdsExport;
+  const msdsIds = new Set();
+  const relevantMsdsIds = new Set();
+  if (msdsExportName) {
+    const msdsSlice = extractExportedArray(dataCleaned, msdsExportName);
+    if (!msdsSlice) {
+      labConsistencyViolations += 1;
+      errors.push(`[lab-msds-parse] ${rc.dataFile}: could not extract ${msdsExportName}`);
+    } else {
+      for (const obj of splitTopLevelObjects(msdsSlice)) {
+        const idMatch = /\bid\s*:\s*['"]([^'"]+)['"]/.exec(obj);
+        if (!idMatch) continue;
+        msdsIds.add(idMatch[1]);
+        const isNotRelevant = /\bisCaseRelevant\s*:\s*false\b/.test(obj);
+        if (!isNotRelevant) {
+          relevantMsdsIds.add(idMatch[1]);
+        }
+      }
+    }
+  }
+
+  // Collect all active lab findings wired for this case in caseRegistry.ts
+  const backedMsdsIds = new Set();
+  const inspectLabArray = (exportName, kind, requireAnomalousForBacking) => {
+    if (!exportName) return;
+    const arrSlice = extractExportedArray(dataCleaned, exportName);
+    if (!arrSlice) {
+      labConsistencyViolations += 1;
+      errors.push(`[lab-array-parse] ${rc.dataFile}: could not extract ${exportName}`);
+      return;
+    }
+    for (const obj of splitTopLevelObjects(arrSlice)) {
+      const idMatch = /\bid\s*:\s*['"]([^'"]+)['"]/.exec(obj);
+      const itemId = idMatch ? idMatch[1] : '(unknown)';
+      const isAnomalous = /\bisAnomalous\s*:\s*true\b/.test(obj);
+      const linkedMatch = /\blinkedMsdsId\s*:\s*['"]([^'"]+)['"]/.exec(obj);
+      const secondaryIds = extractStringArrayField(obj, 'secondaryMsdsIds');
+      const allLinked = [
+        ...(linkedMatch ? [linkedMatch[1]] : []),
+        ...secondaryIds,
+      ];
+
+      for (const msdsId of allLinked) {
+        labMsdsLinksChecked += 1;
+        if (msdsExportName && !msdsIds.has(msdsId)) {
+          labConsistencyViolations += 1;
+          errors.push(
+            `[lab-broken-msds-link] ${rc.dataFile} ${kind} "${itemId}" references unknown MSDS id "${msdsId}"`
+          );
+        }
+        if (!requireAnomalousForBacking || isAnomalous) {
+          backedMsdsIds.add(msdsId);
+        }
+      }
+    }
+  };
+
+  inspectLabArray(rc.gcmsExport, 'GC-MS peak', true);
+  inspectLabArray(rc.ftirExport, 'FTIR band', true);
+  inspectLabArray(rc.assaysExport, 'Bench Assay', false);
+
+  // 16b. Every case-relevant MSDS record in an active MSDS library must have >= 1 active lab backing
+  if (msdsExportName) {
+    for (const msdsId of relevantMsdsIds) {
+      if (!backedMsdsIds.has(msdsId)) {
+        labConsistencyViolations += 1;
+        errors.push(
+          `[lab-unbacked-msds] ${rc.dataFile} case-relevant MSDS "${msdsId}" has no active anomalous GC-MS peak, anomalous FTIR band, or Bench Assay linked to it (would deadlock lab-first MSDS cross-referencing)`
+        );
+      }
+    }
+  }
+
+  // 16c. Hardware Workbench specimens must declare modelId and must NOT duplicate 3D Inspection clues
+  if (rc.hardwareExport) {
+    const hwSlice = extractExportedArray(dataCleaned, rc.hardwareExport);
+    if (!hwSlice) {
+      labConsistencyViolations += 1;
+      errors.push(`[lab-hw-parse] ${rc.dataFile}: could not extract ${rc.hardwareExport}`);
+    } else {
+      const hwEvidenceIds = new Set();
+      for (const obj of splitTopLevelObjects(hwSlice)) {
+        labHardwareSpecimensChecked += 1;
+        const idMatch = /\bid\s*:\s*['"]([^'"]+)['"]/.exec(obj);
+        const specId = idMatch ? idMatch[1] : '(unknown)';
+        const evMatch = /\bevidenceId\s*:\s*['"]([^'"]+)['"]/.exec(obj);
+        if (evMatch) hwEvidenceIds.add(evMatch[1]);
+        if (!/\bmodelId\s*:\s*['"][^'"]+['"]/.test(obj)) {
+          labConsistencyViolations += 1;
+          errors.push(
+            `[lab-hw-missing-3d-model] ${rc.dataFile} HardwareSpecimen "${specId}" is missing a 3D modelId`
+          );
+        }
+      }
+
+      if (rc.evidenceExport && hwEvidenceIds.size > 0) {
+        const evSlice = extractExportedArray(dataCleaned, rc.evidenceExport);
+        if (evSlice) {
+          for (const evObj of splitTopLevelObjects(evSlice)) {
+            const idMatch = /\bid\s*:\s*['"]([^'"]+)['"]/.exec(evObj);
+            if (!idMatch || !hwEvidenceIds.has(idMatch[1])) continue;
+            if (/\binspectionModel\s*:/.test(evObj) || /\binspectionClues\s*:/.test(evObj)) {
+              labConsistencyViolations += 1;
+              errors.push(
+                `[lab-hw-3d-overlap] ${rc.dataFile} evidence "${idMatch[1]}" is on the Physical Hardware Bench and must not also declare duplicate inspectionModel/inspectionClues`
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // 16d. Verify every wired tutorial briefing in caseRegistry.ts resolves to a real non-empty export
+  for (const tutMatch of rc.body.matchAll(
+    /\b(?:gcmsIntro|ftirIntro|assaysIntro|workbenchPhysicalIntro|workbenchChemicalIntro)\s*:\s*data\.([A-Za-z0-9_]+)/g
+  )) {
+    const tutExport = tutMatch[1];
+    const tutSlice = extractExportedArray(dataCleaned, tutExport);
+    if (!tutSlice || splitTopLevelObjects(tutSlice).length === 0) {
+      labConsistencyViolations += 1;
+      errors.push(
+        `[lab-missing-tutorial] ${rc.dataFile}: wired tutorial "${tutExport}" is missing or empty`
+      );
+    }
+  }
+}
+
+summary.push(
+  `Forensic lab & MSDS cross-reference integrity verified: ${labCasesChecked} cases, ${labMsdsLinksChecked} MSDS links, ${labHardwareSpecimensChecked} 3D hardware specimens (${labConsistencyViolations} violations)`
+);
+
+// ---------------------------------------------------------------------------
+// 17. Natural courtroom follow-up prompting — Chair Morales & Maya lead-in
+//     lines must ask for proof without naming specific lab tools or tests
+// ---------------------------------------------------------------------------
+const FOLLOWUP_PROMPT_TOOL_PATTERNS = [
+  { name: 'GC-MS / chromatogram', re: /\b(?:GC-MS|chromatogram)\b/i },
+  { name: 'FTIR / infrared band or dip', re: /\bFTIR\b|\binfrared\s+(?:absorption\s+)?(?:band|dip)\b/i },
+  { name: 'Bench Assays / wet-bench', re: /\b(?:Bench\s+Assays?|wet-bench)\b/i },
+  { name: 'MSDS Library', re: /\bMSDS(?:\s+Library)?\b/i },
+  { name: 'P&ID / Equipment Blueprint', re: /\bP&ID\b|\bEquipment\s+Blueprint\b/i },
+  { name: 'Case File / Lab Workbench UI callout', re: /\b(?:open\s+(?:your\s+)?Case\s+File|Lab\s+Workbench|Hardware\s+Bench|Chemical\s+Audit|Chemical\s+Discrepancy\s+Bench)\b/i },
+  { name: 'Specific diagnostic tool phrasing', re: /\b(?:hardware\s+diagnostics|hardware\s+inspection|diagnostic\s+scan|analytical\s+readout|raw\s+instrument\s+trace)\b/i },
+];
+
+let followUpLeadLinesChecked = 0;
+let followUpPromptToolViolations = 0;
+
+function checkFollowUpLeadDialogue(epLabel, ceId, dialogueSlice) {
+  if (!dialogueSlice) return;
+  for (const lineObj of splitTopLevelObjects(dialogueSlice)) {
+    const spkMatch = /\bspeakerId\s*:\s*['"]([^'"]+)['"]/.exec(lineObj);
+    if (!spkMatch || (spkMatch[1] !== 'judge' && spkMatch[1] !== 'maya')) continue;
+    const textMatch = /\btext\s*:\s*('(?:\\.|[^'])*'|"(?:\\.|[^"])*")/.exec(lineObj);
+    if (!textMatch) continue;
+    const textVal = unquoteJsLiteral(textMatch[1]);
+    if (!textVal) continue;
+    followUpLeadLinesChecked += 1;
+    const idMatch = /\bid\s*:\s*['"]([^'"]+)['"]/.exec(lineObj);
+    const lineId = idMatch ? idMatch[1] : '(unknown)';
+    for (const rule of FOLLOWUP_PROMPT_TOOL_PATTERNS) {
+      if (rule.re.test(textVal)) {
+        followUpPromptToolViolations += 1;
+        errors.push(
+          `[followup-prompt-names-tool] ${epLabel} CE "${ceId}" ${spkMatch[1]} line "${lineId}" names specific tool/test (${rule.name}): "${textVal.slice(0, 80)}"`
+        );
+      }
+    }
+  }
+}
+
+for (const ep of EPISODE_FILES) {
+  const filePath = path.join(DATA_DIR, ep.file);
+  const cleaned = stripComments(fs.readFileSync(filePath, 'utf8'));
+  const ceSlice = extractExportedArray(cleaned, ep.ceExport);
+  if (!ceSlice) continue;
+  for (const ceObj of splitTopLevelObjects(ceSlice)) {
+    const fuSlice = extractNestedArray(ceObj, 'followUpSteps');
+    if (!fuSlice) continue;
+    const fuSteps = splitTopLevelObjects(fuSlice);
+    if (fuSteps.length === 0) continue;
+    const ceIdMatch = /\bid\s*:\s*['"]([^'"]+)['"]/.exec(ceObj);
+    const ceId = ceIdMatch ? ceIdMatch[1] : '(unknown-ce)';
+
+    // Check objectionSuccessDialogue leading into followUpSteps[0]
+    checkFollowUpLeadDialogue(ep.label, ceId, extractNestedArray(ceObj, 'objectionSuccessDialogue'));
+
+    // Check any non-final followUpSteps[i].successDialogue leading into followUpSteps[i + 1]
+    for (let i = 0; i < fuSteps.length - 1; i += 1) {
+      checkFollowUpLeadDialogue(ep.label, ceId, extractNestedArray(fuSteps[i], 'successDialogue'));
+    }
+  }
+}
+
+summary.push(
+  `Natural courtroom follow-up prompting verified: ${followUpLeadLinesChecked} Judge/Maya lead-in lines (${followUpPromptToolViolations} violations)`
+);
+
+// ---------------------------------------------------------------------------
+// 18. Dialogue quote balance & zero main-CE / follow-up double-present overlap
+// ---------------------------------------------------------------------------
+let quoteBoxesChecked = 0;
+let doublePresentChecked = 0;
+let dialogueIntegrityViolations = 0;
+
+for (const ep of EPISODE_FILES) {
+  const filePath = path.join(DATA_DIR, ep.file);
+  const rawSource = fs.readFileSync(filePath, 'utf8');
+
+  // 18a. No split/unbalanced straight double quotes within a single dialogue box
+  for (const obj of findArrayDialogueObjects(rawSource)) {
+    if (/\bstyle\s*:\s*['"]timestamp['"]/.test(obj)) continue;
+    const textMatch = /\btext\s*:\s*('(?:\\.|[^'])*'|"(?:\\.|[^"])*"|`(?:\\.|[^`$])*`)/.exec(obj);
+    if (!textMatch) continue;
+    const textVal = unquoteJsLiteral(textMatch[1]);
+    if (!textVal) continue;
+    quoteBoxesChecked += 1;
+    const quoteCount = (textVal.match(/"/g) || []).length;
+    if (quoteCount % 2 === 1) {
+      const idMatch = /\bid\s*:\s*['"]([^'"]+)['"]/.exec(obj);
+      const idLabel = idMatch ? idMatch[1] : '(unknown)';
+      dialogueIntegrityViolations += 1;
+      errors.push(
+        `[unbalanced-dialogue-quote] ${ep.label} line "${idLabel}" has unbalanced double quotes: "${textVal.slice(0, 80)}"`
+      );
+    }
+  }
+
+  // 18b. Main CE acceptedEvidenceIds must not overlap with its own case_file followUpSteps acceptedIds
+  const cleaned = stripComments(rawSource);
+  const ceSlice = extractExportedArray(cleaned, ep.ceExport);
+  if (ceSlice) {
+    for (const ceObj of splitTopLevelObjects(ceSlice)) {
+      const ceIdMatch = /\bid\s*:\s*['"]([^'"]+)['"]/.exec(ceObj);
+      const ceId = ceIdMatch ? ceIdMatch[1] : '(unknown-ce)';
+      const mainAccepted = new Set(extractStringArrayField(ceObj, 'acceptedEvidenceIds'));
+      const fuSlice = extractNestedArray(ceObj, 'followUpSteps');
+      if (!fuSlice || mainAccepted.size === 0) continue;
+      for (const fuObj of splitTopLevelObjects(fuSlice)) {
+        if (!/\btool\s*:\s*['"]case_file['"]/.test(fuObj)) continue;
+        doublePresentChecked += 1;
+        const fuAccepted = extractStringArrayField(fuObj, 'acceptedIds');
+        for (const id of fuAccepted) {
+          if (mainAccepted.has(id)) {
+            dialogueIntegrityViolations += 1;
+            errors.push(
+              `[ce-followup-double-present] ${ep.label} CE "${ceId}" accepts "${id}" in both main objection and case_file follow-up`
+            );
+          }
+        }
+      }
+    }
+  }
+}
+
+summary.push(
+  `Dialogue quote balance & zero double-present overlap verified: ${quoteBoxesChecked} boxes, ${doublePresentChecked} case-file follow-ups (${dialogueIntegrityViolations} violations)`
 );
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 import {
   Activity,
   ArrowUpRight,
+  CheckCircle2,
   MoveLeft,
   MoveRight,
   RotateCcw,
@@ -21,6 +22,7 @@ interface GcmsMsdsLabProps {
   onRunChromatogramComplete: () => void;
   onToggleFlagPeak: (peak: ChromatogramPeak) => void;
   onJumpToMsds?: (msdsId: string) => void;
+  onReplayTutorial?: () => void;
   courtroomPrompt?: {
     title: string;
     instruction: string;
@@ -42,6 +44,7 @@ export function GcmsMsdsLab({
   onRunChromatogramComplete,
   onToggleFlagPeak,
   onJumpToMsds,
+  onReplayTutorial,
   courtroomPrompt,
 }: GcmsMsdsLabProps) {
   const caseDef = getCaseDefinition(caseId);
@@ -238,6 +241,7 @@ export function GcmsMsdsLab({
         accentTone="cyan"
         title={`GC-MS Analyzer · ${caseDef.gcmsSampleCode}`}
         subtitle={`Total Ion Chromatogram (GC-MS TIC) & EI-MS · Reference: ${caseDef.gcmsSpecLabel}`}
+        onReplayTutorial={onReplayTutorial}
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
             <button
@@ -620,17 +624,20 @@ export function GcmsMsdsLab({
                   <button
                     type="button"
                     data-spotlight-id="gcms-flag-btn"
+                    disabled={isSelectedPeakFlagged}
                     onClick={() => {
+                      if (isSelectedPeakFlagged) return;
                       audioEngine.playEvidenceChime();
                       onToggleFlagPeak(selectedPeak);
                     }}
-                    className={`inline-flex min-h-[38px] items-center justify-center rounded-md px-3.5 py-1.5 font-display text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                    className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md px-3.5 py-1.5 font-display text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
                       isSelectedPeakFlagged
-                        ? 'border border-rose-400 bg-rose-950/60 text-rose-200'
+                        ? 'border border-emerald-500/55 bg-emerald-950/45 text-emerald-200 cursor-default'
                         : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
                     }`}
                   >
-                    {isSelectedPeakFlagged ? 'Flagged Discrepancy' : 'Flag Peak'}
+                    {isSelectedPeakFlagged && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
+                    {isSelectedPeakFlagged ? 'Peak Logged' : 'Flag Peak'}
                   </button>
                 )}
               </div>

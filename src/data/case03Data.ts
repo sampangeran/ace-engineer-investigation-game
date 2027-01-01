@@ -322,10 +322,10 @@ export const CASE_03_EVIDENCE_ITEMS: EvidenceItem[] = [
     title: 'Sump Liquid Sample Vial #G3-02',
     category: 'Laboratory Sample',
     summary:
-      'Glass sample bottle dipped from the bottom of Caustic Scrubber T-305 right after dawn. Ready for inspection, Bench Assays, and FTIR.',
+      'Glass sample bottle dipped from the bottom of Caustic Scrubber T-305 right after dawn. Inspect closely in 3D and test via Bench Assays.',
     upgradedSummary:
-      'Dark cloudy liquid smelling sharply of rotten eggs. Bench Assays show pH 7.4 (far too weak to trap acid gas) and strong sulfide buildup; FTIR confirms high hydrogen sulfide and degraded amine byproducts.',
-    linkedTool: 'samples',
+      'Dark cloudy liquid smelling sharply of rotten eggs. Bench Assays confirm spent caustic at pH 7.4 (far below the pH 11.0 minimum), heavy sulfide strip response, and degraded amine residue.',
+    linkedTool: 'assays',
     thumbnailUrl: ASSETS.propC3CausticVial,
     inspectionModel: 'c3_caustic_vial',
     inspectionClues: [
@@ -595,6 +595,7 @@ export const CASE_03_BENCH_ASSAYS: ChemicalAssay[] = [
       'Indicator turns dull amber-green instead of the deep violet expected from strong caustic soda.',
     contradictionSummary:
       'The scrubber liquid is practically neutral water—nowhere near strong enough to stop hydrogen sulfide.',
+    linkedMsdsId: 'c3_msds_naoh',
   },
   {
     id: 'c3_assay_strip',
@@ -610,6 +611,7 @@ export const CASE_03_BENCH_ASSAYS: ChemicalAssay[] = [
       'White paper strip turns deep charcoal black within seconds above the opened sump bottle.',
     contradictionSummary:
       'Instant black stain proves the sump liquid was completely saturated with sour gas.',
+    linkedMsdsId: 'c3_msds_h2s',
   },
   {
     id: 'c3_assay_color',
@@ -625,6 +627,7 @@ export const CASE_03_BENCH_ASSAYS: ChemicalAssay[] = [
       'Cloudy brownish sludge settles quickly at the base of the clear tube while the clean control stays crystal clear.',
     contradictionSummary:
       'Heavy brownish sludge confirms the solution was long overdue for replacement before June 08.',
+    linkedMsdsId: 'c3_msds_naoh',
   },
 ];
 
@@ -724,6 +727,7 @@ export const CASE_03_MSDS_RECORDS: MsdsRecord[] = [
     criticalClause:
       'Section 5: Mildly irritating if splashed; handles bulk sulfur removal upstream of caustic polishing.',
     section10Summary: 'No unusual contamination tied to the MDEA solvent itself.',
+    investigationPhase: 2,
     isCaseRelevant: false,
   },
   {
@@ -738,6 +742,7 @@ export const CASE_03_MSDS_RECORDS: MsdsRecord[] = [
     criticalClause:
       'Section 10: Passes through weak washes and breaks down slowly into toxic sulfur fumes. Stack limit: < 2 ppm.',
     section10Summary: 'Background sulfur gas normally removed before the final stack.',
+    investigationPhase: 2,
     isCaseRelevant: false,
   },
 ];
@@ -833,6 +838,61 @@ export const CASE_03_PID_COMPONENTS: PidComponent[] = [
     failureMechanism: 'Vented unwashed sour gas into the coastal wind at 01:30 AM.',
     x: 768,
     y: 186,
+  },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BENCH CHEMICAL ASSAYS TUTORIAL INTRO DIALOGUE (CASE 03 DEBUT)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const MAYA_ASSAYS_INTRO_DIALOGUE: DialogueLine[] = [
+  {
+    id: 'c3-assays-tut-1',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    sfx: 'chime',
+    highlightTerms: ['Bench Assays'],
+    text: 'Quick briefing before we test Sump Bottle #G3-02, Alex—we just unlocked Bench Assays!',
+  },
+  {
+    id: 'c3-assays-tut-1-b',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    highlightTerms: ['GC-MS', 'Stack FL-300'],
+    text: 'Corrosive liquid caustic would wreck our GC-MS column, which we reserve strictly for gaseous Stack FL-300 discharge.',
+  },
+  {
+    id: 'c3-assays-tut-1-c',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    highlightTerms: ['FTIR', 'pH'],
+    text: 'And FTIR is off the table here too—heavy water swamps infrared absorption and cannot read exact pH or suspended iron sulfide sludge.',
+  },
+  {
+    id: 'c3-assays-tut-2',
+    speakerId: 'alex',
+    mood: 'thinking',
+    style: 'speech',
+    highlightTerms: ['GC-MS', 'Bench Assays'],
+    text: 'So GC-MS proves what vented from the stack, while Bench Assays are the only valid way to measure whether the caustic bath itself was spent.',
+  },
+  {
+    id: 'c3-assays-tut-3',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    highlightTerms: ['Run Assay', 'MSDS Library'],
+    text: 'Pick each reagent test, hit Run Assay to log every failure, then cross-reference your lab proof directly inside the MSDS Library!',
+  },
+  {
+    id: 'c3-assays-tut-3-b',
+    speakerId: 'maya',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Opening the wet-chemistry bench now!',
   },
 ];
 
@@ -1069,28 +1129,14 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             speakerId: 'delgado',
             mood: 'thinking',
             style: 'speech',
-            text: 'Funny you ask. At 12:18 AM, a little utility cart rolled past my window toward Valve V-312.',
-          },
-          {
-            id: 'c3-t-rosa-1-b',
-            speakerId: 'delgado',
-            mood: 'thinking',
-            style: 'speech',
-            text: 'No work ticket on the clipboard, and the driver kept his hood pulled low.',
+            text: 'At 12:18 AM, a utility cart rolled past my window toward Valve V-312—no work ticket on the clipboard, driver hood pulled low.',
           },
           {
             id: 'c3-t-rosa-2',
             speakerId: 'delgado',
             mood: 'neutral',
             style: 'speech',
-            text: 'I saw a heavy bolt cutter rattling in the back basket.',
-          },
-          {
-            id: 'c3-t-rosa-2-b',
-            speakerId: 'delgado',
-            mood: 'neutral',
-            style: 'speech',
-            text: 'Two young guys walked into the clinic gagging because somebody cut corners out here—I do not care whose nameplate sits on the Annex door.',
+            text: 'A heavy bolt cutter rattled in the back basket—and two young guys ended up in the clinic gagging because somebody cut corners out here.',
           },
           {
             id: 'c3-t-rosa-2-c',
@@ -1120,35 +1166,21 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             speakerId: 'lindholm',
             mood: 'sweating',
             style: 'speech',
-            text: 'I... I was still up late catching up on filing.',
-          },
-          {
-            id: 'c3-t-tessa-1-b',
-            speakerId: 'lindholm',
-            mood: 'sweating',
-            style: 'speech',
-            text: 'The control-room printer jammed around 12:30 AM and made this awful clicking sound.',
+            text: 'I was still up late catching up on filing when the control-room printer jammed around 12:30 AM with an awful clicking sound.',
           },
           {
             id: 'c3-t-tessa-2',
             speakerId: 'lindholm',
             mood: 'thinking',
             style: 'speech',
-            text: 'Before I could go check, someone pulled a long strip from the back tray and walked briskly toward the office annex.',
+            text: 'Before I could check, someone pulled a long strip from the back tray and walked briskly toward the office annex.',
           },
           {
             id: 'c3-t-tessa-2-b',
             speakerId: 'lindholm',
             mood: 'thinking',
             style: 'speech',
-            text: 'Here, I wrote down the time so I would not forget... please, I only started here eight months ago.',
-          },
-          {
-            id: 'c3-t-tessa-2-c',
-            speakerId: 'lindholm',
-            mood: 'thinking',
-            style: 'speech',
-            text: 'I cannot afford to lose this job over guessing.',
+            text: 'Here, I wrote down the time for you—please, I only started eight months ago and cannot afford to lose this job over guessing.',
           },
           {
             id: 'c3-t-tessa-3',
@@ -1177,14 +1209,21 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             speakerId: 'delgado',
             mood: 'confident',
             style: 'speech',
-            text: 'Ha! Whoever wrote that memo has not stepped outside since February.',
+            text: 'Ha! Whoever wrote that memo has not stepped outside since February—mild breeze, dry sky, maybe 14 °C at midnight.',
           },
           {
-            id: 'c3-t-rosa-w1-b',
+            id: 'c3-t-rosa-w1-c',
             speakerId: 'delgado',
-            mood: 'confident',
+            mood: 'neutral',
             style: 'speech',
-            text: 'Mild breeze, dry sky, maybe 14 °C at midnight.',
+            text: 'I brought my heavy coat out of habit and ended up rolling my sleeves up by twelve-thirty.',
+          },
+          {
+            id: 'c3-t-rosa-w1-d',
+            speakerId: 'delgado',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Funny how upstairs always blames the bay fog whenever they do not want anyone climbing up to check the hardware.',
           },
           {
             id: 'c3-t-rosa-w2',
@@ -1435,6 +1474,20 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             style: 'speech',
             text: 'Sterling told me the cold air probably fogged the monitor. That is why I stood by the green line.',
           },
+          {
+            id: 'c3-t-brooks-3',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'You really bought a June frost story just because a corporate lawyer pitched it to you?',
+          },
+          {
+            id: 'c3-t-brooks-4',
+            speakerId: 'brooks',
+            mood: 'sweating',
+            style: 'speech',
+            text: 'Look, I have a kid with asthma bills and one board license—when management hands you a lifeline at six in the morning, you grab it.',
+          },
         ],
       },
       {
@@ -1449,6 +1502,20 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             mood: 'sweating',
             style: 'speech',
             text: 'Okay, maybe I walked down the hall for fresh coffee around 12:15 AM for twenty minutes. Everything looked quiet when I left!',
+          },
+          {
+            id: 'c3-t-brooks-r1-b',
+            speakerId: 'maya',
+            mood: 'neutral',
+            style: 'speech',
+            text: 'Grabbing coffee on a twelve-hour graveyard shift is not a crime, Devon—did anything look out of place when you came back?',
+          },
+          {
+            id: 'c3-t-brooks-r1-c',
+            speakerId: 'brooks',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Come to think of it, the printer tray was blinking a paper-jam light right at 12:35 AM—I just cleared the top sheet and sat back down.',
           },
           {
             id: 'c3-t-brooks-r2',
@@ -1632,7 +1699,14 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             speakerId: 'alex',
             mood: 'confident',
             style: 'speech',
-            text: 'Let us inspect the bottle and run bench tests and an FTIR scan on it back in the lab.',
+            text: 'Water-heavy caustic destroys a GC-MS column and swamps an FTIR spectrum—so only wet Bench Assays can measure its pH and sulfide load.',
+          },
+          {
+            id: 'c3-hs-vial-2-b',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Let us inspect #G3-02 closely, then run Bench Assays back in the lab!',
           },
         ],
       },
@@ -1680,14 +1754,7 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             speakerId: 'nair',
             mood: 'neutral',
             style: 'speech',
-            text: 'I personally checked that padlock wire on Friday afternoon. Tight and sealed.',
-          },
-          {
-            id: 'c3-t-nair-1-b',
-            speakerId: 'nair',
-            mood: 'neutral',
-            style: 'speech',
-            text: 'A bypass loop like V-312 routes raw sour gas straight around Tower T-305 without ever touching the wash—that is why we lock it shut with steel wire so nobody opens it during a live run.',
+            text: 'I checked that steel padlock wire Friday afternoon—tight and sealed, because V-312 routes raw sour gas straight around Tower T-305.',
           },
           {
             id: 'c3-t-nair-2',
@@ -1717,6 +1784,20 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             mood: 'thinking',
             style: 'speech',
             text: 'Strong rotten eggs—far worse than a normal washdown. You should take that sample straight to Kenji Sato in the Scrubbing Lab.',
+          },
+          {
+            id: 'c3-t-nair-2c',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Did you report that smell up to the Annex office when you clocked in at five?',
+          },
+          {
+            id: 'c3-t-nair-2d',
+            speakerId: 'nair',
+            mood: 'confident',
+            style: 'speech',
+            text: 'First thing I did—and Mercer\'s desk brushed it off as "harmless morning stack drift," which is exactly why I left that sump bottle intact for you.',
           },
         ],
       },
@@ -1920,35 +2001,21 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             speakerId: 'sato',
             mood: 'thinking',
             style: 'speech',
-            text: 'It was due for fresh caustic soda on June 06.',
-          },
-          {
-            id: 'c3-t-kenji-1-b',
-            speakerId: 'sato',
-            mood: 'thinking',
-            style: 'speech',
-            text: 'Fresh caustic wash sits up near pH 13—strong alkali that pulls acidic hydrogen sulfide out of the gas as harmless dissolved salt.',
+            text: 'It was due for fresh caustic soda on June 06—strong pH 13 alkali that strips acidic hydrogen sulfide out of the gas as harmless salt.',
           },
           {
             id: 'c3-t-kenji-1-c',
             speakerId: 'sato',
             mood: 'thinking',
             style: 'speech',
-            text: 'Once the wash is exhausted and drops near neutral pH 7, raw sour gas and bisulfide sail straight through untouched.',
+            text: 'Once exhausted near neutral pH 7, raw sour gas sails straight through untouched—yet the Annex office held the refill to avoid pausing flow.',
           },
           {
             id: 'c3-t-kenji-2',
             speakerId: 'sato',
             mood: 'neutral',
             style: 'speech',
-            text: 'The Annex office told delivery to hold off until next week so they would not have to pause flow. Take my refill batch note.',
-          },
-          {
-            id: 'c3-t-kenji-2-b',
-            speakerId: 'sato',
-            mood: 'neutral',
-            style: 'speech',
-            text: 'Numbers do not lie—you can run bench tests on that sump bottle yourself in the lab too.',
+            text: 'Take my refill batch note—and run Bench Assays on that sump bottle yourself in the lab.',
           },
         ],
       },
@@ -1965,6 +2032,20 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             style: 'speech',
             text: 'Not unless the Board calls me. My lab notes speak clearly enough on their own.',
           },
+          {
+            id: 'c3-t-kenji-h2',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'No offense, Kenji, you seem way calmer about all this than anyone else on the plant floor.',
+          },
+          {
+            id: 'c3-t-kenji-h3',
+            speakerId: 'sato',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Lawyers can twist a nervous witness in five minutes—they cannot talk a pH 7.4 readout or a 485 ppm sulfur peak out of existence.',
+          },
         ],
       },
     ],
@@ -1978,7 +2059,7 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             speakerId: 'sato',
             mood: 'thinking',
             style: 'speech',
-            text: 'Cloudy sump liquid and a morning stack sample—run the assays, FTIR, and GC-MS yourself.',
+            text: 'Cloudy sump liquid and a morning stack sample—run Bench Assays on the caustic and GC-MS on the stack gas yourself.',
           },
           {
             id: 'c3-pr-sato-2',
@@ -2145,6 +2226,20 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             text: 'You can search every cabinet in this building and you will never find a written order from me authorizing a bypass.',
           },
           {
+            id: 'c3-t-mercer-1-c',
+            speakerId: 'maya',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Awfully specific phrasing—"no written order" in your cabinets.',
+          },
+          {
+            id: 'c3-t-mercer-1-d',
+            speakerId: 'mercer',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Precision is a virtue in plant leadership, Ms. Patel—hallway gossip does not carry weight before Chair Morales.',
+          },
+          {
             id: 'c3-t-mercer-2',
             speakerId: 'alex',
             mood: 'thinking',
@@ -2165,6 +2260,20 @@ export const CASE_03_ZONES: InvestigationZone[] = [
             mood: 'neutral',
             style: 'speech',
             text: 'Our EPA Title V clean-air permit wraps on June 30. Keeping compliance paperwork tidy is hardly a crime.',
+          },
+          {
+            id: 'c3-t-mercer-s2',
+            speakerId: 'alex',
+            mood: 'thinking',
+            style: 'speech',
+            text: 'Would an unscheduled scrubber teardown in June complicate that permit renewal?',
+          },
+          {
+            id: 'c3-t-mercer-s3',
+            speakerId: 'mercer',
+            mood: 'sweating',
+            style: 'speech',
+            text: 'Unscheduled teardowns invite federal vessel audits nobody has time for—which is why my March certification already closed the book on T-305.',
           },
         ],
       },
@@ -2493,6 +2602,20 @@ export const CASE_03_HEARING1_LOBBY: DialogueLine[] = [
     text: 'Two contractors did not end up in the clinic because of morning dew, Counsel. We are ready to test Caledon\'s story under oath.',
   },
   {
+    id: 'c3-h1-4-b',
+    speakerId: 'sterling',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Bold opening, Mr. Chen—just make sure your indignation is backed by real telemetry and not gatehouse rumors.',
+  },
+  {
+    id: 'c3-h1-4-c',
+    speakerId: 'maya',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'Look over at Devon Brooks, Alex—he is gripping his chair like he expects Sterling to drop the roof on him.',
+  },
+  {
     id: 'c3-h1-5',
     speakerId: 'judge',
     mood: 'thinking',
@@ -2572,6 +2695,20 @@ export const CASE_03_MID_DIALOGUE_1_TO_2: DialogueLine[] = [
     style: 'speech',
     text: 'Whatever happened to that gas left a trail down there.',
   },
+  {
+    id: 'c3-m1-6',
+    speakerId: 'sterling',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Enjoy your recess tour of the lower deck, Mr. Chen—a strip of packing tape without a name attached will not survive Session 2.',
+  },
+  {
+    id: 'c3-m1-7',
+    speakerId: 'alex',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Then stick around until 01:45 PM, Counsel—because we are bringing the scrubber chemistry with us.',
+  },
 ];
 
 export const CASE_03_READY_H2_DIALOGUE: DialogueLine[] = [
@@ -2619,6 +2756,21 @@ export const CASE_03_HEARING2_LOBBY: DialogueLine[] = [
     mood: 'confident',
     style: 'speech',
     text: 'Gladly, Madam Chair. Caledon calls Area Mechanic Priya Nair to put these wild bypass rumors to rest once and for all.',
+  },
+  {
+    id: 'c3-h2-3-b',
+    speakerId: 'alex',
+    mood: 'confident',
+    style: 'speech',
+    sfx: 'slam',
+    text: 'You picked a mechanic who trusts steel hardware over corporate spin, Counsel—this should be illuminating.',
+  },
+  {
+    id: 'c3-h2-3-c',
+    speakerId: 'sterling',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Then let her hardware speak for itself, Mr. Chen.',
   },
   {
     id: 'c3-h2-4',
@@ -2678,6 +2830,13 @@ export const CASE_03_MID_DIALOGUE_2_TO_3: DialogueLine[] = [
     mood: 'thinking',
     style: 'speech',
     text: 'That control-room printer jammed right at 12:30 AM—maybe she is finally ready to talk if we run into her again.',
+  },
+  {
+    id: 'c3-m2-4-c',
+    speakerId: 'maya',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'And did you see Mercer\'s poker face finally twitch the second Chair Morales signed the Annex search warrant?',
   },
   {
     id: 'c3-m2-5',
@@ -2741,6 +2900,22 @@ export const CASE_03_HEARING3_LOBBY: DialogueLine[] = [
     style: 'speech',
     sfx: 'slam',
     text: 'Then let us put those "routine binders" under oath, Mr. Mercer!',
+  },
+  {
+    id: 'c3-h3-4-b',
+    speakerId: 'sterling',
+    mood: 'confident',
+    style: 'speech',
+    sfx: 'slam',
+    shake: 'light',
+    text: 'You combed every cabinet in the Annex and still walked in without a single signed override order—this ends tonight, Mr. Chen.',
+  },
+  {
+    id: 'c3-h3-4-c',
+    speakerId: 'maya',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'Careful, Alex—Mercer and Sterling both look awfully sure no midnight signature survived.',
   },
 ];
 
@@ -2852,7 +3027,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             speakerId: 'brooks',
             mood: 'sweating',
             style: 'speech',
-            text: 'Well—I only glanced at the green front trace, not the reverse printout, sure, it had to be flat!',
+            text: 'I watched the live green trace on my board all shift—nothing moved until the main alarm hit at 01:30 AM!',
           },
         ],
       },
@@ -2922,6 +3097,22 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'shocked',
         style: 'speech',
         text: 'I never saw that on the front screen!',
+      },
+      {
+        id: 'c3-ce1-ok-4',
+        speakerId: 'sterling',
+        mood: 'confident',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'A backup pressure blip only proves the front sensor lagged, Madam Chair—hardly evidence of misconduct!',
+      },
+      {
+        id: 'c3-ce1-ok-5',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'A live stack monitor does not freeze at dead-flat 0.0 ppm for eighteen straight minutes during a gas surge by accident, Counsel!',
       },
     ],
     wrongStatementFeedback: [
@@ -3175,6 +3366,22 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Packing tape—?! Madam Chair, I was not informed of this!',
       },
       {
+        id: 'c3-ce2-ok-3-b',
+        speakerId: 'sterling',
+        mood: 'sweating',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'Still—a careless technician could have left protective shipping tape on a replacement cartridge during maintenance!',
+      },
+      {
+        id: 'c3-ce2-ok-3-c',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'Not when GS-305 read normally right up until 01:08 AM and then flatlined the exact hour sour gas surged, Counsel!',
+      },
+      {
         id: 'c3-ce2-ok-4',
         speakerId: 'brooks',
         mood: 'shocked',
@@ -3368,7 +3575,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     mayaHints: [
       'Hint 1: Priya spotted V-312\'s lockout tag lying loose at 05:00 AM—press her on how steel wire could come off on its own.',
       'Hint 2: Press Statement 2 ("yellow lockout tag was already lying loose") to unlock Statement 4 blaming ordinary pipe shaking.',
-      'Hint 3: On Statement 4, Present the Bypass Valve Tag (or Rosa\'s Gate Note), then select V-312 on the P&ID Blueprint!',
+      'Hint 3: On Statement 4, Present the Bypass Valve Tag, then select V-312 on the P&ID Blueprint!',
     ],
     statements: [
       {
@@ -3467,6 +3674,22 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             text: 'Good to know—that matches Rosa\'s gate note completely.',
           },
+          {
+            id: 'c3-ce3-p3-3',
+            speakerId: 'sterling',
+            mood: 'confident',
+            style: 'speech',
+            sfx: 'slam',
+            shake: 'light',
+            text: 'And notice that blank maintenance clipboard cuts against you, Mr. Chen—Caledon issued ZERO midnight bypass work orders!',
+          },
+          {
+            id: 'c3-ce3-p3-4',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Nobody writes a formal work ticket when they are sneaking out to snip a safety lock, Counsel.',
+          },
         ],
       },
       {
@@ -3494,7 +3717,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
       },
     ],
     targetStatementId: 'c3_ce3_s2',
-    acceptedEvidenceIds: ['c3_ev_valve_tag', 'c3_ev_gate_note'],
+    acceptedEvidenceIds: ['c3_ev_valve_tag'],
     objectionSuccessDialogue: [
       {
         id: 'c3-ce3-ok-1',
@@ -3552,7 +3775,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'judge',
         mood: 'thinking',
         style: 'speech',
-        text: 'Investigator Chen—bring up the Block G-300 P&ID Blueprint and pinpoint the exact valve that creates a shortcut around Scrubber Tower T-305!',
+        text: 'Investigator Chen—identify the exact valve on Block G-300 that creates a shortcut around Scrubber Tower T-305!',
       },
     ],
     followUpSteps: [
@@ -3630,7 +3853,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     ],
   },
 
-  // ── HEARING 2 · CE 2 (Priya Nair — Sump Liquid / FTIR) ─────────────────────
+  // ── HEARING 2 · CE 2 (Priya Nair — Sump Liquid / Bench Chemical Assays) ───
   {
     id: 'c3_ce_4',
     hearingIndex: 3,
@@ -3675,7 +3898,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
     mayaHints: [
       'Hint 1: Compare Priya\'s statement about clear, fresh caustic inside T-305 against what we pulled from the sump and learned in Kenji\'s lab.',
       'Hint 2: On Statement 2 ("clear, fresh caustic"), Present Sump Sample Bottle #G3-02 or Kenji\'s Refill Batch Note.',
-      'Hint 3: On the FTIR follow-up, present the 2565 cm⁻¹ S–H dip proving dissolved sour gas soaked the sump!',
+      'Hint 3: On the Bench Assays follow-up, present the Sump Bath pH Assay proving the caustic dropped to pH 7.4!',
     ],
     statements: [
       {
@@ -3758,7 +3981,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         cutInSpeaker: 'alex',
         flash: true,
         shake: 'heavy',
-        text: 'That caustic bath was practically neutral sludge—overdue for replacement since June 06!',
+        text: 'That caustic bath was dark, murky sludge—and overdue for replacement since June 06!',
       },
       {
         id: 'c3-ce4-ok-2',
@@ -3767,14 +3990,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         style: 'speech',
         sfx: 'shock',
         shake: 'light',
-        text: 'pH 7.4?! That is practically plain water!',
-      },
-      {
-        id: 'c3-ce4-ok-2-b',
-        speakerId: 'nair',
-        mood: 'shocked',
-        style: 'speech',
-        text: 'It could not stop sour gas if it tried!',
+        text: 'M-murky sludge?! Wait—management\'s wall schedule swore the June 06 refill went through!',
       },
       {
         id: 'c3-ce4-ok-3',
@@ -3782,14 +3998,14 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'sweating',
         style: 'speech',
         sfx: 'slam',
-        text: 'Wait just a moment!',
+        text: 'Hold it! Brown sediment could be harmless pipe rust—it does NOT prove the caustic lost its alkalinity!',
       },
       {
         id: 'c3-ce4-ok-3-b',
         speakerId: 'sterling',
-        mood: 'sweating',
+        mood: 'confident',
         style: 'speech',
-        text: 'A low pH reading only shows the liquid was aged—it does NOT prove raw hydrogen sulfide actually broke through and soaked the sump!',
+        text: 'You cannot inject corrosive caustic liquid into a gas chromatograph—so prove its actual pH strength on the record!',
       },
       {
         id: 'c3-ce4-ok-4',
@@ -3797,25 +4013,26 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Investigator Chen—corroborate that chemically.',
+        text: 'Investigator Chen—settle this dispute for the official record.',
       },
       {
         id: 'c3-ce4-ok-4-b',
         speakerId: 'judge',
         mood: 'thinking',
         style: 'speech',
-        text: 'Open the FTIR Spectrometer and present the infrared band confirming dissolved sour gas saturated the scrubber liquid!',
+        text: 'Present proof demonstrating that Tower T-305\'s caustic bath was chemically spent!',
       },
     ],
     followUpSteps: [
       {
-        tool: 'ftir',
-        promptTitle: 'Verify the sulfur signature',
-        promptInstruction: 'In the FTIR Spectrometer, select the infrared dip proving dissolved sour gas saturated the scrubber liquid.',
-        buttonLabel: 'Open FTIR Spectrometer',
-        acceptedIds: ['c3_ftir_sh'],
+        tool: 'assays',
+        promptTitle: 'Prove the Caustic Bath Was Chemically Spent',
+        promptInstruction:
+          'In Bench Assays, present the quantitative assay proving Tower T-305\'s caustic wash dropped far below its safe pH 11.0 alkalinity limit.',
+        buttonLabel: 'Open Bench Assays',
+        acceptedIds: ['c3_assay_ph'],
         wrongFeedback:
-          'Overruled! That infrared band does not confirm dissolved acid-gas contamination in the scrubber sump. Penalty to the investigative team.',
+          'Overruled! That bench assay does not directly prove the caustic bath lost its pH 11.0 alkalinity. Penalty to the investigative team.',
         successDialogue: [
           {
             id: 'c3-ce4-fu-1',
@@ -3827,7 +4044,16 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             cutInSpeaker: 'alex',
             flash: true,
             shake: 'heavy',
-            text: 'The 2565 cm⁻¹ drop proves dissolved hydrogen sulfide soaked straight through the spent caustic wash!',
+            text: 'Sump Bath pH Assay: 7.4—practically plain tap water against an 11.0 minimum spec!',
+          },
+          {
+            id: 'c3-ce4-fu-1-b',
+            speakerId: 'nair',
+            mood: 'shocked',
+            style: 'speech',
+            sfx: 'shock',
+            shake: 'light',
+            text: 'pH 7.4?! It could not neutralize sour gas if it tried!',
           },
           {
             id: 'c3-ce4-fu-2',
@@ -4043,6 +4269,22 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             text: 'Both contractors came in with burning eyes and severe dizziness!',
           },
+          {
+            id: 'c3-ce5-p3-2',
+            speakerId: 'sterling',
+            mood: 'confident',
+            style: 'speech',
+            sfx: 'slam',
+            shake: 'light',
+            text: 'Precautionary clinic evaluations are not proof of a stack violation, Mr. Chen—bring hard gas measurements or move on!',
+          },
+          {
+            id: 'c3-ce5-p3-3',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Do not worry, Counsel—your own QA lab measured every single part per million for us.',
+          },
         ],
       },
       {
@@ -4082,7 +4324,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         cutInSpeaker: 'alex',
         flash: true,
         shake: 'heavy',
-        text: 'Your own Scrubbing QA Lab measured hydrogen sulfide at over a hundred times the safe limit!',
+        text: 'Your own Scrubbing QA Lab caught a massive toxic surge right inside Stack FL-300!',
       },
       {
         id: 'c3-ce5-ok-2',
@@ -4091,14 +4333,14 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         style: 'speech',
         sfx: 'shock',
         shake: 'light',
-        text: 'Over a hundred times the limit?! Spare me the courtroom theatrics, Investigator—anyone can wave a folder!',
+        text: 'A massive surge?! Spare me the courtroom theatrics, Investigator—anyone can wave a folder!',
       },
       {
         id: 'c3-ce5-ok-2-b',
         speakerId: 'mercer',
         mood: 'shocked',
         style: 'speech',
-        text: 'Show me an actual instrumental spike on the stack sample!',
+        text: 'Show me a real reading on the stack sample!',
       },
       {
         id: 'c3-ce5-ok-3',
@@ -4113,7 +4355,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'sterling',
         mood: 'confident',
         style: 'speech',
-        text: 'If Mr. Chen is alleging a catastrophic stack release, let him put the exact lab peak on the record right now!',
+        text: 'Wet-bench sump tests cannot measure airborne stack ppm, Madam Chair—let Mr. Chen prove what actually went up that stack!',
       },
       {
         id: 'c3-ce5-ok-4',
@@ -4121,7 +4363,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Investigator Chen—open the GC-MS Analyzer and flag the exact chromatogram peak proving untreated sour gas escaped Stack FL-300!',
+        text: 'Investigator Chen—present the finding proving untreated sour gas escaped Stack FL-300!',
       },
     ],
     followUpSteps: [
@@ -4347,6 +4589,22 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             text: 'Scheduling upkeep for August only works if the equipment can actually make it to August safely.',
           },
+          {
+            id: 'c3-ce6-p3-2',
+            speakerId: 'sterling',
+            mood: 'confident',
+            style: 'speech',
+            sfx: 'slam',
+            shake: 'light',
+            text: 'Aligning non-critical upkeep with seasonal demand is standard refinery practice, Madam Chair—not negligence!',
+          },
+          {
+            id: 'c3-ce6-p3-3',
+            speakerId: 'alex',
+            mood: 'confident',
+            style: 'speech',
+            text: 'Only when the vessel is actually rated "non-critical," Counsel—and Tower T-305 was not.',
+          },
         ],
       },
     ],
@@ -4409,7 +4667,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         mood: 'thinking',
         style: 'speech',
         sfx: 'gavel',
-        text: 'Investigator Chen—open the MSDS Library and present the governing chemical safety sheet proving whether spent caustic at pH 7.4 can safely scrub sour gas!',
+        text: 'Investigator Chen—present the governing chemical safety rule proving whether spent caustic at pH 7.4 can safely scrub sour gas!',
       },
     ],
     followUpSteps: [
@@ -4703,6 +4961,22 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         style: 'speech',
         text: 'You still have ZERO proof tying me to that night!',
       },
+      {
+        id: 'c3-ce7-ok-3',
+        speakerId: 'sterling',
+        mood: 'confident',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'He is right, Madam Chair! A manual breaker toggle proves human hands touched Panel P-305—not that Grant Mercer gave the order!',
+      },
+      {
+        id: 'c3-ce7-ok-4',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        text: 'Flipped manually at 12:35 AM—ten minutes after V-312 was cut and right while Brooks stepped away—who else benefits from silencing T-305?!',
+      },
     ],
     wrongStatementFeedback: [
       {
@@ -4845,7 +5119,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             speakerId: 'mercer',
             mood: 'confident',
             style: 'speech',
-            text: 'Check the gate sheet—my sedan never crossed after six. Careful phrasing, Mr. Chen: I never needed to drive back.',
+            text: 'Check the gate sheet—my sedan never crossed after six. You cannot place me at that gate.',
           },
         ],
       },
@@ -4890,6 +5164,15 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             mood: 'confident',
             style: 'speech',
             text: 'Then this hearing is over. Admit it, Chen—you have nothing!',
+          },
+          {
+            id: 'c3-ce8-p3-3',
+            speakerId: 'sterling',
+            mood: 'confident',
+            style: 'speech',
+            sfx: 'slam',
+            shake: 'light',
+            text: 'Three sessions, a court-ordered Annex sweep, and NOT ONE signature tying my client to June 08—concede the point, Mr. Chen!',
           },
         ],
       },
@@ -5260,6 +5543,22 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         text: 'Show the Board his MOTIVE, Mr. Chen!',
       },
       {
+        id: 'c3-ce9-ok-3-c',
+        speakerId: 'alex',
+        mood: 'confident',
+        style: 'speech',
+        sfx: 'slam',
+        shake: 'light',
+        text: 'Because opening Tower T-305 in June would have dragged federal EPA inspectors straight into a crime Mr. Mercer already committed in March!',
+      },
+      {
+        id: 'c3-ce9-ok-3-d',
+        speakerId: 'sterling',
+        mood: 'shocked',
+        style: 'speech',
+        text: 'A federal filing crime?! Prove that accusation with hard paper right now!',
+      },
+      {
         id: 'c3-ce9-ok-4',
         speakerId: 'judge',
         mood: 'thinking',
@@ -5272,7 +5571,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
         speakerId: 'judge',
         mood: 'thinking',
         style: 'speech',
-        text: "Investigator Chen—open your Case File and present the exhibit proving Grant Mercer's motive right now!",
+        text: "Investigator Chen—present the proof establishing Grant Mercer's motive right now!",
       },
     ],
     followUpSteps: [
@@ -5320,14 +5619,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             style: 'speech',
             sfx: 'shock',
             shake: 'heavy',
-            text: 'NOOOOOO!! WE WERE TWENTY-TWO DAYS FROM JUNE 30!',
-          },
-          {
-            id: 'c3-ce9-mot-3-b',
-            speakerId: 'mercer',
-            mood: 'breakdown',
-            style: 'speech',
-            text: 'JUST TWENTY-TWO DAYS FROM CLOSING THE EPA PERMIT WINDOW!!',
+            text: 'NOOOOOO!! WE WERE TWENTY-TWO DAYS FROM CLOSING THE EPA PERMIT WINDOW!!',
           },
           {
             id: 'c3-ce9-mot-4',
@@ -5342,14 +5634,7 @@ export const CASE_03_CROSS_EXAMINATIONS: CrossExaminationChallenge[] = [
             speakerId: 'mercer',
             mood: 'breakdown',
             style: 'speech',
-            text: 'I thought the coastal wind would blow that sour mist straight out to sea before sunrise...',
-          },
-          {
-            id: 'c3-ce9-mot-4-c',
-            speakerId: 'mercer',
-            mood: 'breakdown',
-            style: 'speech',
-            text: 'I never thought a jammed printer roller and a junior clerk would bring the whole tower down on my head...!',
+            text: 'I thought the coastal wind would carry it out to sea—I never dreamed a jammed printer and a junior clerk would bring me down...!',
           },
           {
             id: 'c3-ce9-mot-5',
@@ -5544,6 +5829,20 @@ export const CASE_03_EPILOGUE: DialogueLine[] = [
     text: 'Both Rosa and Kenji would be proud.',
   },
   {
+    id: 'c3-epi-4-c',
+    speakerId: 'lindholm',
+    mood: 'thinking',
+    style: 'speech',
+    text: 'Do you think anyone in chemical compliance will still hire a clerk who blew the whistle on her own director?',
+  },
+  {
+    id: 'c3-epi-4-d',
+    speakerId: 'alex',
+    mood: 'confident',
+    style: 'speech',
+    text: 'Any safety division worth working for will fight to hire the one person who actually checked behind the printer roller, Tessa.',
+  },
+  {
     id: 'c3-epi-5',
     speakerId: 'sterling',
     mood: 'neutral',
@@ -5579,6 +5878,13 @@ export const CASE_03_EPILOGUE: DialogueLine[] = [
     mood: 'thinking',
     style: 'speech',
     text: 'What offended me was learning a client forged a federal safety filing and poisoned two contractors to hide his own fraud.',
+  },
+  {
+    id: 'c3-epi-7-c',
+    speakerId: 'sterling',
+    mood: 'neutral',
+    style: 'speech',
+    text: 'And for what it is worth, Ms. Lindholm—walking through those doors took more spine than most executives show in a lifetime.',
   },
   {
     id: 'c3-epi-8',
@@ -5685,12 +5991,7 @@ export function getCase03InvestigationReadiness(progress: SavedProgress) {
     CASE_03_BENCH_ASSAYS.every((a) =>
       progress.completedAssayIds.includes(a.id)
     );
-  const ftirChecked =
-    phase < 2 ||
-    (Boolean(progress.ftirRan) &&
-      CASE_03_FTIR_BANDS.filter((b) => b.isAnomalous).every((b) =>
-        (progress.flaggedFtirBandIds ?? []).includes(b.id)
-      ));
+  const ftirChecked = true;
 
   const tessaShownProof =
     phase < 3 ||
@@ -5702,7 +6003,6 @@ export function getCase03InvestigationReadiness(progress: SavedProgress) {
     gcmsChecked &&
     msdsChecked &&
     assaysChecked &&
-    ftirChecked &&
     tessaShownProof;
 
   return {
@@ -5761,8 +6061,7 @@ export function getCase03DynamicNextStepHint(
       return 'Talk to Kenji Sato about the caustic refill schedule.';
     if (!r.allCluesFound)
       return 'Inspect the valve tag and caustic sump bottle closely.';
-    if (!r.assaysChecked) return 'Run the Bench Chemical Assays on the sump sample.';
-    if (!r.ftirChecked) return 'Run the FTIR scan and flag the sulfur peaks.';
+    if (!r.assaysChecked) return 'Run the Bench Assays on the sump sample.';
     if (!r.gcmsChecked) return 'Run the GC-MS scan and flag the hydrogen sulfide spike.';
     if (!r.msdsChecked) return 'Check the MSDS Library for H₂S or Caustic Soda.';
     return 'All Phase 2 lab checks complete—head to Session 2!';
@@ -5866,31 +6165,7 @@ export function buildCase03EvidenceUpdateDialogue(
         },
       ];
     }
-    case 'ftir_sweep':
-      return [
-        {
-          id: `c3-upd-ftir-${Date.now()}`,
-          speakerId: 'alex',
-          mood: 'thinking',
-          style: 'speech',
-          text: 'Strong dips on the infrared trace—flag the sulfur bands that drop way below normal.',
-        },
-      ];
-    case 'ftir_band_flag': {
-      const allFound = CASE_03_FTIR_BANDS.filter((b) => b.isAnomalous).every((b) =>
-        (nextProgress.flaggedFtirBandIds ?? []).includes(b.id)
-      );
-      return [
-        {
-          id: `c3-upd-fb-${Date.now()}-${event.bandId}`,
-          speakerId: 'alex',
-          mood: 'confident',
-          style: 'speech',
-          text: allFound
-            ? `Logged ${event.functionalGroup} (${event.wavenumberCm1} cm⁻¹). That completes the infrared check on the sump bottle.`
-            : `Logged ${event.functionalGroup} (${event.wavenumberCm1} cm⁻¹). Check for one more abnormal sulfur band.`,
-        },
-      ];
-    }
+    default:
+      return [];
   }
 }
